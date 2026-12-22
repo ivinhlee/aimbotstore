@@ -339,7 +339,7 @@ Giá trị chính thức (lưu tiếng Anh trong DB, hiển thị tiếng Việt
 | Sản phẩm — ảnh | Tối đa 8 ảnh/sản phẩm; file JPEG/PNG/WebP; ≤ 5 MB/ảnh; `alt` tối đa 150 ký tự |
 | Danh mục / thương hiệu — tên | Trim; bắt buộc; 2–60 ký tự; slug cùng quy tắc slug sản phẩm, unique theo bảng |
 | Danh mục — `sort_order` | Số nguyên ≥ 0 (mặc định 0) |
-| Cài đặt — phí ship/ngưỡng | Số nguyên ≥ 0 (VND); ngưỡng 0 = tắt miễn phí vận chuyển |
+| Cài đặt — phí ship/ngưỡng | Số nguyên ≥ 0 (VND); phí ship ≤ 10.000.000, ngưỡng miễn phí ≤ 1.000.000.000 (chặn trên kỹ thuật); ngưỡng 0 = tắt miễn phí vận chuyển |
 | Cài đặt — email liên hệ | Đúng định dạng email (nếu có) |
 
 Quy ước chung: mọi form validate bằng Zod ở client để phản hồi nhanh **và bắt buộc validate lại ở server**; thông báo lỗi tiếng Việt, gắn với từng trường; không tin bất kỳ giá trị giá/phí/tổng/trạng thái nào do client gửi.

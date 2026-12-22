@@ -149,3 +149,104 @@
 - **Biến môi trường:** chỉ chứa cấu hình hạ tầng/secret (Supabase URL/keys, site URL…) — không chứa phí vận chuyển/thông tin ngân hàng.
 - **Lý do:** Admin đổi thông tin ngân hàng/phí ship không cần deploy; một nguồn dữ liệu thống nhất cho storefront + admin.
 - **Hệ quả:** Có cache/đọc `site_settings` trong server query (nếu không có key → fallback giá trị mặc định an toàn trong code); `/admin/settings` là phần bắt buộc của MVP (thay cho mục "nếu kịp" trong bản nháp).
+
+## D-020 — Quy ước schema DB, trigger & helper phân quyền
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - ID `uuid` (`gen_random_uuid()`), tiền VND lưu `bigint` (số nguyên đồng; API trả về number vì giá trị << `Number.MAX_SAFE_INTEGER`), số lượng/tồn kho/sort_order dùng `integer`; timestamps `timestamptz` UTC.
+  - Trạng thái/phương thức/role lưu `text` + `CHECK` constraint (không dùng Postgres ENUM để đổi giá trị đơn giản).
+  - Trigger `set_updated_at()` cho mọi bảng có `updated_at`; trigger `handle_new_user()` trên `auth.users` (security definer) tự tạo `profiles` với `role = 'customer'`.
+  - `profiles` không cho client ghi `role`: revoke quyền bảng với `anon`/`authenticated`, chỉ `grant select` + `grant update (full_name, phone, updated_at)` cho `authenticated` (column-level privilege) kết hợp RLS.
+  - Helper `public.is_admin()` (security definer, `search_path = ''`, dùng `auth.uid()`), `revoke execute ... from public` rồi grant cho `anon, authenticated`; dùng trong RLS và DB functions.
+- **Lý do:** Đơn giản, dễ migrate, an toàn mặc định; tránh client tự nâng quyền.
+- **Hệ quả:** Mọi bảng bật RLS; `anon` không có quyền ghi; service role chỉ dùng phía server.
+
+## D-021 — DB functions (security definer) cho luồng đơn hàng & dashboard
+
+- **Ngày:** 2026-12-22
+- **Quyết định:** Tạo đơn, đổi trạng thái đơn, đổi trạng thái thanh toán, thống kê dashboard qua DB function (RPC) `security definer`, `set search_path = ''`:
+  - `create_order(...)`: idempotency bằng `orders.client_token uuid UNIQUE` (client sinh 1 lần/phiên checkout; gửi lại cùng token **cùng chủ thể `user_id is not distinct from auth.uid()`** → trả lại đơn cũ; token thuộc chủ thể khác → `TOKEN_CONFLICT`), khóa sản phẩm `FOR UPDATE` theo thứ tự `product_id`, kiểm tra active + tồn kho, snapshot giá/tên, tính phí ship + tổng tiền từ `site_settings` (đọc jsonb an toàn theo D-026, fallback 30.000/500.000), sinh `order_code` dạng `AB-YYYYMMDD-XXXX` (retry ≤ 5 khi trùng), trừ kho theo thứ tự `product_id`, tạo `orders` + `order_items` trong 1 transaction; lỗi nghiệp vụ trả `jsonb { ok:false, code, message, ... }` (`INVALID_INPUT`, `PRODUCT_UNAVAILABLE`, `OUT_OF_STOCK`, `CODE_GEN_FAILED`, `TOKEN_CONFLICT`).
+  - `admin_update_order_status(order_id, new_status)`: kiểm tra `is_admin()`, khóa đơn, ép ma trận trạng thái (D-012), hoàn kho khi hủy từ `pending`/`confirmed` (duyệt `order_items` theo `order by product_id` để khớp thứ tự khóa, tránh deadlock).
+  - `admin_update_payment_status(order_id, status)`: kiểm tra `is_admin()`, cập nhật `payment_status` (D-013).
+  - `admin_dashboard_stats()`: kiểm tra `is_admin()`, trả counts + doanh thu (không tính `cancelled`) + counts sản phẩm.
+  - `orders`/`order_items` **không có** policy insert/update/delete cho client — mọi thay đổi qua RPC trên.
+  - Tra cứu đơn guest (`lookupOrder`) không làm RPC: server action dùng service-role client sau khi validate + so khớp mã đơn + SĐT và che dữ liệu (D-015).
+- **Lý do:** Đảm bảo atomic (tồn kho + đơn), chống double-submit, một nguồn logic cho trạng thái.
+- **Hệ quả:** Contract RPC được mô tả trong `docs/ARCHITECTURE.md` mục 5; server action ánh xạ `code` → thông báo tiếng Việt.
+
+## D-022 — Auth MVP: tắt xác nhận email, `proxy.ts` refresh session, không có `/api/auth/callback`
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - **Tắt xác nhận email** trong Supabase Dashboard (Auth → Providers → Email → Confirm email OFF) cho MVP: `signUp` trả session ngay, không cần email template/redirect, không cần route `/api/auth/callback`. Ghi chú: bật lại sau này cần thêm callback route `exchangeCodeForSession` + cấu hình Redirect URL.
+  - Dùng `@supabase/ssr`: `src/lib/supabase/client.ts` (browser), `src/lib/supabase/server.ts` (server, đọc/ghi cookie qua `cookies()`), `src/lib/supabase/public.ts` (anon, không cookie — dùng trong `"use cache"`), `src/lib/supabase/admin.ts` (service role, `import "server-only"`).
+  - File **`src/proxy.ts`** (Next.js 16 đổi tên từ `middleware.ts`) gọi `updateSession(request)` (`src/lib/supabase/proxy.ts`): chỉ refresh session bằng `supabase.auth.getClaims()` + đồng bộ cookie/headers; **không** phân quyền trong proxy.
+  - Phân quyền thật ở server: `account/layout.tsx` gọi `requireUser()`, `admin/layout.tsx` gọi `requireAdmin()` (không phải admin → `notFound()`), và **mọi** admin server action/query gọi lại `requireAdmin()`; danh tính lấy từ `auth.getClaims()` + bảng `profiles`.
+  - Biến môi trường dùng tên theo tài liệu Supabase hiện hành: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (không dùng tên cũ `..._ANON_KEY`; project cũ chỉ có legacy anon JWT thì điền vào biến này), `SUPABASE_SERVICE_ROLE_KEY` (server-only; **có thể là legacy `service_role` JWT `eyJ...` hoặc secret key mới `sb_secret_...`** — `devops` xác nhận loại key + tên biến cuối cùng khi tạo project Phase 2, cập nhật đồng bộ `src/lib/supabase/admin.ts` + `.env.example` nếu Supabase đổi tên), `NEXT_PUBLIC_SITE_URL`, `ORDER_ACCESS_SECRET` (server-only, HMAC cho cookie xác nhận đơn).
+- **Lý do:** Đơn giản hóa luồng đăng ký/đăng nhập cho MVP và E2E; theo đúng docs Supabase SSR + Next.js 16.
+- **Hệ quả:** `proxy.ts` nằm ở `src/proxy.ts` (cùng cấp `src/app`); matcher loại trừ `_next/static`, `_next/image`, ảnh tĩnh.
+
+## D-023 — Truy cập trang xác nhận đơn & route chi tiết đơn
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - Trang xác nhận đơn: **`/order/[code]`**. Sau khi `createOrder` thành công, server action set cookie HttpOnly `ab_order_access` (SameSite=Lax, Secure ở production, `maxAge` 24h, path `/`) chứa **`${orderCode}.${exp}.${sig}`** — `exp` = Unix epoch **giây** (hết hạn sau 24h), `sig` = `base64url(HMAC-SHA256(ORDER_ACCESS_SECRET, "${orderCode}.${exp}"))` không padding; verify tách đúng 3 phần, khớp `orderCode`, `exp > now`, so sánh `sig` timing-safe; chỉ mở khóa đúng `orderCode` và còn hạn. **Cookie chỉ giữ 1 mã đơn gần nhất** (đơn mới ghi đè cookie cũ) — chấp nhận được ở MVP: khách xem lại đơn cũ qua `/track-order` (mã đơn + SĐT) hoặc lịch sử đơn nếu có tài khoản.
+  - `/order/[code]` cho phép xem khi: (a) cookie hợp lệ khớp mã đơn, hoặc (b) user đang đăng nhập là chủ đơn (`orders.user_id = auth.uid()`). Không thỏa → không lộ dữ liệu, hiển thị hướng dẫn xác minh bằng mã đơn + SĐT (link `/track-order?code=<code>`).
+  - Tra cứu guest ở **`/track-order`** (form mã đơn + SĐT) — dùng action `lookupOrder`; kết quả hiển thị cùng component `OrderSummary` (không che họ tên/địa chỉ, che SĐT/email; đúng D-015).
+  - Lịch sử đơn ở tài khoản: `/account/orders` và chi tiết **`/account/orders/[id]`** (UUID đơn; query tự lọc theo `user_id = auth.uid()` + RLS; không thuộc về user → `notFound()`).
+- **Lý do:** Trang xác nhận an toàn không cần đăng nhập nhưng không đoán được; thống nhất route map với PRD/D-015.
+- **Hệ quả:** Cần `ORDER_ACCESS_SECRET` trong `.env.example`; helper sign/verify + test unit.
+
+## D-024 — Upload/ảnh sản phẩm: bucket `media`, Server Action, giới hạn & Next 16 image
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - Một bucket Storage **public** tên `media` (file ≤ 5 MB; MIME `image/jpeg`, `image/png`, `image/webp`), path theo prefix: `products/{uuid}.{ext}`, `categories/{uuid}.{ext}`, `brands/{uuid}.{ext}`. DB lưu `storage_path` (không lưu URL đầy đủ); URL public dựng bằng helper `getMediaUrl(path)` từ `NEXT_PUBLIC_SUPABASE_URL` + `/storage/v1/object/public/media/`.
+  - Upload qua **Server Action** `uploadMedia(formData)` với `file` + `kind: 'products' | 'categories' | 'brands'`: `requireAdmin()`, validate loại file theo MIME + phần mở rộng + **magic bytes** (JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF` tại offset 0 + `WEBP` tại offset 8) + dung lượng ≤ 5 MB, upload bằng admin client (service role) tới bucket `media`, trả `{ storagePath, url }`. Cấu hình `experimental.serverActions.bodySizeLimit: '6mb'` trong `next.config.ts` (mặc định 1 MB không đủ).
+  - Lưu sản phẩm (`upsertProduct`): danh sách ảnh (tối đa 8) gồm `{ storagePath, alt, sortOrder }`; ảnh chính = `sort_order` nhỏ nhất. Server so sánh với ảnh cũ: ảnh bị bỏ → xóa DB row + xóa object Storage; thêm mới → insert. File upload dở dang không lưu sản phẩm → chấp nhận orphan ở MVP (ghi rủi ro).
+  - Xóa sản phẩm chưa có đơn → xóa ảnh Storage + DB; sản phẩm đã có `order_items` → chặn (`PRODUCT_IN_USE`, chỉ ẩn).
+  - Storage policies: select public cho bucket `media` (`anon`, `authenticated`); insert/update/delete chỉ `authenticated` + `public.is_admin()`.
+  - `next.config.ts`: `images.remotePatterns` cho `https://**.supabase.co/storage/v1/object/public/**` (không dùng `images.domains` — deprecated); `next/image` không dùng `priority` (deprecated Next 16) → dùng `preload` cho ảnh hero/above-the-fold hoặc `loading="eager"`.
+- **Lý do:** Upload server-side kiểm soát được quyền + loại file; không cần signed URL/2 bước phức tạp; phù hợp giới hạn 5 MB.
+- **Hệ quả:** `devops` thêm `bodySizeLimit` + `remotePatterns`; migration tạo bucket + policies; backend viết storage helper.
+
+## D-025 — Chiến lược caching với Cache Components (Next.js 16)
+
+- **Ngày:** 2026-12-22
+- **Quyết định:** `next.config.ts` đang bật `cacheComponents: true` + `partialPrefetching: true`:
+  - **Dữ liệu công khai** (danh mục, thương hiệu, sản phẩm, `site_settings`): server query dùng `"use cache"` + `cacheLife('minutes')` (catalog) / `cacheLife('hours')` (`site_settings`) + `cacheTag(...)` (`categories`, `brands`, `products`, `product:<slug>`, `site-settings`), đọc Supabase bằng **anon client không cookie** (`src/lib/supabase/public.ts`) — không gọi `cookies()`/`headers()` trong vùng cached.
+  - Sau mutation admin (sản phẩm/danh mục/thương hiệu/cài đặt) hoặc khi tạo/hủy đơn (tồn kho đổi): server action gọi **`updateTag('<tag>')`** (Next 16, chỉ trong Server Actions) để người dùng thấy thay đổi ngay; không dùng `revalidateTag(tag)` một tham số (deprecated).
+  - **Dữ liệu riêng người dùng** (giỏ, checkout summary, account, order, admin, auth): không cache — đọc tại request time; `cookies()`, `headers()`, `params`, `searchParams` là runtime API → ở **page**: bọc `<Suspense>` hoặc dùng `loading.tsx` cùng segment; ở **layout**: **bắt buộc tự bọc `<Suspense>`** (`loading.tsx` cùng segment không bọc layout — xem D-027); **không** dùng `export const dynamic = 'force-dynamic'` hay `export const runtime` (không hỗ trợ khi bật Cache Components).
+  - Tham số `searchParams`/`params` truyền dạng giá trị thuần vào hàm cached để làm cache key.
+- **Lý do:** Theo mô hình Next 16 hiện hành (docs `node_modules/next/dist/docs/app/getting-started/caching.md`), tránh blocking-route error, catalog nhanh + dữ liệu đơn hàng luôn tươi.
+- **Hệ quả:** Backend tổ chức `src/server/queries/public.ts` (cached) tách khỏi `src/server/queries/account.ts` / `admin.ts` (dynamic); frontend đặt Suspense/loading đúng chỗ.
+
+## D-026 — Quy ước contract, hằng số phân trang, xử lý tham số & fallback
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - **Envelope** cho mọi server action: `{ ok: true, data } | { ok: false, error: string, code?: string, fieldErrors?: Record<string, string[]>, details?: { productId?, productName?, available?, requested? } }`; lỗi không mong đợi → `code: 'INTERNAL'`, thông báo chung, log server (không lộ chi tiết DB).
+  - **Phân trang:** `/shop` 12 sản phẩm/trang; `/admin/products`, `/admin/orders`, `/account/orders` 20 dòng/trang.
+  - **Khối dữ liệu:** home: sản phẩm nổi bật 8 + sản phẩm mới 8 + tất cả danh mục (theo `sort_order, name`); sản phẩm liên quan tối đa 4; dashboard đơn gần đây 8.
+  - **Sort & tie-breaker:** `newest` (mặc định) `created_at desc, id desc`; `featured` `is_featured desc, created_at desc, id desc`; `price_asc`/`price_desc` theo `COALESCE(sale_price, price)` rồi `created_at desc, id desc`.
+  - **Chuẩn hóa tham số `/shop`:** `q` trim + cắt tối đa 100 ký tự (escape `%_\`); `sort` lạ → `newest`; `min`/`max` không phải số nguyên ≥ 0 hoặc `min > max` → bỏ cả hai; `page` < 1 → 1, `page > totalPages` → clamp trang cuối (khi `totalPages = 0` → trang 1, danh sách rỗng); slug `category`/`brand` không khớp → kết quả rỗng.
+  - **Fallback `site_settings`:** `site_name: "aimbot"`, `hotline: ""`, `contact_email: ""`, `bank_name: ""`, `bank_account_number: ""`, `bank_account_holder: ""`, `bank_qr_url: null`, `shipping_fee: 30000`, `free_shipping_threshold: 500000`.
+  - **Chặn trên có chủ đích của cài đặt:** `shippingFee` ∈ 0..10.000.000 VND và `freeShippingThreshold` ∈ 0..1.000.000.000 VND (đã đồng bộ với PRD 5.11). Đây là giới hạn kỹ thuật hợp lý (chống nhập nhầm/giá trị bất thường, an toàn hiển thị và tính toán JS number; 0 ở ngưỡng = tắt miễn phí ship).
+  - **Đọc `site_settings` an toàn trong DB function:** chỉ nhận `jsonb_typeof(value) = 'number'` (ép numeric → bigint, clamp ≥ 0), bọc `begin ... exception when others then null end`, thiếu/sai kiểu → fallback mặc định — không để dữ liệu cấu hình hỏng biến thành lỗi `INTERNAL` của `create_order`.
+- **Lý do:** Chốt hết hằng số còn để mở, backend/frontend không cần hỏi lại; hành vi lỗi tham số an toàn, không 500.
+- **Hệ quả:** Hằng số đặt trong `src/server/constants.ts` (hoặc `src/lib/validators/constants.ts` dùng chung); test unit cho sanitize tham số + tính phí.
+
+## D-027 — Chia sẻ helper thuần client-safe, `safeRedirectPath`, Suspense trong layout & hoàn thiện contract
+
+- **Ngày:** 2026-12-22
+- **Quyết định:**
+  - **Module client-safe trong `src/server/lib/**`:** frontend được import chỉ đọc `pricing.ts`, `order-status.ts`, `order-code.ts`, `mask.ts`, `media-url.ts`, `filter-escape.ts` (module thuần, không `server-only`, không cookie/secret, chỉ dùng `NEXT_PUBLIC_*`). `order-access.ts` đánh dấu `import "server-only"` (dùng `ORDER_ACCESS_SECRET`). Không đổi nơi đặt file (giữ `src/server/lib/**` do backend sở hữu) để tránh churn ownership.
+  - **Chống open redirect:** helper `isSafeInternalPath(path)` + `safeRedirectPath(next, fallback = '/account')` đặt tại `src/lib/validators/common.ts` (dùng chung server); chỉ chấp nhận đường dẫn nội bộ: bắt đầu `/`, không `//`, không `/\`, không `\`, không ký tự điều khiển, và kiểm tra `new URL(path, 'https://internal.invalid').origin === 'https://internal.invalid'`. `loginSchema` có `next?`; `/login` đọc `next` từ `searchParams` (truyền vào form → input ẩn) và `signIn` **luôn** validate lại bằng `safeRedirectPath` trước khi trả `redirectTo`.
+  - **Suspense trong layout (Cache Components):** theo Next 16 docs (`loading.md`/`layout.md`), `loading.tsx` cùng segment **không** bọc `layout.tsx` cùng cấp — layout đọc dữ liệu uncached/runtime (`cookies()`/`headers()` qua `getCurrentUser()`) phải **tự bọc `<Suspense>`**. `admin/layout.tsx` và `(shop)/account/layout.tsx` dùng pattern `<Suspense fallback={skeleton}><AdminGuard|AccountGuard>{children}</AdminGuard></Suspense>` (component async gọi `requireAdmin()`/`requireUser()`); `(shop)/layout.tsx` giữ static shell — `SiteHeader` dùng link tĩnh `/account` + số lượng giỏ từ client `useCart`, `SiteFooter` đọc `site_settings` đã cache (không runtime API).
+  - **`/cart` lấy phí ship dự kiến:** `(shop)/cart/page.tsx` là Server Component đọc `getSiteSettings()` (cached) rồi truyền `siteSettings` cho client `CartView`; client tính phí dự kiến bằng `computeShippingFee(subtotalDongHopLe, siteSettings)` (import client-safe `@/server/lib/pricing`). Phí cuối cùng luôn do `previewCheckout`/`createOrder` xác nhận từ DB.
+  - **Hoàn thiện contract (QA gate):** `adminProductFiltersSchema`; helper `filter-escape.ts` (`escapeIlike`, `escapePostgrestOrValue`, `sanitizeSearchQuery`) cho `q` ở shop/admin; `upsertProduct`/`setProductActive`/`deleteProduct` gọi thêm `updateTag('brands')` (bộ lọc thương hiệu phụ thuộc sản phẩm active) và trả `NOT_FOUND` khi `id` không tồn tại; `upsertCategory`/`upsertBrand`/`deleteCategory`/`deleteBrand` xóa ảnh/logo cũ khỏi Storage khi thay/bỏ/xóa; `uploadMedia` kiểm tra magic bytes; `create_order` trả `TOKEN_CONFLICT` khi `client_token` thuộc chủ thể khác; hoàn kho theo `order by product_id`; type domain đầy đủ ở `src/types/domain.ts` + `OrderView` (`src/lib/format/order-view.ts`) cho component `order-summary`.
+  - **E2E & `notFound()` dưới streaming:** `notFound()` request-time có thể trả HTTP 200 kèm UI 404 (`noindex`) → E2E assert UI 404, không assert status 404.
+  - **Rủi ro chấp nhận ở MVP:** `create_order` công khai không rate-limit (spam đơn giữ kho, `mock_online` `paid` không thanh toán thật) — ghi nhận cải tiến sau.
+- **Lý do:** Tránh lỗi blocking-route của Cache Components ở layout, đóng lỗ hổng open redirect, frontend dùng được helper thuần mà không phá ownership, đồng bộ contract sau QA.
+- **Hệ quả:** Cập nhật `docs/ARCHITECTURE.md` mục 1, 2, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15; `D-021`, `D-022`, `D-023`, `D-024`, `D-026` được chỉnh tương ứng (cookie format, magic bytes, chặn trên cài đặt, biến env service role, `TOKEN_CONFLICT`).

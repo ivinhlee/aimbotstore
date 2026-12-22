@@ -49,7 +49,7 @@
 - **Owner:** architect
 - **Trạng thái:** DONE
 - **attempts:** 0/2
-- **Ghi chú QA:** PASS (3/3 AC, QA `ses_d638b663fffemkS5ZVf6y55ngJ`). Minor M1–M6 đã xử lý trong `PRD.md`/`DECISIONS.md` (đồng bộ hành vi giỏ hàng khi hết hàng, chuẩn hóa SĐT, payment_status không chặn cứng theo order_status, bỏ "link chính sách" khỏi footer, bỏ "ghi chú trong đơn" D-013, SĐT không có ở form đăng ký). Các điểm kỹ thuật QA nêu được chuyển sang T-102 (`ARCHITECTURE.md`).
+- **Ghi chú QA:** PASS (3/3 AC, QA `ses_d638b663fffemkS5ZVf6y55ngJ`). Minor M1–M6 đã xử lý trong `PRD.md`/`DECISIONS.md` (đồng bộ hành vi giỏ hàng khi hết hàng, chuẩn hóa SĐT, payment_status không chặn cứng theo order_status, bỏ "link chính sách" khỏi footer, bỏ cụm "ghi chú trong đơn" ở D-013 — trường `note` của khách vẫn giữ nguyên trong PRD/schema, SĐT không có ở form đăng ký). Các điểm kỹ thuật QA nêu được chuyển sang T-102 (`ARCHITECTURE.md`).
 - **Mục tiêu:** Chốt phạm vi MVP, user stories, luồng chính, validation rules, trạng thái đơn/thanh toán; trả lời các câu hỏi mở ở mục 7 của `docs/PRD.md`.
 - **Phạm vi:** `docs/PRD.md` (và `docs/DECISIONS.md` nếu cần ghi quyết định).
 - **Acceptance criteria:**
@@ -60,8 +60,9 @@
 
 ### T-102 — Chốt kiến trúc, data model, RLS & contract
 - **Owner:** architect
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA (PASS lần 2, QA `ses_d6379f3f9ffehPCncigLDOLqIt`):** PASS 4/4 AC sau 1 lần sửa (fail lần 1: 3 major M1 layout/Suspense, M2 open redirect `next`, M3 import client-safe — architect đã sửa trong `ARCHITECTURE.md` + `DECISIONS.md`, thêm D-027). Nit mới n1–n9 boss đã xử lý trước khi chốt: header D-001→D-027, đồng bộ câu chặn trên cài đặt với PRD 5.11, `requireUser/requireAdmin` chỉ dùng page/layout/query còn action dùng `getCurrentUser()` + trả `ActionResult` (cột Quyền: user/admin), signature `getAdminProducts(filters)`/`getAdminOrders(filters)`, bổ sung `account/loading.tsx` vào cây + `account-shell` §9.4, làm rõ không query service role khi thiếu bằng chứng, thêm env test `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY`, `timingSafeEqual` kiểm độ dài `sig`, `isSafeInternalPath` bọc `new URL` trong try/catch. QA cũng xác nhận `lint`/`typecheck`/`build` PASS; unit/E2E chưa chạy (chưa cài tooling — Phase 2).
 - **Mục tiêu:** Hoàn thiện `docs/ARCHITECTURE.md`: schema cuối cùng, RLS, contract server actions/queries (input/output/lỗi), page map, cơ chế auth admin, upload ảnh, cách tạo đơn hàng an toàn.
 - **Phạm vi:** `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`.
 - **Acceptance criteria:**
