@@ -15,3 +15,103 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+# aimbot — Hướng dẫn cho agent
+
+## 1. Dự án
+
+- **aimbot** — website thương mại điện tử **single-vendor** bán gaming gear (chuột, bàn phím, tai nghe, lót chuột, phụ kiện), thị trường Việt Nam.
+- Mục tiêu: **MVP cá nhân / học tập**, chất lượng tốt, sẵn sàng deploy production trên Vercel.
+- Ngôn ngữ: UI tiếng Việt, giá VND; tên sản phẩm/thương hiệu giữ tiếng Anh.
+- Thẩm mỹ: editorial cao cấp — tinh thần công nghệ chính xác (ATK) × vẻ sang trọng tĩnh tại (APM Monaco / Van Cleef & Arpels). **Không** copy logo, ảnh, nội dung hay bố cục 1:1 của các thương hiệu này.
+- Palette: obsidian `#0A0A0B`, ivory `#F4F0E8`, champagne gold `#B99A5F`, deep forest `#1C3B32`.
+
+## 2. Stack
+
+- Next.js **16.5.3** (App Router, `src/`, Turbopack, Cache Components + Partial Prefetching đang bật trong `next.config.ts`) + React 19.3 + TypeScript strict.
+- Tailwind CSS v4.3 + shadcn/ui (style `base-nova`, Base UI `@base-ui/react`, helper `cn` tại `@/lib/utils`).
+- Supabase (Postgres + Auth + Storage) — cài đặt từ Phase 2.
+- Zod cho validation. Package manager: **npm** (không dùng pnpm/yarn). Deploy: **Vercel**.
+- **Quan trọng:** Next.js 16 có breaking changes — đọc `node_modules/next/dist/docs/` trước khi viết code Next.js (xem block đầu file).
+
+## 3. Lệnh chuẩn
+
+| Mục đích | Lệnh |
+|---|---|
+| Dev server | `npm run dev` |
+| Lint | `npm run lint` (`eslint .`) |
+| Typecheck | `npm run typecheck` (`tsc --noEmit`) |
+| Test unit | `npm run test` (Vitest — thêm khi devops cài) |
+| Test E2E | `npm run test:e2e` (Playwright — thêm sau) |
+| Build | `npm run build` |
+
+## 4. Đội hình agent
+
+| Agent | Mode | File | Vai trò / phạm vi |
+|---|---|---|---|
+| `boss` | primary (default) | `.opencode/agents/boss.md` | Orchestrator: chia task, giao việc, nghiệm thu, commit local, báo cáo. **Không sửa code app**; chỉ sửa `docs/**`, `AGENTS.md`, `README.md`; chỉ gọi 5 subagent bên dưới. |
+| `architect` | subagent | `.opencode/agents/architect.md` | Thiết kế data model, contract, page map, acceptance criteria. Chỉ ghi `docs/**`; không chạy shell. |
+| `backend` | subagent | `.opencode/agents/backend.md` | Supabase schema/RLS, auth, server actions/queries, validators, types, tests. Sở hữu `src/server/**`, `src/lib/supabase/**`, `src/lib/validators/**`, `src/types/**`, `src/app/api/**`, `src/middleware.ts`/`src/proxy.ts`, `supabase/**`, `tests/**`, `e2e/**`. |
+| `frontend` | subagent | `.opencode/agents/frontend.md` | Storefront + admin UI, fonts, styling. Sở hữu `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/admin/**`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, các file root UI, `src/components/**`, `src/hooks/**`, `src/lib/utils.ts`, `src/lib/format/**`, `public/**`. |
+| `qa` | subagent | `.opencode/agents/qa.md` | Review độc lập, **không sửa file**, được chạy các lệnh kiểm tra an toàn (lint, typecheck, test, test:e2e, build, `npx tsc --noEmit`, git đọc). |
+| `devops` | subagent | `.opencode/agents/devops.md` | Dependencies, tooling config, `.env.example`, CI, Vercel. Sở hữu `package.json`, lockfile, config files, `docs/DEPLOYMENT.md`. |
+
+- Quyền thực thi nằm trong `.opencode/agents/*.md`; đây là guardrail, không phải hộp cát bảo mật tuyệt đối.
+- Không agent nào được `git push`, deploy production hoặc đọc `.env*` khi chưa có user đồng ý.
+- File dùng chung (`package.json`, lockfile, config) **chỉ `devops` sửa**; dependency/tooling mới → giao `devops`.
+
+## 5. Quy trình làm việc (bắt buộc)
+
+1. **Bắt đầu phiên:** đọc `AGENTS.md`, `docs/TASKS.md`; đọc thêm `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` khi liên quan.
+2. **Boss chốt task trong `docs/TASKS.md` trước khi giao việc:** ID, mục tiêu, phạm vi, file được sửa, acceptance criteria kiểm chứng được, lệnh verify, trạng thái (`TODO` / `IN_PROGRESS` / `REVIEW` / `BLOCKED` / `DONE`), `attempts`.
+3. **Thiết kế trước khi code:** schema/contract/quyền truy cập chưa rõ → giao `architect` cập nhật `docs/ARCHITECTURE.md`.
+4. **Giao việc qua `subagent` tool.** Subagent chạy context riêng, nên prompt phải đủ: task ID, file/docs cần đọc, hành vi mong muốn, file được sửa/không được sửa, acceptance criteria, lệnh verify, mẫu báo cáo (đã làm gì, file đổi, lệnh đã chạy + kết quả, blockers).
+5. **Song song có kiểm soát:** chỉ giao `backend` và `frontend` cùng lúc khi tập file không giao nhau. Không bao giờ để hai agent cùng sửa một file.
+6. **QA gate:** khi worker xong → cập nhật TASKS.md → giao `qa` kiểm tra. Chỉ đánh dấu `DONE` khi `qa` báo **PASS** và boss đã review diff.
+7. **Boss commit local** (Conventional Commits, ví dụ `feat(shop): ...`, `fix(admin): ...`), mỗi commit gọn cho một task/nhóm logic.
+8. **Báo cáo user bằng tiếng Việt**, ngắn gọn: đã xong gì, cách kiểm tra, bước tiếp theo, blockers.
+
+### Retry cap (cứng)
+
+- Mỗi task tối đa **2 lần gửi lại worker để sửa** sau fail QA/build (ghi `attempts` trong `docs/TASKS.md`, tối đa `2/2`).
+- Nếu lần kiểm tra tiếp theo vẫn FAIL (tức fail quá 2 lần trên cùng task): **dừng ngay**, đánh dấu `BLOCKED`, báo user rõ: task ID, lỗi, đã thử gì, nguyên nhân nghi ngờ, phương án đề xuất.
+- Không lách bằng task mới cùng nội dung, không hạ acceptance criteria, không xóa/skip test, không tắt lint/typecheck để pass.
+- Không lặp lại y hệt một cách sửa khi chưa có giả thuyết mới.
+
+### Definition of Done
+
+- Đúng acceptance criteria trong `docs/TASKS.md`.
+- `npm run lint`, `npm run typecheck`, `npm run build` PASS; test liên quan PASS (nếu đã có); QA verdict PASS.
+- Không còn lỗi đã biết; không có secret trong code; tài liệu cập nhật nếu thay đổi contract/schema.
+
+## 6. Quy tắc chất lượng & bảo mật
+
+- Validate mọi input bằng Zod ở server; không tin dữ liệu client.
+- Mọi chức năng admin kiểm tra quyền (role admin) ở server; RLS là lớp bảo vệ bổ sung.
+- Secret/service role key chỉ dùng server-side; không log; không commit `.env*`; `.env.example` chỉ chứa tên biến + mô tả.
+- Tiền tệ VND: lưu số nguyên (đồng); format hiển thị bằng `Intl.NumberFormat("vi-VN")`.
+- Ngày giờ: lưu UTC, hiển thị theo `Asia/Ho_Chi_Minh`.
+- Không dùng `any` khi có thể tránh; không tắt cảnh báo lint/TS để pass.
+- Trước khi viết code Next.js 16: đọc tài liệu trong `node_modules/next/dist/docs/`.
+
+## 7. Thiết kế & font tiếng Việt
+
+- Font: **Cormorant Garamond** (display serif, fallback Playfair Display) + **Be Vietnam Pro** (body sans, fallback Inter) + **JetBrains Mono** (specs mono).
+- Dùng `next/font/google` với `subsets: ["latin", "vietnamese"]`, `display: "swap"`, gán biến CSS vào `<html lang="vi">`.
+- Các font trên đã được xác minh có subset `vietnamese` trên Google Fonts.
+- Bắt buộc kiểm tra dấu tiếng Việt đầy đủ (Đ, ệ, ợ, ữ, ắ, ỹ, ẩ, ộ, ư, ơ…) ở heading, nút, placeholder và bảng thông số mono; không để fallback font nhảy giữa chữ có dấu và không dấu.
+- Không tự ý dùng font khác nếu chưa kiểm tra hỗ trợ tiếng Việt.
+- Design tokens (màu, chữ, spacing, radius) đặt trong `src/app/globals.css`.
+
+## 8. Tài liệu
+
+- `docs/PRD.md` — yêu cầu sản phẩm.
+- `docs/ARCHITECTURE.md` — kiến trúc, data model, contract, phân quyền file.
+- `docs/TASKS.md` — task board (nguồn sự thật về tiến độ).
+- `docs/DECISIONS.md` — nhật ký quyết định.
+- `docs/DEPLOYMENT.md` — hướng dẫn deploy (devops tạo khi tới Phase deploy).
+
+## 9. Trạng thái hiện tại
+
+- **Phase 0 hoàn tất:** scaffold Next.js 16.5.3 + shadcn/ui (`base-nova`) + bộ agent + docs; baseline `lint` / `typecheck` / `build` PASS; commit đầu tiên.
+- **Bước tiếp theo:** mở OpenCode tại thư mục `project/` (default agent `boss`), chạy vòng 1 — **Phase 1:** hoàn thiện PRD + kiến trúc + task list.

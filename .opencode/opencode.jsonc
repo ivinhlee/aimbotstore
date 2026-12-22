@@ -1,0 +1,18 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "boss",
+  "permissions": [
+    // Bảo vệ file môi trường: chỉ .env.example được đọc/sửa tự do.
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "ask" },
+    { "action": "edit", "resource": "*.env.*", "effect": "ask" },
+    { "action": "edit", "resource": "*.env.example", "effect": "allow" },
+    // Không push / deploy nếu chưa được user đồng ý.
+    // Lưu ý: rule của từng agent được append sau global và rule khớp cuối cùng thắng.
+    { "action": "shell", "resource": "git push*", "effect": "ask" },
+    { "action": "shell", "resource": "vercel*", "effect": "ask" },
+    { "action": "shell", "resource": "npx vercel*", "effect": "ask" }
+  ]
+}

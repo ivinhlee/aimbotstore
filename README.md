@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# aimbot
 
-## Getting Started
+Website thương mại điện tử **single-vendor** bán gaming gear (chuột, bàn phím, tai nghe, lót chuột, phụ kiện), giao diện tiếng Việt, giá VND. Định hướng thiết kế editorial cao cấp: tinh thần công nghệ chính xác kiểu ATK kết hợp vẻ sang trọng, tĩnh tại của APM Monaco / Van Cleef & Arpels.
 
-First, run the development server:
+> **Trạng thái:** Phase 0 hoàn tất (scaffold + bộ agent + docs). Đang chuyển sang Phase 1 — hoàn thiện PRD, kiến trúc và task list.
+
+## Stack
+
+- [Next.js 16](https://nextjs.org/docs) (App Router) + React 19 + TypeScript strict
+- Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (style `base-nova`, Base UI)
+- Supabase (Postgres + Auth + Storage) — cài đặt từ Phase 2
+- Zod · Vitest/Playwright (dự kiến) · Deploy Vercel
+
+## Chạy local
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint       # eslint .
+npm run typecheck  # tsc --noEmit
+npm run build      # next build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Làm việc với đội agent (OpenCode)
 
-## Learn More
+Đội hình nằm trong `.opencode/agents/`:
 
-To learn more about Next.js, take a look at the following resources:
+| Agent | Vai trò |
+|---|---|
+| `boss` (primary, default) | Nhận yêu cầu, chia task, giao việc cho subagent, kiểm tra, commit local, báo cáo. Không sửa code app. |
+| `architect` | Thiết kế data model, contract, page map, acceptance criteria (ghi `docs/`). |
+| `backend` | Supabase schema/RLS, auth, server actions/queries, validators, tests. |
+| `frontend` | Storefront + admin UI, fonts, styling. |
+| `qa` | Review độc lập, chạy lint/typecheck/test/build; không sửa file. |
+| `devops` | Dependencies, tooling config, `.env.example`, CI, Vercel. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**Quan trọng:** mở OpenCode tại thư mục `project/` (không phải thư mục cha) để nạp đúng `.opencode/opencode.jsonc` với `default_agent: "boss"` và permissions của dự án:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cd project
+opencode
+```
 
-## Deploy on Vercel
+Quy trình, ownership file, retry cap và quy tắc chất lượng: xem [`AGENTS.md`](./AGENTS.md).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Tài liệu
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`docs/PRD.md`](./docs/PRD.md) — yêu cầu sản phẩm
+- [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — kiến trúc, data model, contract
+- [`docs/TASKS.md`](./docs/TASKS.md) — task board
+- [`docs/DECISIONS.md`](./docs/DECISIONS.md) — nhật ký quyết định
+
+## Lưu ý Next.js 16
+
+Phiên bản Next.js này có breaking changes. Trước khi viết code, đọc tài liệu trong `node_modules/next/dist/docs/` (xem hướng dẫn đầu file `AGENTS.md`).
