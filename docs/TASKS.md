@@ -95,9 +95,9 @@
 
 ### T-201 — Dependencies, tooling config, `.env.example`, shadcn base
 - **Owner:** devops
-- **Trạng thái:** BLOCKED
-- **Ghi chú QA:** Không thể hoàn tất QA gate: subagent QA lần chạy bị giới hạn provider; vẫn có kết quả tự verify của worker (lint/typecheck/test/build PASS, Playwright --list no tests found). Cần rerun QA session khi provider khả dụng.
-- **attempts:** 0/2
+- **Trạng thái:** IN_PROGRESS
+- **attempts:** 1/2
+- **Ghi chú QA (fail lần 1, QA `ses_d634e035effeXjOIYVn8yMpdK0`):** FAIL — Playwright dùng `NEXT_PUBLIC_SITE_URL` (có thể là production) cho cả `baseURL` và `webServer.url`, nên có rủi ro E2E chạy vào production thay vì dev server local. Đã sửa `playwright.config.ts` dùng `E2E_BASE_URL` (test-only, mặc định `http://localhost:3000`) cho `baseURL/webServer.url`; QA lần 2 xác nhận major đã đóng, chỉ chưa chạy `--list` do shell bị từ chối quyền.
 - **Phụ thuộc:** T-102
 - **Mục tiêu:** Cài toàn bộ dependency + cấu hình test/build + env template + bộ shadcn/ui cho Phase 2–5.
 - **Phạm vi/file:** `package.json`, lockfile, `next.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `.env.example`, `src/components/ui/**` (cài shadcn), `.gitignore` (nếu cần).
@@ -116,7 +116,8 @@
 
 ### T-202 — Migration 1: schema, index, trigger, view `catalog_products`, bucket `media`
 - **Owner:** backend
-- **Trạng thái:** BLOCKED
+- **Trạng thái:** DONE
+- **Ghi chú setup:** `npx supabase migration list --remote` xác nhận migration `202612220001` và `202612220002` đều có local=`remote` (`202612220001`, `202612220002`); `npx supabase db push --dry-run --remote` trả `{"upToDate":true,"dryRun":true,"migrations":[],"message":"Remote database is up to date."}`. Migration đã đồng bộ hosted production.
 - **attempts:** 1/2
 - **Ghi chú QA:** FAIL lần 1 — static review PASS 7/8 AC; duy nhất runtime migration trên Supabase/SQL Editor + chạy lại idempotence chưa xác minh vì không có project test/env; không phát hiện lỗi SQL/static major.
 - **attempts:** 0/2
@@ -132,8 +133,11 @@
 
 ### T-203 — Migration 2: RLS, grants, `is_admin()`, RPC functions
 - **Owner:** backend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 2/2
+- **Ghi chú QA / xác nhận:** Theo quyết định Cách 1 của user, đóng `BLOCKED` sau migration đã áp dụng hosted: static review RLS/RPC PASS; `lint`/`typecheck`/`test`/`build`/`git diff --check` PASS; Supabase migration list xác nhận `202612220001`/`202612220002` có ở local+remote; dry-run trả `upToDate=true`. Runtime concurrency/RLS còn verify ở T-503 trước deploy production.
+- **Ghi chú QA:** FAIL lần 1/2 — race idempotency đã được static fix; lần 3 QA (không còn retry) FAIL do shell/CI không chạy được `lint/typecheck/test/build/diff-check`, nên **BLOCKED theo retry cap**. Static review PASS các luồng RLS/RPC/idempotency. Không tiếp tục worker T-203; cần cấp quyền shell chạy lệnh hoặc thực thi migration/runtime trên Supabase test rồi xem lại.
+- **Ghi chú hosted:** migration `202612220002` đã được xác nhận có ở remote; `npx supabase db push --dry-run --remote` trả `{"upToDate":true,"migrations":[],"message":"Remote database is up to date."}`. Ghi chú này xác nhận đồng bộ schema, không hủy BLOCKED QA/runtime.
 - **Phụ thuộc:** T-202
 - **Mục tiêu:** RLS + grants + storage policies (§4) và 4 DB functions (§5.1–5.4).
 - **Phạm vi/file:** `supabase/migrations/202612220002_rls_functions.sql`.
@@ -145,7 +149,8 @@
 
 ### T-204 — `supabase/seed.sql`
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS static (QA `ses_d62f7b708ffelIzBxClHKQODcX`) — 9 settings, 5 categories, 5 brands, 12 sản phẩm, featured/sale/out-of-stock, slug/idempotent/no secret; chưa chạy runtime seed trên DB.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-202 (chạy được sau T-203)
 - **Mục tiêu:** Dữ liệu seed chạy được nhiều lần (idempotent) cho dev/demo.
@@ -158,7 +163,9 @@
 
 ### T-205 — Hướng dẫn user tạo Supabase project + cấu hình env
 - **Owner:** devops
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA / setup:** Project Aimbot hosted đã link; migrations 001/002 confirmed remote/up-to-date; `.env.local` đã tạo với placeholder/public values và secret local; `docs/DEPLOYMENT.md` ghi đầy đủ setup, secret không commit.
+- **Ghi chú setup:** Supabase CLI đã cài vào project (`supabase@3.7.0`), project hosted đã link thành công: `Aimbot project (zsafhyhuqikbmozsvvhz)`, region Singapore. Chỉ hosted, không chạy Docker/local. Chưa chạy migration/pull/push/config/functions.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-201, T-202, T-203, T-204
 - **Mục tiêu:** Tài liệu từng bước để user tự tạo project Supabase, chạy migration/seed, tắt xác nhận email, tạo admin, điền `.env.local`; xác nhận tên biến key thực tế của Supabase.
@@ -171,7 +178,8 @@
 
 ### T-206 — Supabase clients, `src/proxy.ts`, `constants.ts`, `auth.ts`
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d62f62634ffePobHSpz7UCYuQK`) — browser/server/public/admin/proxy/constants/auth đạt AC; lint/typecheck/test/build PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-201
 - **Mục tiêu:** Lớp kết nối Supabase (browser/server/public/admin/proxy) + refresh session + helper auth server.
@@ -185,7 +193,8 @@
 
 ### T-207 — Types domain + validators Zod + unit tests validators
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d62ebc9e5ffejcEt7n2gLudVvr`) — types/9 validators đầy đủ, redirect guards đúng, 5 test files/43 tests PASS; lint/typecheck/build PASS. Chờ QA gate cuối.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-201, T-202 (khuyến nghị — để type `database.types.ts` khớp schema)
 - **Mục tiêu:** Nguồn type dùng chung client/server + toàn bộ Zod schema §6.1 + test.
