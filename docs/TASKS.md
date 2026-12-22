@@ -47,8 +47,9 @@
 
 ### T-101 — Hoàn thiện PRD & user stories
 - **Owner:** architect
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (3/3 AC, QA `ses_d638b663fffemkS5ZVf6y55ngJ`). Minor M1–M6 đã xử lý trong `PRD.md`/`DECISIONS.md` (đồng bộ hành vi giỏ hàng khi hết hàng, chuẩn hóa SĐT, payment_status không chặn cứng theo order_status, bỏ "link chính sách" khỏi footer, bỏ "ghi chú trong đơn" D-013, SĐT không có ở form đăng ký). Các điểm kỹ thuật QA nêu được chuyển sang T-102 (`ARCHITECTURE.md`).
 - **Mục tiêu:** Chốt phạm vi MVP, user stories, luồng chính, validation rules, trạng thái đơn/thanh toán; trả lời các câu hỏi mở ở mục 7 của `docs/PRD.md`.
 - **Phạm vi:** `docs/PRD.md` (và `docs/DECISIONS.md` nếu cần ghi quyết định).
 - **Acceptance criteria:**
