@@ -207,7 +207,8 @@
 
 ### T-208 — Server lib helpers (client-safe + `order-access`) + unit tests
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d62e44d7fffeqrlXRbzqGA51fC`) — 7 helper modules, 6 test files; lint/typecheck/test 65/65/build/diff-check PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-207
 - **Mục tiêu:** Helper thuần dùng chung client/server + token cookie xác nhận đơn + test.
