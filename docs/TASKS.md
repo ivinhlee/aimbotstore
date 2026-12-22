@@ -235,7 +235,10 @@
 
 ### T-210 — Design system: tokens, fonts tiếng Việt, root layout, format helpers
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
+- **attempts:** 1/2
+- **Ghi chú BLOCKED:** QA FAIL lần 1 thiếu `src/app/global-error.tsx`. Frontend repair lần 1 vẫn bị công cụ từ chối ghi file; không gửi thêm worker vì cần user cấp quyền/cho phép tạo file, tránh lặp giả thuyết đã biết.
+- **Ghi chú QA (fail lần 1):** Thiếu `src/app/global-error.tsx`; QA yêu cầu thêm root global error tiếng Việt với CTA `/` và `/shop`, sau đó rerun lint/typecheck/build. QA nghiệm thu phần còn lại; không tách task mới để lách retry.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-201
 - **Mục tiêu:** Nền tảng giao diện editorial: palette/tokens, 3 font Google có Vietnamese, root layout `lang="vi"`, format helpers.
@@ -270,7 +273,9 @@
 
 ### T-301 — Server actions auth & profile
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA:** PASS recheck (QA `ses_d62d08797ffez0PIPu4TX9DJsR`) — minor signOut đã sửa (không phụ thuộc profiles); lint/typecheck/test 65/65/build/diff-check PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-206, T-207
 - **Phạm vi/file:** `src/server/actions/auth.ts`, `src/server/actions/profile.ts`.
