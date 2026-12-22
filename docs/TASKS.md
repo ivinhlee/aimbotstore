@@ -95,7 +95,8 @@
 
 ### T-201 — Dependencies, tooling config, `.env.example`, shadcn base
 - **Owner:** devops
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
+- **Ghi chú QA:** Không thể hoàn tất QA gate: subagent QA lần chạy bị giới hạn provider; vẫn có kết quả tự verify của worker (lint/typecheck/test/build PASS, Playwright --list no tests found). Cần rerun QA session khi provider khả dụng.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-102
 - **Mục tiêu:** Cài toàn bộ dependency + cấu hình test/build + env template + bộ shadcn/ui cho Phase 2–5.
@@ -115,7 +116,9 @@
 
 ### T-202 — Migration 1: schema, index, trigger, view `catalog_products`, bucket `media`
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
+- **attempts:** 1/2
+- **Ghi chú QA:** FAIL lần 1 — static review PASS 7/8 AC; duy nhất runtime migration trên Supabase/SQL Editor + chạy lại idempotence chưa xác minh vì không có project test/env; không phát hiện lỗi SQL/static major.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-102 (không cần chờ T-201)
 - **Mục tiêu:** SQL tạo toàn bộ bảng/cột/CHECK/FK/index/trigger/view/bucket theo `ARCHITECTURE.md` §3, §5.5.
