@@ -221,7 +221,8 @@
 
 ### T-209 — Public cached queries (`queries/public.ts`)
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d62df6cd6ffejmDHW5Mla2TIG0`) — 7 public cached query, `createPublicClient`, fallback settings, filter/sort, tags; lint/typecheck/test/build/diff-check PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-206, T-207, T-208 (DB T-202–204 để chạy thật — có thể mock/không cần cho typecheck)
 - **Mục tiêu:** 7 query công khai `"use cache"` + `cacheLife`/`cacheTag`, dùng `createPublicClient`.
