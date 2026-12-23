@@ -353,8 +353,12 @@
 
 ### T-312 — `/shop`: lọc, tìm kiếm, sắp xếp, phân trang
 - **Owner:** frontend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú sửa lần 1:** Frontend đã sửa M1 (`lg:col-span-3`/`sm:col-span-2`), M2 (`stripEmptySearchParams` trước `parseShopParams`), m1/m3/m4/m5/m6/m7; lint/typecheck/build PASS.
+- **Ghi chú QA (PASS lần 2, QA `ses_d5bf99277ffezjRzHeEHTb1SiI`):** Toàn bộ finding lần 1 đã xử lý, không regression; `/shop` Partial Prerender; lint/build/typecheck/test 82/82 PASS. Chưa xem visual browser/DB thật; nợ nhỏ: `parseShopParams` nên trim/empty→undefined (T-207), `min/max` có khoảng trắng hiếm.
+- **Ghi chú verify:** Frontend tạo `shop/page.tsx`, `shop/loading.tsx`, `shop-filters.tsx`, `pagination.tsx`; lint/typecheck/build PASS; `/shop` Partial Prerender. Chưa kiểm tra visual/browser.
+- **Ghi chú QA (fail lần 1, QA `ses_d5bf99277ffezjRzHeEHTb1SiI`):** Major — (M1) 3 ô min/max/sort trong `shop-filters.tsx` thiếu `lg:col-span-3` nên vỡ layout ở desktop `lg`, lệch skeleton; (M2) fallback form GET gửi `min=`/`max=` rỗng làm `parseShopParams` bỏ cả khoảng giá — cần lọc bỏ value rỗng trước khi parse trong `shop/page.tsx`. Minor: hardcode pageSize 12, header "Trang {page}/{totalPages}" chưa clamp khi out-of-range, copy out-of-range, skeleton gap, `role="list"` cho `<ol>` phân trang, reset `priceError`. Build/lint/typecheck/test PASS.
 - **Phụ thuộc:** T-311
 - **Phạm vi/file:** `src/app/(shop)/shop/page.tsx`, `src/app/(shop)/shop/loading.tsx`, `src/components/shop/{shop-filters,pagination}.tsx`.
 - **AC:**
@@ -378,7 +382,7 @@
 
 ### T-314 — `/product/[slug]`: chi tiết sản phẩm
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
 - **Phụ thuộc:** T-311, T-313, T-209
 - **Phạm vi/file:** `src/app/(shop)/product/[slug]/{page,loading,not-found}.tsx`, `src/components/shop/{product-gallery,add-to-cart-form,product-specs-table,related-products}.tsx`.
