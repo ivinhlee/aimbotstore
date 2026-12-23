@@ -37,7 +37,7 @@ const relatedProductsInputSchema = z.object({
 
 const settingSchemas = {
   site_name: z.string().trim().min(1).max(60),
-  hotline: z.string().trim().max(30).regex(/^[0-9+\\s().-]{0,30}$/),
+  hotline: z.string().trim().max(30).regex(/^[0-9+\s().-]{0,30}$/),
   contact_email: z.string().trim().max(254).refine((value) =>
     value === "" || z.string().email().safeParse(value).success,
   ),

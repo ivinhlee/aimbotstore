@@ -233,6 +233,18 @@
   - [ ] Map đúng type domain (`ProductCard`, `ProductDetail`, `CategoryItem`, `BrandItem`, `SiteSettings`); `params`/`searchParams` không đọc trong hàm cached (nhận tham số thuần).
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review code đối chiếu §6.3/§10.
 
+### T-209b — Sửa regex hotline trong public settings query
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f122976ffeYhJvOLARKtM5um`) — regex khớp `siteSettingsSchema`, diff 1 dòng, cho phép "0900 000 000"; lint/typecheck/test 82/82/build PASS.
+- **Phụ thuộc:** T-209
+- **Mục tiêu:** `getSiteSettings()` phải đọc được hotline có khoảng trắng (seed `"0900 000 000"`).
+- **Phạm vi/file:** `src/server/queries/public.ts`.
+- **AC:**
+  - [ ] Regex hotline trong `public.ts` khớp `siteSettingsSchema` (`/^[0-9+\s().-]{0,30}$/`) thay cho `/^[0-9+\\s().-]{0,30}$/`; không đổi hành vi khác.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
+
 ### T-210 — Design system: tokens, fonts tiếng Việt, root layout, format helpers
 - **Owner:** frontend
 - **Trạng thái:** BLOCKED
