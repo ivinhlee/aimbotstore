@@ -553,7 +553,9 @@
 
 ### T-412 — `/admin/products` danh sách + lọc
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5d538e3affeOVh7haLWtAU4hV`) — filters q/category/status, 20/page, table/mobile, toggle/delete, toast/PRODUCT_IN_USE/noindex; lint/typecheck/test 82/82/build/diff PASS.
+- **Ghi chú verify:** Frontend đã tạo admin products page/filter/row-actions; boss chạy lint/test 82/82/build PASS. Typecheck rerun sau build.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-411, T-402, T-404
 - **Phạm vi/file:** `src/app/admin/products/page.tsx`, `src/components/admin/{product-filters,admin-product-row-actions}.tsx` (tên file tùy frontend, tránh trùng; filter-bar admin dùng chung ở `components/admin/filter-bar.tsx`).
