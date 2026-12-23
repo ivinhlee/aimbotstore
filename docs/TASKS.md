@@ -247,9 +247,9 @@
 
 ### T-210 — Design system: tokens, fonts tiếng Việt, root layout, format helpers
 - **Owner:** frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 2/2
-- **Ghi chú QA:** Reviewer độc lập PASS sau khi bổ sung global error với 3 font có subset tiếng Việt và đủ ký tự theo AC. `npm run lint`, `npm run typecheck`, `npm run build` đều PASS. Còn chưa xác minh trực quan trong browser (glyph rendering, contrast, responsive); giữ REVIEW đến khi hoàn tất kiểm tra này.
+- **Ghi chú QA:** PASS browser recheck (QA `ses_d5d598c3bffey05YRL5KsogBDg`) — 3 font Vietnamese, 404/CTA, 375px no overflow; lint/typecheck/test 82/82/build PASS. `npm run lint`, `npm run typecheck`, `npm run build` đều PASS. Còn chưa xác minh trực quan trong browser (glyph rendering, contrast, responsive); giữ REVIEW đến khi hoàn tất kiểm tra này.
 - **Lịch sử:** Ban đầu thiếu `src/app/global-error.tsx`; quyền frontend sau đó được giới hạn chính xác vào file này. Hai lượt sửa theo findings QA: bổ sung file/đúng font/copy, rồi bổ sung ký tự `ư` đứng độc lập.
 - **Phụ thuộc:** T-201
 - **Mục tiêu:** Nền tảng giao diện editorial: palette/tokens, 3 font Google có Vietnamese, root layout `lang="vi"`, format helpers.
@@ -286,7 +286,9 @@
 
 ### T-301 — Server actions auth & profile
 - **Owner:** backend
-- **Trạng thái:** DONE
+- **Trạng thái:** IN_PROGRESS
+- **attempts:** 2/2
+- **Ghi chú auth bug:** Browser xác nhận sai credentials trả đúng; đúng tài khoản/đăng ký hiện ra `INTERNAL`. Cần tách `email_not_confirmed`, xác nhận session của signUp, log server code/name, không lộ secret.
 - **attempts:** 1/2
 - **Ghi chú QA:** PASS recheck (QA `ses_d62d08797ffez0PIPu4TX9DJsR`) — minor signOut đã sửa (không phụ thuộc profiles); lint/typecheck/test 65/65/build/diff-check PASS.
 - **Phụ thuộc:** T-206, T-207
@@ -537,9 +539,9 @@
 
 ### T-411 — Admin shell & Dashboard `/admin`
 - **Owner:** frontend
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 1/2
-- **Ghi chú QA/browser fail lần 1:** Static PASS, visual chưa xác minh vì chưa có auth; browser `/admin` console báo lỗi instant UI/target segment prevented rendering. Cần debug guard/layout và rerun browser.
+- **Ghi chú QA:** PASS browser recheck (QA `ses_d5d59b541ffevoX30v6Qx0P9vo`) — admin shell/guard/dashboard/empty state, 1440/375 no overflow, 200. Minor dev: `Date.now()`/instant UI warning; chưa xác minh production, không chặn.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-210, T-402
 - **Phạm vi/file:** `src/app/admin/{layout,loading,error}.tsx`, `src/app/admin/page.tsx`, `src/components/admin/{admin-shell,admin-shell-skeleton,stats-cards}.tsx`.
