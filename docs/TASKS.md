@@ -438,7 +438,8 @@
 
 ### T-319 — Khu vực tài khoản `/account/**`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5e574639ffemnmzVvVY9I1659`) — AccountGuard Suspense, profile form/updateProfile, orders 20/pagination, detail/toOrderView/notFound; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-304, T-301, T-317, T-318
 - **Phạm vi/file:** `src/app/(shop)/account/{layout,loading,page}.tsx`, `src/app/(shop)/account/orders/page.tsx`, `src/app/(shop)/account/orders/[id]/page.tsx`, `src/components/account/{account-shell,profile-form,orders-list,account-skeleton}.tsx`.
