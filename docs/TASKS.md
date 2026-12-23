@@ -453,8 +453,9 @@
 
 ### T-402 — Admin queries (`queries/admin.ts`)
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f186724ffeks75FVXlPAmeKW`) — đủ 9 admin query, guard admin đầu mỗi hàm, RLS server client, map đúng domain, Zod shape, settings fallback; lint/typecheck/test 82/82/build/diff-check PASS. Minor không chặn: ensureAdmin trùng requireAdmin; order_code schema lỏng hơn; getAdminOrders throw nếu filter URL sai (T-416 cần sanitize); schema settings trùng lặp với public.ts.
 - **Phụ thuộc:** T-206, T-207, T-208, T-209, T-203
 - **Phạm vi/file:** `src/server/queries/admin.ts`.
 - **AC:**
