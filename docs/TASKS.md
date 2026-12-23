@@ -387,7 +387,9 @@
 
 ### T-315 — `/cart`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
+- **attempts:** 2/2
+- **Ghi chú BLOCKED:** QA FAIL lần 2/2 (ses_d5e4827ceffe7CEGvAc9wAuINV). Logic xác nhận trung tính chỉ coi thiếu cả hai trường; thiếu một trường hoặc dữ liệu stock không hợp lệ không được cảnh báo nhất quán. Dừng theo retry cap.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-313, T-209
 - **Phạm vi/file:** `src/app/(shop)/cart/page.tsx`, `src/components/shop/{cart-view,cart-line-item,cart-summary}.tsx`.
@@ -427,7 +429,8 @@
 ### T-318 — Auth pages `/login`, `/register`
 - **Owner:** frontend
 - **Trạng thái:** DONE
-- **Ghi chú QA:** PASS (QA `ses_d5e5bd3f5ffeuBOfntR4z3Xium`) — layout Suspense/getCurrentUser, login safeRedirect/signIn, register/signUp EMAIL_TAKEN; lint/typecheck/test 82/82/build/diff PASS. Runtime Supabase/browser chưa xác minh. Chờ QA gate.
+- **attempts:** 1/2
+- **Ghi chú QA:** PASS recheck (QA `ses_d5e1b9dd7ffeTbDK5H4RWGK7Qi`) — data-scroll-behavior fix, sai credentials browser đúng; lint/typecheck/build/diff PASS. Runtime tài khoản thật/EMAIL_TAKEN chưa mutate. Chờ QA gate.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-301, T-210
 - **Phạm vi/file:** `src/app/(auth)/layout.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/components/auth/{login-form,register-form}.tsx`.
@@ -534,7 +537,9 @@
 
 ### T-411 — Admin shell & Dashboard `/admin`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
+- **attempts:** 1/2
+- **Ghi chú QA/browser fail lần 1:** Static PASS, visual chưa xác minh vì chưa có auth; browser `/admin` console báo lỗi instant UI/target segment prevented rendering. Cần debug guard/layout và rerun browser.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-210, T-402
 - **Phạm vi/file:** `src/app/admin/{layout,loading,error}.tsx`, `src/app/admin/page.tsx`, `src/components/admin/{admin-shell,admin-shell-skeleton,stats-cards}.tsx`.
