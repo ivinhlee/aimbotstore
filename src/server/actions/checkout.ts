@@ -1,0 +1,363 @@
+"use server";
+
+import { updateTag } from "next/cache";
+import { cookies } from "next/headers";
+import { z, type ZodError } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { cartItemsSchema, checkoutSchema } from "@/lib/validators/checkout";
+import { orderCodeSchema, uuidSchema } from "@/lib/validators/common";
+import { getMediaUrl } from "@/server/lib/media-url";
+import { ORDER_ACCESS_COOKIE, signOrderAccessToken } from "@/server/lib/order-access";
+import { computeShippingFee } from "@/server/lib/pricing";
+import { getSiteSettings } from "@/server/queries/public";
+import type { ActionResult, CheckoutLine, CheckoutSummary } from "@/types/domain";
+
+const ORDER_ACCESS_MAX_AGE_SECONDS = 86_400;
+const SAFE_MEDIA_PATH = /^(products|categories|brands)\/[A-Za-z0-9._-]+$/;
+
+const previewProductRowSchema = z.object({
+  id: uuidSchema,
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  effective_price: z.coerce.number().int().safe().positive(),
+  stock: z.coerce.number().int().safe().nonnegative(),
+  is_active: z.boolean(),
+  primary_image_path: z.string().nullable(),
+});
+const previewProductRowsSchema = z.array(previewProductRowSchema);
+
+const createOrderSuccessSchema = z.object({
+  ok: z.literal(true),
+  order_code: orderCodeSchema,
+  order_id: uuidSchema.optional(),
+  idempotent: z.boolean().optional(),
+});
+
+const createOrderFailureSchema = z.object({
+  ok: z.literal(false),
+  code: z.string().min(1),
+  message: z.string().optional(),
+  product_id: z.string().optional(),
+  product_name: z.string().optional(),
+  available: z.number().int().safe().nonnegative().optional(),
+  requested: z.number().int().safe().positive().optional(),
+});
+
+const createOrderResponseSchema = z.union([
+  createOrderSuccessSchema,
+  createOrderFailureSchema,
+]);
+
+type PreviewProductRow = z.infer<typeof previewProductRowSchema>;
+type CreateOrderFailure = z.infer<typeof createOrderFailureSchema>;
+
+function validationFailure(error: ZodError): ActionResult<never> {
+  const fieldErrors: Record<string, string[]> = {};
+
+  for (const issue of error.issues) {
+    const field = issue.path[0];
+    if (typeof field === "string") {
+      (fieldErrors[field] ??= []).push(issue.message);
+    } else if (typeof field === "number") {
+      // Validation input was a bare array (cart items) — surface issues under the cart field.
+      (fieldErrors.items ??= []).push(issue.message);
+    }
+  }
+
+  return {
+    ok: false,
+    code: "VALIDATION_ERROR",
+    error: "Vui lòng kiểm tra lại thông tin.",
+    fieldErrors,
+  };
+}
+
+function internalFailure(): ActionResult<never> {
+  return {
+    ok: false,
+    code: "INTERNAL",
+    error: "Đã có lỗi xảy ra, vui lòng thử lại.",
+  };
+}
+
+function configurationFailure(): ActionResult<never> {
+  console.error("[checkout.createOrder] ORDER_ACCESS_SECRET is not configured.");
+  return {
+    ok: false,
+    code: "INTERNAL",
+    error: "Hệ thống chưa được cấu hình đầy đủ để tạo đơn hàng. Vui lòng thử lại sau.",
+  };
+}
+
+function logUnexpectedError(action: string, error: unknown): void {
+  const errorName = error instanceof Error ? error.name : "UnknownError";
+  console.error(`[${action}] Unexpected server error (${errorName})`);
+}
+
+function toSafeMediaUrl(storagePath: string | null): string | null {
+  if (!storagePath || !SAFE_MEDIA_PATH.test(storagePath)) {
+    return null;
+  }
+
+  return getMediaUrl(storagePath);
+}
+
+function mapCreateOrderFailure(failure: CreateOrderFailure): ActionResult<never> {
+  switch (failure.code) {
+    case "OUT_OF_STOCK": {
+      const details: {
+        productId?: string;
+        productName?: string;
+        available?: number;
+        requested?: number;
+      } = {};
+
+      if (failure.product_id && uuidSchema.safeParse(failure.product_id).success) {
+        details.productId = failure.product_id;
+      }
+      if (failure.product_name) {
+        details.productName = failure.product_name;
+      }
+      if (failure.available !== undefined) {
+        details.available = failure.available;
+      }
+      if (failure.requested !== undefined) {
+        details.requested = failure.requested;
+      }
+
+      const error =
+        failure.product_name && failure.available !== undefined
+          ? `Sản phẩm "${failure.product_name}" chỉ còn ${failure.available} sản phẩm.`
+          : "Sản phẩm trong giỏ hàng không đủ tồn kho, vui lòng kiểm tra lại.";
+
+      return {
+        ok: false,
+        code: "OUT_OF_STOCK",
+        error,
+        ...(Object.keys(details).length > 0 ? { details } : {}),
+      };
+    }
+    case "PRODUCT_UNAVAILABLE": {
+      const details: { productId?: string } = {};
+      if (failure.product_id && uuidSchema.safeParse(failure.product_id).success) {
+        details.productId = failure.product_id;
+      }
+
+      return {
+        ok: false,
+        code: "PRODUCT_UNAVAILABLE",
+        error: "Sản phẩm trong giỏ hàng không còn bán, vui lòng kiểm tra lại.",
+        ...(Object.keys(details).length > 0 ? { details } : {}),
+      };
+    }
+    case "CODE_GEN_FAILED":
+      return {
+        ok: false,
+        code: "CODE_GEN_FAILED",
+        error: "Không thể tạo mã đơn hàng, vui lòng thử lại.",
+      };
+    case "TOKEN_CONFLICT":
+      return {
+        ok: false,
+        code: "TOKEN_CONFLICT",
+        error: "Phiên đặt hàng không hợp lệ, vui lòng tải lại trang và thử lại.",
+      };
+    case "INVALID_INPUT":
+      return {
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: "Thông tin đặt hàng không hợp lệ, vui lòng kiểm tra lại.",
+      };
+    default:
+      logUnexpectedError(
+        "checkout.createOrder",
+        new Error("Unexpected create_order failure code."),
+      );
+      return internalFailure();
+  }
+}
+
+async function readPreviewProducts(productIds: string[]): Promise<PreviewProductRow[]> {
+  // Server client keeps the caller's JWT (RLS still hides inactive products from non-admins)
+  // while letting admins see inactive rows so they can be reported as `inactive` in previews.
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("catalog_products")
+    .select("id, name, slug, effective_price, stock, is_active, primary_image_path")
+    .in("id", productIds);
+
+  if (error) {
+    throw error;
+  }
+
+  const parsed = previewProductRowsSchema.safeParse(data ?? []);
+  if (!parsed.success) {
+    throw new Error("Checkout preview query returned an invalid row shape.");
+  }
+
+  return parsed.data;
+}
+
+function mapPreviewLine(
+  item: { productId: string; quantity: number },
+  product: PreviewProductRow | undefined,
+): CheckoutLine {
+  if (!product) {
+    return {
+      productId: item.productId,
+      name: "Sản phẩm không còn tồn tại",
+      slug: "",
+      imageUrl: null,
+      unitPrice: 0,
+      quantity: item.quantity,
+      lineTotal: 0,
+      stock: 0,
+      status: "not_found",
+      available: 0,
+    };
+  }
+
+  const unitPrice = product.effective_price;
+  const lineTotal = unitPrice * item.quantity;
+  let status: CheckoutLine["status"];
+  let available = 0;
+
+  if (!product.is_active) {
+    status = "inactive";
+  } else if (product.stock <= 0) {
+    status = "out_of_stock";
+  } else if (product.stock < item.quantity) {
+    status = "insufficient_stock";
+    available = product.stock;
+  } else {
+    status = "ok";
+    available = product.stock;
+  }
+
+  return {
+    productId: item.productId,
+    name: product.name,
+    slug: product.slug,
+    imageUrl: toSafeMediaUrl(product.primary_image_path),
+    unitPrice,
+    quantity: item.quantity,
+    lineTotal,
+    stock: product.stock,
+    status,
+    available,
+  };
+}
+
+export async function previewCheckout(items: unknown): Promise<ActionResult<CheckoutSummary>> {
+  const parsedItems = cartItemsSchema.safeParse(items);
+  if (!parsedItems.success) {
+    return validationFailure(parsedItems.error);
+  }
+
+  try {
+    const rows = await readPreviewProducts(parsedItems.data.map((item) => item.productId));
+    const productsById = new Map(rows.map((row) => [row.id, row]));
+
+    const lines = parsedItems.data.map((item) =>
+      mapPreviewLine(item, productsById.get(item.productId)),
+    );
+
+    const subtotal = lines.reduce(
+      (sum, line) => (line.status === "ok" ? sum + line.lineTotal : sum),
+      0,
+    );
+    const hasInvalidLines = lines.some((line) => line.status !== "ok");
+
+    const settings = await getSiteSettings();
+    const shippingFee = computeShippingFee(subtotal, settings);
+
+    return {
+      ok: true,
+      data: {
+        lines,
+        subtotal,
+        shippingFee,
+        freeShippingThreshold: settings.freeShippingThreshold,
+        total: subtotal + shippingFee,
+        hasInvalidLines,
+      },
+    };
+  } catch (error) {
+    logUnexpectedError("checkout.previewCheckout", error);
+    return internalFailure();
+  }
+}
+
+export async function createOrder(
+  input: unknown,
+): Promise<ActionResult<{ orderCode: string }>> {
+  const parsedInput = checkoutSchema.safeParse(input);
+  if (!parsedInput.success) {
+    return validationFailure(parsedInput.error);
+  }
+
+  if (!process.env.ORDER_ACCESS_SECRET) {
+    return configurationFailure();
+  }
+
+  const data = parsedInput.data;
+
+  try {
+    // Server client forwards the auth cookies so create_order can bind user_id = auth.uid()
+    // for signed-in customers; guest requests run as anon. Prices/fees/totals are never
+    // accepted from the client — the RPC computes everything from the database.
+    const supabase = await createClient();
+    const { data: rpcData, error: rpcError } = await supabase.rpc("create_order", {
+      p_items: data.items.map((item) => ({
+        product_id: item.productId,
+        quantity: item.quantity,
+      })),
+      p_customer_name: data.customerName,
+      p_phone: data.phone,
+      p_email: data.email ?? null,
+      p_shipping_address: data.shippingAddress,
+      p_note: data.note ?? null,
+      p_payment_method: data.paymentMethod,
+      p_client_token: data.clientToken,
+    });
+
+    if (rpcError) {
+      logUnexpectedError("checkout.createOrder", rpcError);
+      return internalFailure();
+    }
+
+    const parsedResponse = createOrderResponseSchema.safeParse(rpcData);
+    if (!parsedResponse.success) {
+      logUnexpectedError(
+        "checkout.createOrder",
+        new Error("create_order returned an invalid response."),
+      );
+      return internalFailure();
+    }
+
+    const response = parsedResponse.data;
+    if (!response.ok) {
+      return mapCreateOrderFailure(response);
+    }
+
+    const orderCode = response.order_code;
+
+    // Stock changed: expire the cached catalog for read-your-own-writes.
+    updateTag("products");
+
+    const token = signOrderAccessToken(orderCode);
+    const cookieStore = await cookies();
+    cookieStore.set(ORDER_ACCESS_COOKIE, token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: ORDER_ACCESS_MAX_AGE_SECONDS,
+    });
+
+    return { ok: true, data: { orderCode } };
+  } catch (error) {
+    logUnexpectedError("checkout.createOrder", error);
+    return internalFailure();
+  }
+}

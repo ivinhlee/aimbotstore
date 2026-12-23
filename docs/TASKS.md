@@ -298,8 +298,9 @@
 
 ### T-303 — Checkout actions: `previewCheckout` & `createOrder`
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f2db8f7ffeUh26EF1b0WAC5o`) — preview read-only map đúng CheckoutLine/subtotal; createOrder gọi RPC server client, map lỗi + cookie HMAC + updateTag('products'); lint/typecheck/test 65/65/build/diff-check PASS. Minor không chặn: gate UI cho dòng lỗi (T-316), `inactive` chỉ thấy với admin, thứ tự updateTag/cookie.
 - **Phụ thuộc:** T-206, T-207, T-208, T-209, T-203
 - **Phạm vi/file:** `src/server/actions/checkout.ts`.
 - **AC:**
