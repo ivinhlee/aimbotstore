@@ -425,7 +425,8 @@
 
 ### T-318 — Auth pages `/login`, `/register`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5e5bd3f5ffeuBOfntR4z3Xium`) — layout Suspense/getCurrentUser, login safeRedirect/signIn, register/signUp EMAIL_TAKEN; lint/typecheck/test 82/82/build/diff PASS. Runtime Supabase/browser chưa xác minh. Chờ QA gate.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-301, T-210
 - **Phạm vi/file:** `src/app/(auth)/layout.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/register/page.tsx`, `src/components/auth/{login-form,register-form}.tsx`.
