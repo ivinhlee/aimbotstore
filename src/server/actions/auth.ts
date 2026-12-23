@@ -26,8 +26,21 @@ function validationFailure(error: ZodError): ActionResult<never> {
 }
 
 function logUnexpectedError(action: string, error: unknown): void {
-  const errorName = error instanceof Error ? error.name : "UnknownError";
-  console.error(`[${action}] Unexpected server error (${errorName})`);
+  const errorName =
+    typeof error === "object" && error !== null && "name" in error &&
+    typeof error.name === "string"
+      ? error.name
+      : "UnknownError";
+  const errorCode =
+    typeof error === "object" && error !== null && "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : "unknown";
+
+  console.error(`[${action}] Unexpected server error`, {
+    name: errorName,
+    code: errorCode,
+  });
 }
 
 function internalFailure(): ActionResult<never> {
@@ -36,6 +49,23 @@ function internalFailure(): ActionResult<never> {
     code: "INTERNAL",
     error: "Đã có lỗi xảy ra, vui lòng thử lại.",
   };
+}
+
+function emailConfirmationFailure(): ActionResult<never> {
+  return {
+    ok: false,
+    code: "VALIDATION_ERROR",
+    error: "Vui lòng xác nhận email trước khi đăng nhập.",
+  };
+}
+
+function isEmailUnconfirmed(
+  user: { email_confirmed_at?: string | null } | null,
+): boolean {
+  return (
+    user !== null &&
+    (user.email_confirmed_at === null || user.email_confirmed_at === undefined)
+  );
 }
 
 function isEmailAlreadyRegistered(error: { code?: string; message: string }): boolean {
@@ -51,7 +81,7 @@ export async function signUp(input: unknown): Promise<ActionResult<AuthRedirect>
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
       options: { data: { full_name: parsed.data.fullName } },
@@ -70,6 +100,24 @@ export async function signUp(input: unknown): Promise<ActionResult<AuthRedirect>
       return internalFailure();
     }
 
+    if (!data.user) {
+      logUnexpectedError("auth.signUp", {
+        name: "AuthResponseError",
+        code: "missing_user",
+      });
+      return internalFailure();
+    }
+
+    if (!data.session) {
+      if (isEmailUnconfirmed(data.user)) return emailConfirmationFailure();
+
+      logUnexpectedError("auth.signUp", {
+        name: "AuthResponseError",
+        code: "missing_session",
+      });
+      return internalFailure();
+    }
+
     return { ok: true, data: { redirectTo: "/account" } };
   } catch (error) {
     logUnexpectedError("auth.signUp", error);
@@ -85,12 +133,16 @@ export async function signIn(input: unknown): Promise<ActionResult<AuthRedirect>
 
   try {
     const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: parsed.data.email,
       password: parsed.data.password,
     });
 
     if (error) {
+      if (error.code === "email_not_confirmed") {
+        return emailConfirmationFailure();
+      }
+
       if (
         error.code === "invalid_credentials" ||
         error.name === "AuthInvalidCredentialsError"
@@ -103,6 +155,16 @@ export async function signIn(input: unknown): Promise<ActionResult<AuthRedirect>
       }
 
       logUnexpectedError("auth.signIn", error);
+      return internalFailure();
+    }
+
+    if (!data.session) {
+      if (isEmailUnconfirmed(data.user)) return emailConfirmationFailure();
+
+      logUnexpectedError("auth.signIn", {
+        name: "AuthResponseError",
+        code: "missing_session",
+      });
       return internalFailure();
     }
 
