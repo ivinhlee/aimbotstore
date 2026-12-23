@@ -517,7 +517,8 @@
 
 ### T-406 — Admin settings action
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5e7ad045ffehrETUK7rZsBnry`) — admin guard, Zod 9 settings, upsert JSONB/onConflict key, updateTag; lint/typecheck/test 82/82/build/diff PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-206, T-207
 - **Phạm vi/file:** `src/server/actions/admin-settings.ts`.
