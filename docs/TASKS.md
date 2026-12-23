@@ -441,8 +441,9 @@
 
 ### T-401 — Upload media action + kiểm tra magic bytes
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f201721ffeCz7ihmlK07uADE`) — uploadMedia admin-only, kind enum, 5MB, MIME+đuôi+magic bytes, bucket media path UUID, trả storagePath/url; 17 unit test; lint/typecheck/test 82/82/build/diff-check PASS. Minor không chặn: auth check có thể đặt trước guard FormData, kiểm tra buffer.byteLength sau arrayBuffer; `supabase/.temp/` không commit.
 - **Phụ thuộc:** T-206, T-208
 - **Phạm vi/file:** `src/server/lib/image-signature.ts` (helper thuần, test được), `src/server/actions/upload.ts`, `tests/unit/lib/image-signature.test.ts`.
 - **AC:**
