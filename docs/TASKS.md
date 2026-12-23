@@ -239,7 +239,6 @@
 - **attempts:** 1/2
 - **Ghi chú BLOCKED:** QA FAIL lần 1 thiếu `src/app/global-error.tsx`. Frontend repair lần 1 vẫn bị công cụ từ chối ghi file; không gửi thêm worker vì cần user cấp quyền/cho phép tạo file, tránh lặp giả thuyết đã biết.
 - **Ghi chú QA (fail lần 1):** Thiếu `src/app/global-error.tsx`; QA yêu cầu thêm root global error tiếng Việt với CTA `/` và `/shop`, sau đó rerun lint/typecheck/build. QA nghiệm thu phần còn lại; không tách task mới để lách retry.
-- **attempts:** 0/2
 - **Phụ thuộc:** T-201
 - **Mục tiêu:** Nền tảng giao diện editorial: palette/tokens, 3 font Google có Vietnamese, root layout `lang="vi"`, format helpers.
 - **Phạm vi/file:** `src/app/globals.css`, `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/lib/format/{money,date,labels,order-view}.ts`.
@@ -276,7 +275,6 @@
 - **Trạng thái:** DONE
 - **attempts:** 1/2
 - **Ghi chú QA:** PASS recheck (QA `ses_d62d08797ffez0PIPu4TX9DJsR`) — minor signOut đã sửa (không phụ thuộc profiles); lint/typecheck/test 65/65/build/diff-check PASS.
-- **attempts:** 0/2
 - **Phụ thuộc:** T-206, T-207
 - **Phạm vi/file:** `src/server/actions/auth.ts`, `src/server/actions/profile.ts`.
 - **AC:**
@@ -287,8 +285,9 @@
 
 ### T-302 — Order confirmation query & guest lookup action
 - **Owner:** backend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA:** PASS recheck (QA `ses_d5f37dbdeffe6MS4I7C1CoNqSh`) — fallback kiểm tra claims/sub trả `null` cho anon; admin chỉ sau HMAC hợp lệ; lookupOrder che dữ liệu, items deterministic; lint/typecheck/test 65/65/build/diff-check PASS.
 - **Phụ thuộc:** T-206, T-208, T-209, T-203
 - **Phạm vi/file:** `src/server/queries/orders.ts`, `src/server/actions/orders.ts`.
 - **AC:**

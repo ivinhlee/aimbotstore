@@ -250,3 +250,10 @@
   - **Rủi ro chấp nhận ở MVP:** `create_order` công khai không rate-limit (spam đơn giữ kho, `mock_online` `paid` không thanh toán thật) — ghi nhận cải tiến sau.
 - **Lý do:** Tránh lỗi blocking-route của Cache Components ở layout, đóng lỗ hổng open redirect, frontend dùng được helper thuần mà không phá ownership, đồng bộ contract sau QA.
 - **Hệ quả:** Cập nhật `docs/ARCHITECTURE.md` mục 1, 2, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15; `D-021`, `D-022`, `D-023`, `D-024`, `D-026` được chỉnh tương ứng (cookie format, magic bytes, chặn trên cài đặt, biến env service role, `TOKEN_CONFLICT`).
+
+## D-028 — `PublicOrder.items` dùng đủ `OrderItemSnapshot` (gồm `id`, `productId`)
+
+- **Ngày:** 2026-12-23
+- **Quyết định:** `lookupOrder` trả `PublicOrder.items` đúng type `OrderItemSnapshot[]` (gồm `id`, `productId`, `productName`, `productPrice`, `quantity`, `lineTotal`) bằng cách select thêm `order_items.id, order_items.product_id`. Các trường bị loại khỏi `PublicOrder` vẫn là `id` đơn, `userId`, `note`, `updatedAt`, `phone`, `email` gốc; `id`/`productId` của dòng hàng chỉ là UUID kỹ thuật, không phải dữ liệu cá nhân và không mở quyền truy cập nào khác.
+- **Lý do:** `src/types/domain.ts` định nghĩa `PublicOrder` là `Omit<OrderDetail, ...>` nên `items` kế thừa `OrderItemSnapshot[]`; mapping `items[{productName,...}]` trong bảng §6.2 của `ARCHITECTURE.md` mâu thuẫn với type này và gây lỗi typecheck T-302. Giữ type đã QA ở T-207 và map đầy đủ là thay đổi nhỏ nhất, không phá `OrderView`/`toOrderView`.
+- **Hệ quả:** Ghi chú trong `ARCHITECTURE.md` §6.2 hiểu danh sách `items[...]` là các trường hiển thị chính; contract type `PublicOrder` vẫn là nguồn sự thật. Không thêm dữ liệu nhạy cảm.
