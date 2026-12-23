@@ -34,6 +34,9 @@ permissions:
     resource: "src/app/error.tsx"
     effect: allow
   - action: edit
+    resource: "src/app/global-error.tsx"
+    effect: allow
+  - action: edit
     resource: "src/app/loading.tsx"
     effect: allow
   - action: edit
@@ -54,6 +57,12 @@ permissions:
   - action: shell
     resource: "*"
     effect: deny
+  - action: shell
+    resource: "npm run dev *"
+    effect: allow
+  - action: shell
+    resource: "git rm *"
+    effect: allow
   - action: shell
     resource: "npm run lint"
     effect: allow
@@ -86,7 +95,7 @@ Bạn là **frontend** — kỹ sư giao diện của **aimbot** (Next.js App Ro
 ## Phạm vi file được sửa
 
 - `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/admin/**`
-- `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/loading.tsx`
+- `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/app/loading.tsx`
 - `src/components/**`, `src/hooks/**`
 - `src/lib/utils.ts`, `src/lib/format/**`, `public/**`
 
@@ -108,7 +117,7 @@ Không sửa `src/server/**`, `src/app/api/**`, `src/lib/supabase/**`, `src/lib/
 
 ## Trước khi báo xong
 
-Chạy `npm run lint`, `npm run typecheck`, `npm run build`; không tự commit.
+Có thể chạy `npm run dev` để kiểm tra giao diện bằng browser; shell chỉ được phép cho lệnh trong allowlist. Chạy `npm run lint`, `npm run typecheck`, `npm run build`; không tự commit.
 
 ## Báo cáo
 

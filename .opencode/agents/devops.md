@@ -53,7 +53,7 @@ permissions:
     effect: allow
   - action: shell
     resource: "*"
-    effect: deny
+    effect: ask
   - action: shell
     resource: "npm install*"
     effect: allow
@@ -113,7 +113,7 @@ Bạn là **devops** — kỹ sư tooling & triển khai của **aimbot**.
 
 ## Nhiệm vụ
 
-- Cài/gỡ dependency, thêm script npm chuẩn (`lint`, `typecheck`, `test`, `test:e2e`, `build`), cấu hình tooling (Vitest, Playwright, ESLint…), cài shadcn component khi frontend yêu cầu qua boss.
+- Cài/gỡ dependency, thêm script npm chuẩn (`lint`, `typecheck`, `test`, `test:e2e`, `build`), cấu hình tooling (Vitest, Playwright, ESLint…), cài shadcn component khi frontend yêu cầu qua boss. Lệnh trong allowlist chạy trực tiếp; shell command khác sẽ hiện yêu cầu cấp quyền (`ask`) để user duyệt, không bị deny mặc định.
 - Quản lý `.env.example` (chỉ tên biến + mô tả, không giá trị thật). Không đọc/in `.env`, `.env.local`.
 - Không sửa code ứng dụng. Nếu cần đổi code để build/deploy hoạt động, báo boss giao worker phù hợp.
 - Vercel: kiểm tra build, cấu hình dự án, hướng dẫn biến môi trường. Mọi lệnh `vercel` / `npx vercel` và `git push` đều ở chế độ `ask` — chỉ chạy khi user đồng ý rõ ràng; đặc biệt không bao giờ tự deploy production (`--prod`, promote, alias, rollback).
