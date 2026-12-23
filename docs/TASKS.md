@@ -247,10 +247,10 @@
 
 ### T-210 — Design system: tokens, fonts tiếng Việt, root layout, format helpers
 - **Owner:** frontend
-- **Trạng thái:** BLOCKED
-- **attempts:** 1/2
-- **Ghi chú BLOCKED:** QA FAIL lần 1 thiếu `src/app/global-error.tsx`. Frontend repair lần 1 vẫn bị công cụ từ chối ghi file; không gửi thêm worker vì cần user cấp quyền/cho phép tạo file, tránh lặp giả thuyết đã biết.
-- **Ghi chú QA (fail lần 1):** Thiếu `src/app/global-error.tsx`; QA yêu cầu thêm root global error tiếng Việt với CTA `/` và `/shop`, sau đó rerun lint/typecheck/build. QA nghiệm thu phần còn lại; không tách task mới để lách retry.
+- **Trạng thái:** REVIEW
+- **attempts:** 2/2
+- **Ghi chú QA:** Reviewer độc lập PASS sau khi bổ sung global error với 3 font có subset tiếng Việt và đủ ký tự theo AC. `npm run lint`, `npm run typecheck`, `npm run build` đều PASS. Còn chưa xác minh trực quan trong browser (glyph rendering, contrast, responsive); giữ REVIEW đến khi hoàn tất kiểm tra này.
+- **Lịch sử:** Ban đầu thiếu `src/app/global-error.tsx`; quyền frontend sau đó được giới hạn chính xác vào file này. Hai lượt sửa theo findings QA: bổ sung file/đúng font/copy, rồi bổ sung ký tự `ư` đứng độc lập.
 - **Phụ thuộc:** T-201
 - **Mục tiêu:** Nền tảng giao diện editorial: palette/tokens, 3 font Google có Vietnamese, root layout `lang="vi"`, format helpers.
 - **Phạm vi/file:** `src/app/globals.css`, `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/lib/format/{money,date,labels,order-view}.ts`.
@@ -263,7 +263,9 @@
 
 ### T-211 — Storefront shell: `(shop)/layout`, header, footer, root UI
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
+- **attempts:** 1/2
+- **Ghi chú QA (fail lần 1):** Major — `src/app/page.tsx` scaffold vẫn còn; frontend/boss đều bị quyền shell từ chối nên không thể xóa file. Minor — nested main loading/error. Dừng task theo retry cap/permission, không gửi task trùng. Cần QA recheck sau khi remove.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-209, T-210
 - **Mục tiêu:** Layout storefront static shell dùng chung + header/footer editorial + loading/error + trang chủ tạm để build xanh.
@@ -490,8 +492,9 @@
 
 ### T-404 — Admin product actions
 - **Owner:** backend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** BLOCKED
+- **attempts:** 2/2
+- **Ghi chú BLOCKED:** QA FAIL lần 2/2 (ses_d5e810271ffeJoFSs4GetfCEvr). Cần runtime PostgreSQL test migration `202612230001_admin_upsert_product.sql`, xác minh ACL/rollback/concurrency và bổ sung generated type RPC; không gửi thêm worker do retry cap. Boss chạy lint/typecheck/test 82/82/build PASS; migration chưa push hosted. QA recheck lần 2/2.
 - **Phụ thuộc:** T-206, T-207, T-208, T-401
 - **Phạm vi/file:** `src/server/actions/admin-products.ts`.
 - **AC:**
@@ -502,7 +505,8 @@
 
 ### T-405 — Admin order actions
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5e7dbcc2ffe3C813yv2PdShD1`) — updateOrderStatus/updatePaymentStatus; Zod/admin guard/RPC mapping/updateTag/cookie-free; lint/typecheck/test 82/82/build/diff PASS.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-206, T-207, T-208, T-203
 - **Phạm vi/file:** `src/server/actions/admin-orders.ts`.
