@@ -312,8 +312,9 @@
 
 ### T-304 — Account queries
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f270eddffeaXNAvNnFnMEydx`) — getMyOrders RLS own/20 trang/sort/itemCount; getMyOrderById owner filter/null; lint/typecheck/test 65/65/build/diff-check PASS. Minor không chặn: thứ tự items embedded chưa `.order(...)`, count+list tách query.
 - **Phụ thuộc:** T-206, T-207
 - **Phạm vi/file:** `src/server/queries/account.ts`.
 - **AC:**
