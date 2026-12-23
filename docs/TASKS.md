@@ -263,10 +263,10 @@
 
 ### T-211 — Storefront shell: `(shop)/layout`, header, footer, root UI
 - **Owner:** frontend
-- **Trạng thái:** BLOCKED
+- **Trạng thái:** DONE
 - **attempts:** 1/2
-- **Ghi chú QA (fail lần 1):** Major — `src/app/page.tsx` scaffold vẫn còn; frontend/boss đều bị quyền shell từ chối nên không thể xóa file. Minor — nested main loading/error. Dừng task theo retry cap/permission, không gửi task trùng. Cần QA recheck sau khi remove.
-- **attempts:** 0/2
+- **Ghi chú QA (fail lần 1):** Major — `src/app/page.tsx` scaffold vẫn còn; frontend/boss đều bị quyền shell từ chối nên không thể xóa file. Minor — nested main loading/error. Dừng task theo retry cap/permission, không gửi task trùng.
+- **Ghi chú QA (PASS, QA `ses_d5c11b783ffexGLU3EuAkl2hIm`):** `src/app/page.tsx` đã xóa; shell tĩnh không đọc cookie/header, `/` static prerender, header/footer/nav mobile/loading/error đúng AC. Minor không chặn: `<main>` lồng trong `(shop)/loading.tsx` và `(shop)/error.tsx`; chưa xác minh visual 375px/hydration badge giỏ.
 - **Phụ thuộc:** T-209, T-210
 - **Mục tiêu:** Layout storefront static shell dùng chung + header/footer editorial + loading/error + trang chủ tạm để build xanh.
 - **Phạm vi/file:** `src/app/(shop)/layout.tsx`, `src/app/(shop)/loading.tsx`, `src/app/(shop)/error.tsx`, `src/app/(shop)/page.tsx` (placeholder tạm, T-301 thay), `src/components/shop/{site-header,site-footer}.tsx`, xóa `src/app/page.tsx` scaffold.
@@ -286,11 +286,11 @@
 
 ### T-301 — Server actions auth & profile
 - **Owner:** backend
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 2/2
 - **Ghi chú auth bug:** Browser xác nhận sai credentials trả đúng; đúng tài khoản/đăng ký hiện ra `INTERNAL`. Cần tách `email_not_confirmed`, xác nhận session của signUp, log server code/name, không lộ secret.
-- **attempts:** 1/2
-- **Ghi chú QA:** PASS recheck (QA `ses_d62d08797ffez0PIPu4TX9DJsR`) — minor signOut đã sửa (không phụ thuộc profiles); lint/typecheck/test 65/65/build/diff-check PASS.
+- **Ghi chú QA (lịch sử):** PASS recheck (QA `ses_d62d08797ffez0PIPu4TX9DJsR`) — minor signOut đã sửa (không phụ thuộc profiles); lint/typecheck/test 65/65/build/diff-check PASS.
+- **Ghi chú QA (PASS, QA `ses_d5c11b783ffexGLU3EuAkl2hIm`):** `signUp`/`signIn` kiểm tra `data.user`/`data.session`, map `email_not_confirmed` trước `invalid_credentials`, log `{name, code}` không lộ secret; `profile.ts` đúng AC. Runtime browser đã xác nhận đăng ký/đăng nhập/`/account`/`/admin`. Minor: wording `emailConfirmationFailure` dùng chung cho signUp; chưa có unit test cho 2 file action.
 - **Phụ thuộc:** T-206, T-207
 - **Phạm vi/file:** `src/server/actions/auth.ts`, `src/server/actions/profile.ts`.
 - **AC:**
@@ -577,7 +577,9 @@
 
 ### T-414 — `/admin/categories`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú verify:** Frontend đã tạo category page/manager; boss chạy lint/typecheck/test 82/82/build PASS.
+- **Ghi chú QA (PASS, QA `ses_d5c11b783ffexGLU3EuAkl2hIm`):** đủ AC danh sách/dialog/validate/upload/xóa `CATEGORY_IN_USE`/empty/pending/toast/noindex. Parse `imagePath` ngược từ URL được đánh giá hợp lệ do bất biến URL/path khớp chặt. Minor không chặn: DialogFooter margin mặc định có thể lệch ở 375px (chưa xem visual), message `sortOrder` còn tiếng Anh trong `src/lib/validators/category.ts`, dùng `window.confirm`; nên thêm `imagePath` vào `AdminCategoryItem` sau.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-411, T-403, T-401
 - **Phạm vi/file:** `src/app/admin/categories/page.tsx`, `src/components/admin/category-manager.tsx`.
