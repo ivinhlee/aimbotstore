@@ -478,8 +478,9 @@
 
 ### T-403 — Admin catalog actions: danh mục & thương hiệu
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5f0e5554ffeRtbmsqnPNXw2uB`) — 4 action admin catalog, guard/validate/slug/in-use/storage cleanup best-effort/tags; lint/typecheck/test 82/82/build PASS. Minor không chặn: delete nhận cả id hoặc {id}; fieldErrors rỗng lỗi root; upsert toàn phần nên T-414/T-415 phải gửi lại imagePath/logoPath khi sửa; chưa kiểm tra prefix path khi ghi DB.
 - **Phụ thuộc:** T-206, T-207, T-208, T-401
 - **Phạm vi/file:** `src/server/actions/admin-catalog.ts`.
 - **AC:**
