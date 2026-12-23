@@ -362,7 +362,8 @@
 
 ### T-313 — Giỏ hàng: `useCart` + `CartProvider` + nối header
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **Ghi chú QA:** PASS (QA `ses_d5e52a6aeffe2MGVu9fKwFeKnK`) — localStorage dedupe/1–99/hydration/provider/header badge; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-211
 - **Phạm vi/file:** `src/hooks/{use-cart,use-mounted}.ts`, `src/components/shop/cart-provider.tsx`, sửa `src/app/(shop)/layout.tsx` (bọc `CartProvider`), sửa `site-header.tsx` (số lượng giỏ từ `useCart`).
