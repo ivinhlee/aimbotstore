@@ -410,7 +410,10 @@
 
 ### T-317 — Xác nhận đơn `/order/[code]` & tra cứu `/track-order`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA:** PASS (QA `ses_d5e6077d7ffeTrt9clFJ8Qfe0p`) — trang xác nhận/tra cứu guest, mã transfer luôn hiện, `track-order` Suspense/lookup, badges; lint/typecheck/test 82/82/build/diff PASS. Chưa kiểm tra trực quan browser/runtime Supabase.
+- **Ghi chú QA/build fail lần 1:** `site-footer.tsx` dùng `new Date().getFullYear()` làm prerender `/track-order` không ổn định; worker sửa thành năm copyright cố định hoặc component client trước rerun build.
 - **attempts:** 0/2
 - **Phụ thuộc:** T-302, T-303, T-209
 - **Phạm vi/file:** `src/app/(shop)/order/[code]/{page,loading}.tsx`, `src/app/(shop)/track-order/page.tsx`, `src/components/shop/{order-summary,order-status-badge,lookup-order-form}.tsx`.
@@ -494,7 +497,7 @@
 - **Owner:** backend
 - **Trạng thái:** BLOCKED
 - **attempts:** 2/2
-- **Ghi chú BLOCKED:** QA FAIL lần 2/2 (ses_d5e810271ffeJoFSs4GetfCEvr). Cần runtime PostgreSQL test migration `202612230001_admin_upsert_product.sql`, xác minh ACL/rollback/concurrency và bổ sung generated type RPC; không gửi thêm worker do retry cap. Boss chạy lint/typecheck/test 82/82/build PASS; migration chưa push hosted. QA recheck lần 2/2.
+- **Ghi chú BLOCKED:** Migration `202612230001_admin_upsert_product.sql` đã push hosted và migration list local=remote; RPC đã có trong generated types. QA final thất bại vì runtime ACL/rollback/concurrency chưa được integration test. Không gửi thêm worker theo retry cap; cần approval mutation trên môi trường test riêng trước khi resume.
 - **Phụ thuộc:** T-206, T-207, T-208, T-401
 - **Phạm vi/file:** `src/server/actions/admin-products.ts`.
 - **AC:**
