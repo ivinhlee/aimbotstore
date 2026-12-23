@@ -357,6 +357,7 @@ export type Database = {
       };
     };
     Functions: {
+      admin_upsert_product: { Args: { p_product: Json }; Returns: Json };
       admin_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_update_order_status: {
         Args: { p_order_id: string; p_new_status: string };
