@@ -340,8 +340,9 @@
 
 ### T-311 — Trang chủ `/`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA:** PASS (QA `ses_d5c0468d6ffeWy7Ih1jWtmZDkF`) — hero/CTA, category shortcuts, featured/newest ≤8, about, metadata, `getHomeData()` cached, `/` static prerender; product-card `next/image` lazy + `sizes`/`alt`, giá gốc gạch ngang, badge Hết hàng/Giảm %, empty state; lint/build/typecheck/test 82/82 PASS. Minor không chặn: link "Xem tất cả" trùng accessible name; `MAX_CATEGORY_SHORTCUTS=8`; chưa xem visual với dữ liệu thật (build DB rỗng); link `/shop` chờ T-312.
 - **Phụ thuộc:** T-211, T-209
 - **Phạm vi/file:** `src/app/(shop)/page.tsx` (thay placeholder), `src/components/shop/{product-card,product-grid,price,section-heading,empty-state}.tsx`.
 - **AC:**
