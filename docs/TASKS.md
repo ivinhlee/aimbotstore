@@ -95,8 +95,9 @@
 
 ### T-201 — Dependencies, tooling config, `.env.example`, shadcn base
 - **Owner:** devops
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 1/2
+- **Ghi chú QA (PASS lần cuối, QA `ses_d5954348fffeSey9wKwBj9ytuP`):** PASS AC tooling: deps/scripts đủ, `next.config.ts` giữ `cacheComponents` + `partialPrefetching` + remotePatterns + bodySizeLimit 6mb; `playwright.config.ts` chỉ dùng `E2E_BASE_URL` (đã đóng Major lần 1); `.env.example` khớp §11 + `E2E_BASE_URL`, không secret thật; đủ 19 shadcn component; `test` 82/82, `lint`, `typecheck` PASS. `playwright --list` bị shell policy từ chối nhưng `npm run test:e2e` nạp config hợp lệ và báo "No tests found" (đúng vì `e2e/` chưa có spec — Phase 5). Nợ Minor: cảnh báo Vite `configLoader: 'native'` ở `vitest.config.ts` (cân nhắc `.mts` sau); `src/lib/utils.ts` re-export `cn` từ package `cn` (lệch mô tả AGENTS nhỏ).
 - **Ghi chú QA (fail lần 1, QA `ses_d634e035effeXjOIYVn8yMpdK0`):** FAIL — Playwright dùng `NEXT_PUBLIC_SITE_URL` (có thể là production) cho cả `baseURL` và `webServer.url`, nên có rủi ro E2E chạy vào production thay vì dev server local. Đã sửa `playwright.config.ts` dùng `E2E_BASE_URL` (test-only, mặc định `http://localhost:3000`) cho `baseURL/webServer.url`; QA lần 2 xác nhận major đã đóng, chỉ chưa chạy `--list` do shell bị từ chối quyền.
 - **Phụ thuộc:** T-102
 - **Mục tiêu:** Cài toàn bộ dependency + cấu hình test/build + env template + bộ shadcn/ui cho Phase 2–5.
