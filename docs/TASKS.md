@@ -382,10 +382,12 @@
 
 ### T-314 — `/product/[slug]`: chi tiết sản phẩm
 - **Owner:** frontend
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (PASS, QA `ses_d596bfb9bffeE8PWmt4fIQCVuw`):** PASS 3/3 AC, không Major; lint/build/typecheck/test 82/82 PASS; `/product/[slug]` Partial Prerender; slug invalid/không tồn tại → `notFound()` + metadata noindex; gallery/add-to-cart/specs/related đạt; không `any`/không leak secret. Minor không chặn (chuyển nợ T-504/backlog): M1 OG fallback là SVG (mạng xã hội không render — nên thay PNG/ImageResponse 1200×630 trước launch), M2 giỏ đủ 50 dòng thì `addItem` bỏ qua nhưng form vẫn báo thành công (`use-cart` trả void), M3 `sizes` thumbnail lệch lưới thực tế. Nit: reset số lượng sau khi thêm, `aria-describedby` nối thêm `hintId` khi có lỗi. Chưa xác minh runtime Supabase/browser thật.
+- **Ghi chú verify:** Frontend tạo page/loading/not-found + `product-gallery`, `add-to-cart-form`, `product-specs-table`, `related-products`, `public/og-fallback.svg`; lint/typecheck/build PASS; `/product/[slug]` Partial Prerender; dev fetch slug sai trả UI 404 + noindex (HTTP 200 do PPR). Chưa test với sản phẩm thật (catalog hosted trống). Lưu ý OG fallback đang là SVG.
 - **Phụ thuộc:** T-311, T-313, T-209
-- **Phạm vi/file:** `src/app/(shop)/product/[slug]/{page,loading,not-found}.tsx`, `src/components/shop/{product-gallery,add-to-cart-form,product-specs-table,related-products}.tsx`.
+- **Phạm vi/file:** `src/app/(shop)/product/[slug]/{page,loading,not-found}.tsx`, `src/components/shop/{product-gallery,add-to-cart-form,product-specs-table,related-products}.tsx`, `public/og-fallback.svg`.
 - **AC:**
   - [ ] `getProductBySlug` (null → `notFound()`, UI 404 ẩn dữ liệu), `getRelatedProducts` (≤ 4) + `generateMetadata` (title/description/canonical/OG ảnh chính).
   - [ ] Gallery (client đổi ảnh chính + thumbnail, alt), tên, thương hiệu, danh mục, giá bán + giá gốc, trạng thái còn/hết, mô tả, bảng specs mono `font-mono`.
@@ -594,8 +596,9 @@
 
 ### T-415 — `/admin/brands`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** REVIEW
 - **attempts:** 0/2
+- **Ghi chú verify:** Frontend tạo `src/app/admin/brands/page.tsx` + `src/components/admin/brand-manager.tsx` theo pattern T-414 (`getAdminBrands` có `productCount`, `upsertBrand`/`deleteBrand`/`uploadMedia` kind `brands`, `SLUG_TAKEN`/`BRAND_IN_USE`, validate `brandInputSchema`, empty state, pending, toast, noindex); lint/typecheck/test 82/82/build PASS (build lần 1 bị lock do build song song với QA T-314, chạy lại PASS). Chưa xác minh runtime trình duyệt/DB.
 - **Phụ thuộc:** T-411, T-403, T-401
 - **Phạm vi/file:** `src/app/admin/brands/page.tsx`, `src/components/admin/brand-manager.tsx`.
 - **AC:**
@@ -615,8 +618,9 @@
 
 ### T-417 — `/admin/settings` (US-A06)
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** REVIEW
 - **attempts:** 0/2
+- **Ghi chú verify:** Frontend tạo `src/app/admin/settings/page.tsx` + `src/components/admin/settings-form.tsx` (Suspense, Toaster, noindex); prefill 9 trường từ `getAdminSettings()`, validate `siteSettingsSchema`, map message tiếng Việt cho 2 trường số ở client, ghi chú ngưỡng 0/chặn trên, submit `updateSiteSettings` + `fieldErrors` + toast + `router.refresh()`; lint/typecheck/test 82/82/build PASS. Chưa xác minh runtime browser/DB. Lưu ý: `siteSettingsSchema` server vẫn dùng message Zod mặc định tiếng Anh cho `shippingFee`/`freeShippingThreshold` (nợ backend nhỏ).
 - **Phụ thuộc:** T-411, T-402, T-406
 - **Phạm vi/file:** `src/app/admin/settings/page.tsx`, `src/components/admin/settings-form.tsx`.
 - **AC:**
