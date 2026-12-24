@@ -152,6 +152,7 @@
 - **Owner:** backend
 - **Trạng thái:** DONE
 - **Ghi chú QA:** PASS static (QA `ses_d62f7b708ffelIzBxClHKQODcX`) — 9 settings, 5 categories, 5 brands, 12 sản phẩm, featured/sale/out-of-stock, slug/idempotent/no secret; chưa chạy runtime seed trên DB.
+- **Ghi chú push hosted (2026-12-24):** User đồng ý push seed lên hosted. Backend đã rà seed đối chiếu schema (không lỗi, không sửa file) nhưng **không push được**: guardrail shell của `backend`/`boss` từ chối `npx supabase ...` (`permission.rejected`), không có `psql`/DB password. Còn lại: **user chạy `supabase/seed.sql` trong Supabase Dashboard → SQL Editor** (theo `docs/DEPLOYMENT.md` §3) hoặc mở quyền `npx supabase*` trong `.opencode/agents/*.md` rồi giao lại backend. Sau khi chạy kiểm tra: `site_settings`=9, `categories`=5, `brands`=5, `products`=12, `is_featured`=4, `sale_price not null`=1, `stock = 0`=1, join category/brand đủ 12, `shipping_fee`=30000, `free_shipping_threshold`=500000; chạy lại lần 2 phải không lỗi và số không đổi (idempotent).
 - **attempts:** 0/2
 - **Phụ thuộc:** T-202 (chạy được sau T-203)
 - **Mục tiêu:** Dữ liệu seed chạy được nhiều lần (idempotent) cho dev/demo.
@@ -368,13 +369,36 @@
   - [ ] Empty "Không tìm thấy sản phẩm phù hợp" + gợi ý xóa lọc; tham số sai được xử lý an toàn; `metadata` (title/description, noindex không cần).
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review.
 
+### T-313b — `CartLine` thêm snapshot `stock`/`isActive` (backend, theo D-030)
+- **Owner:** backend
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-313
+- **Mục tiêu:** Chuẩn bị type dùng chung cho việc mở lại T-313/T-315 theo D-030 (contract `docs/ARCHITECTURE.md` §6.0 `CartLine`).
+- **Phạm vi/file:** `src/types/domain.ts` (chỉ type `CartLine`).
+- **AC:**
+  - [ ] `CartLine` có thêm `stock?: number; isActive?: boolean` (optional, snapshot tham khảo — không đồng bộ server); không đổi field/type khác trong `domain.ts`.
+  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
+
 ### T-313 — Giỏ hàng: `useCart` + `CartProvider` + nối header
 - **Owner:** frontend
-- **Trạng thái:** DONE
-- **Ghi chú QA:** PASS (QA `ses_d5e52a6aeffe2MGVu9fKwFeKnK`) — localStorage dedupe/1–99/hydration/provider/header badge; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
+- **Trạng thái:** TODO (mở lại phạm vi hẹp theo D-030)
 - **attempts:** 0/2
-- **Phụ thuộc:** T-211
-- **Phạm vi/file:** `src/hooks/{use-cart,use-mounted}.ts`, `src/components/shop/cart-provider.tsx`, sửa `src/app/(shop)/layout.tsx` (bọc `CartProvider`), sửa `site-header.tsx` (số lượng giỏ từ `useCart`).
+- **Ghi chú QA (PASS lần đầu, QA `ses_d5e52a6aeffe2MGVu9fKwFeKnK`):** localStorage dedupe/1–99/hydration/provider/header badge; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
+- **Ghi chú mở lại (D-030, 2026-12-24):** Contract `CartLine` đổi (thêm snapshot optional `stock`/`isActive`) theo quyết định user để mở lại T-315. Đây là phần việc mới theo contract mới, **không phải retry** — giữ nguyên lịch sử PASS.
+- **Mục tiêu (phần mở lại):** Cập nhật `use-cart.ts` + `add-to-cart-form.tsx` theo `docs/ARCHITECTURE.md` §6.0, §9.4 (D-030), sau khi T-313b xong.
+- **Phạm vi/file (phần mở lại):** `src/hooks/use-cart.ts`, `src/components/shop/add-to-cart-form.tsx`.
+- **AC (phần mở lại):**
+  - [ ] `addItem` có đúng một chữ ký `addItem(item: CartLine): void` (bỏ tham số thứ hai `stock?`).
+  - [ ] `parseSnapshot`/`isCartLine` + `commitCart`: giỏ cũ `{productId, slug, name, imageUrl, unitPrice, quantity}` (thiếu 2 trường) vẫn đọc được với `stock`/`isActive = undefined`; `stock` sai kiểu (không phải số nguyên an toàn ≥ 0: số âm, số lẻ, chuỗi, `null`…) → coi là thiếu (`undefined`); `isActive` không phải boolean → `undefined`; **không** loại dòng, không crash; không ghi giá trị sai kiểu vào localStorage; dedupe trùng `productId` giữ snapshot dòng đầu.
+  - [ ] `addItem`: `stock` hợp lệ → clamp số lượng ≤ `min(99, stock)`; `stock === 0` hoặc `isActive === false` → không thêm dòng mới; dòng đã có → chỉ cập nhật snapshot (ghi đè kể cả `undefined`), **giữ nguyên `quantity`** (không tăng, không kẹp về 0, không xóa dòng); dòng đã có bình thường → ghi đè snapshot mới nhất + `quantity = min(stockLimit, quantityCũ + quantityGửi)` (stock mới nhỏ hơn số cũ → giảm theo stock); dòng mới: đủ 50 dòng → no-op, ngược lại `quantity = min(stockLimit, quantity)`.
+  - [ ] `add-to-cart-form` gọi `addItem({ productId, slug, name, imageUrl, unitPrice, quantity, stock: product.stock, isActive: true })`.
+  - [ ] `updateQuantity(1..99)`, `removeItem`, `clearCart`, `count`, `subtotal`, `hydrated` không đổi hành vi.
+  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
+- **Phụ thuộc:** T-211, T-313b
+- **Phạm vi/file (bản gốc đã PASS):** `src/hooks/{use-cart,use-mounted}.ts`, `src/components/shop/cart-provider.tsx`, sửa `src/app/(shop)/layout.tsx` (bọc `CartProvider`), sửa `site-header.tsx` (số lượng giỏ từ `useCart`).
 - **AC:**
   - [ ] Context + localStorage key `aimbot_cart_v1` đúng §9.4: `addItem` (cộng dồn, clamp 99, không vượt stock đã biết), `updateQuantity(1..99)`, `removeItem`, `clearCart`, `count`, `subtotal`, `hydrated`; trước `hydrated` hiển thị skeleton/0 tránh lệch hydration.
   - [ ] Giỏ còn sau reload/đóng mở tab; không đồng bộ server; không crash khi localStorage hỏng/thiếu (fallback giỏ rỗng).
@@ -397,17 +421,21 @@
 
 ### T-315 — `/cart`
 - **Owner:** frontend
-- **Trạng thái:** BLOCKED
-- **attempts:** 2/2
-- **Ghi chú BLOCKED:** QA FAIL lần 2/2 (ses_d5e4827ceffe7CEGvAc9wAuINV). Logic xác nhận trung tính chỉ coi thiếu cả hai trường; thiếu một trường hoặc dữ liệu stock không hợp lệ không được cảnh báo nhất quán. Dừng theo retry cap.
-- **attempts:** 0/2
-- **Phụ thuộc:** T-313, T-209
+- **Trạng thái:** TODO (mở lại theo D-030 — AC/contract mới, không phải retry)
+- **attempts:** 0/2 (reset khi mở lại; lịch sử BLOCKED 2/2 giữ ở dưới để tham khảo)
+- **Ghi chú BLOCKED (lịch sử, trước D-030):** QA FAIL lần 2/2 (ses_d5e4827ceffe7CEGvAc9wAuINV). Logic xác nhận trung tính chỉ coi thiếu cả hai trường; thiếu một trường hoặc dữ liệu stock không hợp lệ không được cảnh báo nhất quán. Dừng theo retry cap.
+- **Ghi chú mở lại (D-030, 2026-12-24 — user quyết):** User chốt thêm snapshot optional `stock`/`isActive` vào `CartLine` + quy tắc "sai kiểu = thiếu" + phân loại dòng đóng kín trong `docs/ARCHITECTURE.md` (§6.0, §7.2 `/cart`, §9.4 snapshot giỏ) và `docs/DECISIONS.md` D-030. Task mở lại với AC mới, phạm vi gồm cả hook/form vì `addItem` đổi chữ ký theo D-030. Boss đã chốt 2 điểm architect nêu: (a) CTA `/checkout` disable khi giỏ rỗng / không còn dòng hợp lệ / còn dòng `isInvalid` (dòng `needsConfirmation` không chặn CTA); (b) `addItem` ghi đè snapshot bằng giá trị đã sanitize kể cả `undefined` (fail-visible). `add-to-cart-form` dùng `isActive: true` literal (trang `/product/[slug]` chỉ render sản phẩm active) — nợ nhỏ, không cần đổi `ProductDetail`.
+- **Phụ thuộc:** T-313b, T-313 (mở lại), T-209
 - **Phạm vi/file:** `src/app/(shop)/cart/page.tsx`, `src/components/shop/{cart-view,cart-line-item,cart-summary}.tsx`.
-- **AC:**
-  - [ ] Server page đọc `getSiteSettings()` (cached) → truyền client; client dùng `useCart`, không gọi DB; phí ship dự kiến bằng `computeShippingFee` (import `@/server/lib/pricing`), ghi chú miễn phí ship theo ngưỡng thực tế.
-  - [ ] Dòng giỏ: ảnh, tên, đơn giá, số lượng 1–99 (chặn > 99 kèm thông báo), thành tiền, xóa; tạm tính = tổng dòng hợp lệ; dòng hết hàng/đã ẩn đánh dấu rõ, không tính vào tạm tính.
-  - [ ] Giỏ rỗng → empty + CTA `/shop`; CTA "Tiến hành thanh toán" → `/checkout` (disable nếu giỏ rỗng); hydration skeleton.
-- **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review.
+- **AC (mới theo D-030):**
+  - [ ] Server page đọc `getSiteSettings()` (cached) → truyền client; client dùng `useCart`, không gọi DB; phí ship dự kiến bằng `computeShippingFee(subtotalDongHopLe, siteSettings)` (import `@/server/lib/pricing`), ghi chú miễn phí ship theo ngưỡng thực tế.
+  - [ ] Dòng **invalid** (`isInvalid = true`, không tính tạm tính/phí ship, hiện lý do tiếng Việt đủ dấu, có nút xóa), đúng thứ tự ưu tiên: `productId` không phải UUID; `slug`/`name` rỗng hoặc > 120; `unitPrice` không phải số nguyên dương an toàn; `quantity` không phải số nguyên 1–99; `isActive === false` → "Sản phẩm đã ẩn, vui lòng xóa khỏi giỏ." (**trước** khi xét stock, kể cả khi `stock = 0`); `stock` (hợp lệ) ≤ 0 → "Sản phẩm đã hết hàng."; `stock` (hợp lệ) < `quantity` → "Chỉ còn N sản phẩm."
+  - [ ] Dòng **needsConfirmation** = `true` khi và chỉ khi `stock === undefined` **hoặc** `isActive === undefined` (sau chuẩn hóa; gồm cả giá trị sai kiểu trong localStorage thô); `isInvalid = false`, **vẫn tính** vào tạm tính/phí ship; hiện cảnh báo trung tính "Tình trạng còn hàng sẽ được xác nhận ở thanh toán." (không tô `destructive`, không badge lỗi); dòng có `isActive === true` + `stock` hợp lệ ≥ `quantity` → không cảnh báo. Bỏ cast `as CartLine & {stock?: unknown; isActive?: unknown}` trong `cart-view.tsx`.
+  - [ ] Tạm tính = tổng các dòng không `isInvalid`; CTA "Tiến hành thanh toán" → `/checkout`: disable khi giỏ rỗng / không còn dòng hợp lệ / còn dòng `isInvalid`; dòng `needsConfirmation` không chặn CTA.
+  - [ ] Dòng giỏ: ảnh, tên, đơn giá, số lượng 1–99 (chặn > 99 kèm thông báo), thành tiền, xóa; giỏ rỗng → empty + CTA `/shop`; hydration skeleton; tiếng Việt đủ dấu.
+  - [ ] Ca kiểm thử (localStorage thô; lưu ý JSON không giữ `NaN`/`Infinity`, sẽ thành `null`): `stock: -1` / `1.5` / `"5"` / `null` → coi là thiếu; `isActive: "false"` → coi là thiếu; `stock: 0` → "hết hàng"; `stock: 2, quantity: 3` → "Chỉ còn 2"; `isActive: false, stock: 0` → "đã ẩn"; `isActive: true, stock: 10` → bình thường; dòng 6 trường cũ (thiếu cả 2) → `needsConfirmation` và vẫn tính tạm tính.
+  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review (đối chiếu `docs/ARCHITECTURE.md` §7.2 + D-030).
 
 ### T-316 — `/checkout`
 - **Owner:** frontend
@@ -514,6 +542,7 @@
 - **Trạng thái:** BLOCKED
 - **attempts:** 2/2
 - **Ghi chú BLOCKED:** Migration `202612230001_admin_upsert_product.sql` đã push hosted và migration list local=remote; RPC đã có trong generated types. QA final thất bại vì runtime ACL/rollback/concurrency chưa được integration test. Không gửi thêm worker theo retry cap; cần approval mutation trên môi trường test riêng trước khi resume.
+- **Quyết định user (2026-12-24):** tạo **Supabase test project riêng** (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, kèm `E2E_*`) — chờ user tạo project + điền `.env.local`; sau đó backend push 3 migration lên project test, chạy integration test ACL/rollback/concurrency (mở rộng T-503) làm bằng chứng rồi mới đóng T-404 (không retry worker, không tính attempts). Không test mutation trên hosted production.
 - **Phụ thuộc:** T-206, T-207, T-208, T-401
 - **Phạm vi/file:** `src/server/actions/admin-products.ts`.
 - **AC:**
@@ -673,7 +702,8 @@
 - **Owner:** backend
 - **Trạng thái:** TODO
 - **attempts:** 0/2
-- **Phụ thuộc:** T-201, T-203, T-204
+- **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — chờ user tạo Supabase test project (quyết định 2026-12-24)
+- **Bổ sung (2026-12-24, quyết định user):** khi có env test, chạy thêm bằng chứng runtime cho T-404: ACL/RPC `admin_upsert_product` (non-admin → `FORBIDDEN`, anonymous không execute được), rollback transaction khi lỗi ảnh/slug, concurrency (2 request cùng slug), `SLUG_TAKEN`/`NOT_FOUND`/`IMAGE_PATH_IN_USE`/`BRAND_NOT_FOUND`/`CATEGORY_NOT_FOUND` — ghi kết quả vào `docs/TASKS.md` T-404 rồi mới đóng T-404 (không retry worker).
 - **Phạm vi/file:** `tests/integration/**`, `supabase/seed.sql`.
 - **AC:**
   - [ ] `tests/integration/create_order.rpc.test.ts` + RLS smoke đúng §12.3 (skip khi thiếu `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY`, không chặn QA gate); gồm case `TOKEN_CONFLICT`, `OUT_OF_STOCK`, fallback settings, hoàn kho, `FORBIDDEN`.
