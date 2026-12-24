@@ -384,20 +384,21 @@
 
 ### T-313 — Giỏ hàng: `useCart` + `CartProvider` + nối header
 - **Owner:** frontend
-- **Trạng thái:** REVIEW (mở lại phạm vi hẹp theo D-030)
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (PASS phần mở lại, QA `ses_d592e47d5ffe3cUSCo1aGXaXEU`):** PASS toàn bộ AC phần mở lại, không Major — `addItem(item: CartLine): void` một chữ ký, mọi caller cập nhật (chỉ `add-to-cart-form.tsx:173-182`); `sanitizeStock`/`sanitizeIsActive`/`sanitizeCartLine` sai kiểu → thiếu, giỏ cũ đọc được, dedupe giữ snapshot dòng đầu, `commitCart` luôn ghi bản chuẩn hóa, fallback localStorage giữ nguyên; `addItem` clamp `min(99, stock)`, `isActive === false`/`stock === 0` không thêm dòng mới + dòng cũ giữ nguyên `quantity`, dòng cũ bình thường `min(stockLimit, cũ + gửi)`, đủ 50 dòng no-op; `updateQuantity`/`removeItem`/`clearCart`/`count`/`subtotal`/`hydrated`/key `aimbot_cart_v1` không đổi; không `any`/suppression/secret; lint/typecheck/test 82/82/build PASS (23/23 trang), warning `applySnapshot` đã hết (chỉ còn warning `.opencode/plugins/graphify.js` ngoài phạm vi). Minor/nit ghi nhận: form vẫn tự clamp trước `addItem` (nợ đã ghi); chưa có unit test cho `use-cart.ts` (nợ — có thể bổ sung khi tiện, helper đã export); `sanitizeCartLine` chỉ chuẩn hóa snapshot, T-315 tự validate trường bắt buộc; runtime browser (localStorage thật/hydration) chưa xác minh.
 - **Ghi chú verify (phần mở lại):** `use-cart.ts` chốt `addItem(item: CartLine): void`; export thêm helper `sanitizeStock`/`sanitizeIsActive`/`sanitizeCartLine` cho T-315 (`sanitize` = chỉ gắn key khi hợp lệ, sai kiểu → bỏ key = thiếu); `normalizeCart` sanitize mọi dòng + dedupe giữ snapshot dòng đầu; `commitCart` luôn ghi bản đã chuẩn hóa, giữ fallback; `addItem`: dòng đã có luôn ghi đè snapshot (kể cả `undefined` → bỏ key), nếu `isActive === false` hoặc `stock === 0` giữ nguyên `quantity`; dòng mới `isUnavailable`/đủ 50 → no-op; còn lại `min(99, stock)` clamp. `add-to-cart-form.tsx` gọi `addItem({ ..., quantity: quantityToAdd, stock, isActive: true })`, `stock` từ prop `product.stock`. lint/typecheck/test 82/82/build PASS (23/23 trang). Chờ QA gate. Lưu ý cho T-315: `items` từ `useCart()` đã sanitize; `isCartLine` yêu cầu `slug`/`name` dài 2–120 (chặt hơn câu "rỗng hoặc quá dài" một chút — giữ hành vi cũ). Nợ không thuộc task: form vẫn tự clamp trước khi gọi `addItem`; giỏ đủ 50 dòng form vẫn báo thành công (nợ M2 T-314).
 - **Ghi chú QA (PASS lần đầu, QA `ses_d5e52a6aeffe2MGVu9fKwFeKnK`):** localStorage dedupe/1–99/hydration/provider/header badge; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
 - **Ghi chú mở lại (D-030, 2026-12-24):** Contract `CartLine` đổi (thêm snapshot optional `stock`/`isActive`) theo quyết định user để mở lại T-315. Đây là phần việc mới theo contract mới, **không phải retry** — giữ nguyên lịch sử PASS.
 - **Mục tiêu (phần mở lại):** Cập nhật `use-cart.ts` + `add-to-cart-form.tsx` theo `docs/ARCHITECTURE.md` §6.0, §9.4 (D-030), sau khi T-313b xong.
 - **Phạm vi/file (phần mở lại):** `src/hooks/use-cart.ts`, `src/components/shop/add-to-cart-form.tsx`.
-- **AC (phần mở lại):**
-  - [ ] `addItem` có đúng một chữ ký `addItem(item: CartLine): void` (bỏ tham số thứ hai `stock?`).
+- **AC (phần mở lại — đã PASS QA):**
+  - [x] `addItem` có đúng một chữ ký `addItem(item: CartLine): void` (bỏ tham số thứ hai `stock?`).
   - [ ] `parseSnapshot`/`isCartLine` + `commitCart`: giỏ cũ `{productId, slug, name, imageUrl, unitPrice, quantity}` (thiếu 2 trường) vẫn đọc được với `stock`/`isActive = undefined`; `stock` sai kiểu (không phải số nguyên an toàn ≥ 0: số âm, số lẻ, chuỗi, `null`…) → coi là thiếu (`undefined`); `isActive` không phải boolean → `undefined`; **không** loại dòng, không crash; không ghi giá trị sai kiểu vào localStorage; dedupe trùng `productId` giữ snapshot dòng đầu.
   - [ ] `addItem`: `stock` hợp lệ → clamp số lượng ≤ `min(99, stock)`; `stock === 0` hoặc `isActive === false` → không thêm dòng mới; dòng đã có → chỉ cập nhật snapshot (ghi đè kể cả `undefined`), **giữ nguyên `quantity`** (không tăng, không kẹp về 0, không xóa dòng); dòng đã có bình thường → ghi đè snapshot mới nhất + `quantity = min(stockLimit, quantityCũ + quantityGửi)` (stock mới nhỏ hơn số cũ → giảm theo stock); dòng mới: đủ 50 dòng → no-op, ngược lại `quantity = min(stockLimit, quantity)`.
-  - [ ] `add-to-cart-form` gọi `addItem({ productId, slug, name, imageUrl, unitPrice, quantity, stock: product.stock, isActive: true })`.
-  - [ ] `updateQuantity(1..99)`, `removeItem`, `clearCart`, `count`, `subtotal`, `hydrated` không đổi hành vi.
-  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
+  - [x] `add-to-cart-form` gọi `addItem({ productId, slug, name, imageUrl, unitPrice, quantity, stock: product.stock, isActive: true })`.
+  - [x] `updateQuantity(1..99)`, `removeItem`, `clearCart`, `count`, `subtotal`, `hydrated` không đổi hành vi.
+  - [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
 - **Phụ thuộc:** T-211, T-313b
 - **Phạm vi/file (bản gốc đã PASS):** `src/hooks/{use-cart,use-mounted}.ts`, `src/components/shop/cart-provider.tsx`, sửa `src/app/(shop)/layout.tsx` (bọc `CartProvider`), sửa `site-header.tsx` (số lượng giỏ từ `useCart`).
@@ -423,7 +424,7 @@
 
 ### T-315 — `/cart`
 - **Owner:** frontend
-- **Trạng thái:** TODO (mở lại theo D-030 — AC/contract mới, không phải retry)
+- **Trạng thái:** IN_PROGRESS (mở lại theo D-030 — AC/contract mới, không phải retry)
 - **attempts:** 0/2 (reset khi mở lại; lịch sử BLOCKED 2/2 giữ ở dưới để tham khảo)
 - **Ghi chú BLOCKED (lịch sử, trước D-030):** QA FAIL lần 2/2 (ses_d5e4827ceffe7CEGvAc9wAuINV). Logic xác nhận trung tính chỉ coi thiếu cả hai trường; thiếu một trường hoặc dữ liệu stock không hợp lệ không được cảnh báo nhất quán. Dừng theo retry cap.
 - **Ghi chú mở lại (D-030, 2026-12-24 — user quyết):** User chốt thêm snapshot optional `stock`/`isActive` vào `CartLine` + quy tắc "sai kiểu = thiếu" + phân loại dòng đóng kín trong `docs/ARCHITECTURE.md` (§6.0, §7.2 `/cart`, §9.4 snapshot giỏ) và `docs/DECISIONS.md` D-030. Task mở lại với AC mới, phạm vi gồm cả hook/form vì `addItem` đổi chữ ký theo D-030. Boss đã chốt 2 điểm architect nêu: (a) CTA `/checkout` disable khi giỏ rỗng / không còn dòng hợp lệ / còn dòng `isInvalid` (dòng `needsConfirmation` không chặn CTA); (b) `addItem` ghi đè snapshot bằng giá trị đã sanitize kể cả `undefined` (fail-visible). `add-to-cart-form` dùng `isActive: true` literal (trang `/product/[slug]` chỉ render sản phẩm active) — nợ nhỏ, không cần đổi `ProductDetail`.
