@@ -296,3 +296,14 @@
   2. **Push `supabase/seed.sql` lên hosted** (project Aimbot hiện tại) được user đồng ý ngày 2026-12-24 — chỉ upsert idempotent, không reset. Agent `backend`/`boss` không chạy được `npx supabase` do guardrail permission shell → user chạy file seed trong Supabase Dashboard → SQL Editor (đúng `docs/DEPLOYMENT.md` §3); số liệu kỳ vọng ghi ở `docs/TASKS.md` T-204.
   3. **Thứ tự ưu tiên** user chọn: mở lại T-315 → T-316 (`/checkout`) → T-504 (SEO/polish) → Phase 5 (T-503/T-501/T-502) → Phase 6 (chỉ deploy khi user duyệt).
 - **Hệ quả:** `docs/TASKS.md` cập nhật T-204 (ghi chú push), T-313/T-313b/T-315 (mở lại theo D-030), T-404 (quyết định test project), T-503 (bổ sung bằng chứng runtime T-404). Không đổi code/schema.
+
+## D-032 — Cấp quyền Supabase CLI cho backend + nạp env từ `.env.local`
+
+- **Ngày:** 2026-12-24
+- **Trạng thái:** Accepted — yêu cầu user ("sửa backend.md cho phép npx supabase + cung cấp access token / DB password qua biến môi trường, không gửi vào chat").
+- **Quyết định:**
+  1. `.opencode/agents/backend.md`: cho phép shell `npx supabase*` và `npm run supabase*` (thay cho việc user phải chạy SQL thủ công qua Dashboard). Guardrail: chỉ ghi lên **Supabase test project** (ref suy ra từ `SUPABASE_TEST_URL`); không chạy lệnh ghi lên hosted `zsafhyhuqikbmozsvvhz` nếu task/user không đồng ý rõ; không `db reset` remote; không echo/in secret; không truyền `--password` trên command line.
+  2. **`scripts/supabase.mjs`** + script npm `supabase`: wrapper `npm run supabase -- <lệnh supabase>` — nạp `.env.local` vào `process.env` của tiến trình con CLI rồi chạy local `node_modules/supabase` CLI. Script không in giá trị env; secret nằm trong `.env.local` (gitignored), không gửi qua chat.
+  3. **Biến môi trường mới (chỉ local/agent, không đưa lên Vercel):** `SUPABASE_ACCESS_TOKEN` (access token / scoped token của Supabase CLI), `SUPABASE_DB_PASSWORD` (mật khẩu DB của project đích — với T-404/T-503 là test project), tùy chọn `SUPABASE_YES=true`. Đã ghi tên + mô tả vào `.env.example`.
+  4. **`vitest.config.ts`** nạp `.env.local` vào `process.env` và include `tests/integration/**/*.test.ts` để T-503 chạy/skip theo env test; **`playwright.config.ts`** nạp `.env.local` để `E2E_*` hoạt động ở T-501/T-502. `.gitignore` thêm `supabase/.temp/`. `devops` được quyền sửa `scripts/**`.
+- **Hệ quả:** User chỉ cần điền các biến vào `.env.local` (không gửi chat) và `/reload`; backend tự push migrations/seed lên test project rồi chạy integration test làm bằng chứng T-404. Không đổi code ứng dụng/schema.

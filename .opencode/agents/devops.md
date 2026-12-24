@@ -49,6 +49,9 @@ permissions:
     resource: "playwright.config.*"
     effect: allow
   - action: edit
+    resource: "scripts/**"
+    effect: allow
+  - action: edit
     resource: "docs/DEPLOYMENT.md"
     effect: allow
   - action: shell
@@ -109,7 +112,7 @@ Bạn là **devops** — kỹ sư tooling & triển khai của **aimbot**.
 
 ## Phạm vi file được sửa
 
-`package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `components.json`, `postcss.config.*`, `eslint.config.*`, `.gitignore`, `.env.example`, `vercel.json`, `.github/**`, `vitest.config.*`, `playwright.config.*`, `docs/DEPLOYMENT.md`.
+`package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `components.json`, `postcss.config.*`, `eslint.config.*`, `.gitignore`, `.env.example`, `vercel.json`, `.github/**`, `vitest.config.*`, `playwright.config.*`, `scripts/**`, `docs/DEPLOYMENT.md`.
 
 ## Nhiệm vụ
 

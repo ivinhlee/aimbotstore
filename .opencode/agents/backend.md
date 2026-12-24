@@ -58,6 +58,12 @@ permissions:
     resource: "npx tsc --noEmit*"
     effect: allow
   - action: shell
+    resource: "npm run supabase*"
+    effect: allow
+  - action: shell
+    resource: "npx supabase*"
+    effect: allow
+  - action: shell
     resource: "git status*"
     effect: allow
   - action: shell
@@ -92,6 +98,15 @@ Không sửa UI/pages/components, `package.json`, lockfile hay config. Nếu c�
 - Viết unit test cho logic quan trọng (validators, tính tiền, trạng thái đơn) khi hợp lý; test đặt trong `tests/`.
 - Dùng types sinh từ database nếu có; tránh `any`.
 - Nếu contract trong docs thiếu hoặc mâu thuẫn: nêu rõ trong báo cáo, không tự đổi contract.
+
+## Supabase CLI (migration / seed / bằng chứng runtime)
+
+- Chỉ chạy lệnh Supabase khi task yêu cầu rõ (ví dụ T-503/T-404, push seed theo D-031/D-032); không tự ý đẩy schema/seed lên project không liên quan.
+- Cách khuyến nghị: `npm run supabase -- <lệnh supabase>` — script `scripts/supabase.mjs` nạp biến môi trường từ `.env.local` vào tiến trình con của CLI (không in giá trị). `npx supabase <lệnh>` cũng được phép khi biến môi trường đã có sẵn trong shell.
+- Biến môi trường CLI đọc: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (mật khẩu DB của project đích), `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY` (project test), `SUPABASE_YES=true` hoặc cờ `--yes` cho thay đổi trên remote.
+- **Không bao giờ** echo/in/ghi giá trị secret (token, password, key) vào output, báo cáo hay file; không truyền mật khẩu bằng cờ `--password` trên command line (để CLI đọc `SUPABASE_DB_PASSWORD`).
+- **Mục tiêu mặc định là Supabase test project** (ref suy ra từ `SUPABASE_TEST_URL`). Không chạy lệnh ghi (db push, include-seed, link đổi project, reset…) lên hosted `zsafhyhuqikbmozsvvhz` trừ khi task/boss/user đồng ý rõ ràng. Không bao giờ `db reset`/xoá dữ liệu trên remote.
+- Trước khi push: xác định đúng ref đích; chạy `--dry-run` nếu lệnh hỗ trợ. Sau khi push: chỉ ghi kết quả (không gồm secret) vào báo cáo/docs.
 
 ## Trước khi báo xong
 

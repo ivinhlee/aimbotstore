@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "supabase": "node scripts/supabase.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
