@@ -55,8 +55,9 @@
 
 ### T-316 — `/checkout`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (2026-12-24):** PASS. AC1 `page.tsx:18-30,97-99` + `loading.tsx`; prefill/sửa được `checkout-form.tsx:283-289,567-578`; empty CTA `/shop` `:536-561`. AC2 preview `:305-339`, chặn dòng lỗi `:354-366,442-445`, validate `checkoutSchema` `:454-484`, bank info/mock failure không gọi action `:489-492`, `payment-method-selector.tsx:66-184`. AC3 token `:310-315,447-452,507-508`, chống double-submit `:425,869`, thành công `clearCart()` + push `/order/[code]` `:504-509`. Lint/typecheck/build PASS (`/checkout` Partial Prerender). Minor không chặn: mock Thất bại validate form trước; TOKEN_CONFLICT không tự đổi token; chưa kiểm tra trực quan trình duyệt.
 - **Phụ thuộc:** T-315, T-303, T-209
 - **Phạm vi/file:** `src/app/(shop)/checkout/{page,loading}.tsx`, `src/components/shop/{checkout-form,payment-method-selector}.tsx`.
 - **AC:**
