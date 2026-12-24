@@ -6,9 +6,9 @@
 
 *Cập nhật: 2026-12-24.*
 
-- **Trạng thái tóm tắt:** Phase 0–4 DONE; T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE** (commit T-504); Phase 5 còn T-501/T-502 E2E, T-505 QA tổng; Phase 6 TODO.
+- **Trạng thái tóm tắt:** Phase 0–4 DONE; T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE** (commit T-504); **T-501 E2E luồng mua hàng DONE** (4/4 E2E PASS trên test project; `playwright.config.ts` override env test, guard hosted, cần port 3000 trống khi chạy E2E); Phase 5 còn T-502 E2E auth/account/admin, T-505 QA tổng; Phase 6 TODO.
 - **Việc kế tiếp (theo thứ tự user chọn):**
-  1. Phase 5: **T-501/T-502** E2E (backend; env test đã sẵn sàng; E2E_* đã điền) — T-503 DONE.
+  1. Phase 5: **T-502** E2E (`e2e/auth-account.spec.ts`, `admin-products.spec.ts`, `admin-order-cancel.spec.ts`) — backend; T-501 DONE.
   2. **T-505** QA tổng → Phase 6 **T-601/T-602/T-603** (chỉ `git push`/deploy khi user duyệt).
 - **Blocker chờ user:**
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
@@ -94,8 +94,12 @@
 
 ### T-501 — E2E hạ tầng + spec luồng mua hàng
 - **Owner:** backend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA re-check (2026-12-24):** **PASS** — không còn finding Critical/Major; 4 finding lần 1 đều đóng (config `process.cwd()`, scope `form [role="alert"]` ở `auth.ts:198-206` + `checkout-cod.spec.ts:244-249` + `mock-online.spec.ts:99`, cleanup bỏ đơn `cancelled` `orders.ts:273-275`, upsert profile `auth.ts:140-147`). Env override `playwright.config.ts:35-73,105-113` an toàn: không fallback hosted, guard chặn `zsafhyhuqikbmozsvvhz` ở config + `env.ts`, `reuseExistingServer:false` khi override, không log/copy secret; bằng chứng runtime service client đọc được đơn app UI tạo trên test project. Lệnh: lint PASS (0 error, 1 warning graphify ngoài phạm vi), typecheck PASS, test PASS (16 file/114 test), build PASS (27 trang), **`npm run test:e2e` PASS 4 passed / 0 failed / 0 skipped (33.1s)**; `-- --list` không chạy được ở qa do permission chặn tham số (devops đã xác nhận `--list` PASS trước đó; runtime discover đủ 4 test/2 file). Còn nợ: chưa xem trực quan font/responsive/a11y trong browser; warning Cache Components `Date.now()/new Date()` khi prerender `/checkout`, `/order/[code]`, `/admin/orders`, `/admin/orders/[id]` (không fail test).
+- **Ghi chú sửa lần 1 (2026-12-24, vòng 2):** devops hoàn tất `playwright.config.ts` override env test (guard hosted + `reuseExistingServer:false` + `webServer.env`, không log secret) và cài Chromium; backend sửa locator strict-mode (`checkout-cod.spec.ts:130-138` dùng link `Xem <tên>` + `spinbutton` số lượng, `:180-187` scope `article`; `mock-online.spec.ts:117-121` link sản phẩm). **`npm run test:e2e`: 4 passed (34.8s) / 0 failed**; lint/typecheck/test (114)/build (27 trang) PASS. Còn warning runtime Cache Components `Date.now()/new Date()` khi prerender `/checkout`, `/order/[code]`, `/admin/orders`, `/admin/orders/[id]` (không fail test; ghi nợ). Chờ QA re-check.
+- **Ghi chú sửa lần 1 (2026-12-24):** devops sửa `playwright.config.ts` (bỏ `import.meta.url` → `process.cwd()`) → `--list` PASS (4 test/2 file). backend sửa xong 4 finding (`auth.ts` scope `form [role="alert"]` + upsert profile; `checkout-cod.spec.ts:235` scope alert tra cứu; `orders.ts` cleanup không hoàn kho đơn `cancelled`; `mock-online.spec.ts:99` scope alert). `npm run test:e2e` lần đầu **BLOCKED**: guard D-031 `e2e/helpers/env.ts:121` chặn vì `NEXT_PUBLIC_SUPABASE_URL` trong `.env.local` trỏ hosted production `zsafhyhuqikbmozsvvhz` (không test nào chạy) → đã giao devops override env test trong `playwright.config.ts` khi có `SUPABASE_TEST_*` (guard chặn hosted + `reuseExistingServer:false`, `webServer.env`) rồi chạy lại `npm run test:e2e`. Lint/typecheck/test (114)/build (27 trang) PASS.
+- **Ghi chú QA lần 1 (2026-12-24):** **FAIL** — 3 Major, 2 Minor. Major: (1) `playwright.config.ts:5,13` dùng `import.meta.url` nhưng package CJS → `npm run test:e2e` chết `SyntaxError: Cannot use 'import.meta' outside a module`, 0 test chạy (devops sửa: `path.resolve(process.cwd(), ".env.local")` hoặc `.mts`); (2) `e2e/helpers/auth.ts:197-205` `getByRole("alert")` khớp route announcer của Next (`#__next-route-announcer__`) → `loginAs` throw nhầm dù đăng nhập đúng; (3) `e2e/checkout-cod.spec.ts:235` `getByRole("alert")` strict-mode (announcer + lỗi tra cứu) → scope trong `form [role="alert"]` hoặc filter text. Minor: `e2e/helpers/orders.ts:253-287` cleanup hoàn kho cả đơn `cancelled` (sẽ hoàn 2 lần) → chỉ hoàn đơn chưa `cancelled`; `e2e/helpers/auth.ts:137-148` race insert profile trùng PK → upsert/ignore 23505. Lint/typecheck/test (114)/build (27 trang) PASS; guard env tĩnh PASS; 4 test E2E chưa từng chạy runtime.
 - **Phụ thuộc:** T-201, T-311, T-312, T-314, T-316, T-317, T-318, T-411, T-416 (và Supabase test + env E2E từ T-205)
 - **Phạm vi/file:** `e2e/helpers/{auth,orders}.ts`, `e2e/fixtures/**`, `e2e/checkout-cod.spec.ts`, `e2e/mock-online.spec.ts`.
 - **AC:**
@@ -107,7 +111,7 @@
 
 ### T-502 — E2E spec auth/account/admin
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
 - **Phụ thuộc:** T-501, T-318, T-319, T-413, T-414, T-415, T-416
 - **Phạm vi/file:** `e2e/{auth-account,admin-products,admin-order-cancel}.spec.ts`.
