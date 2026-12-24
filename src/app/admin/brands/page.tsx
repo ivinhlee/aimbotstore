@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Toaster } from "sonner";
+import { BrandManager } from "@/components/admin/brand-manager";
+import { getAdminBrands } from "@/server/queries/admin";
+
+export const metadata: Metadata = {
+  title: "Thương hiệu",
+  description: "Quản lý thương hiệu sản phẩm của aimbot.",
+  robots: { index: false, follow: false },
+};
+
+function BrandsLoading() {
+  return (
+    <div
+      className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 sm:py-10 lg:px-10"
+      role="status"
+      aria-busy="true"
+      aria-label="Đang tải thương hiệu"
+    >
+      <div className="h-28 animate-pulse border-b border-border bg-muted/30" />
+      <div className="mt-6 h-72 animate-pulse border border-border bg-muted/30" />
+      <span className="sr-only">Đang tải…</span>
+    </div>
+  );
+}
+
+export default function AdminBrandsPage() {
+  return (
+    <>
+      <Toaster position="top-right" />
+      <Suspense fallback={<BrandsLoading />}>
+        <AdminBrandsContent />
+      </Suspense>
+    </>
+  );
+}
+
+async function AdminBrandsContent() {
+  const brands = await getAdminBrands();
+
+  return <BrandManager brands={brands} />;
+}

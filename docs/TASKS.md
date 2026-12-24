@@ -596,8 +596,9 @@
 
 ### T-415 — `/admin/brands`
 - **Owner:** frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (PASS, QA `ses_d59621af6ffePbQdoU3N5vADrT`):** PASS AC static, không Major; lint/build/typecheck/test 82/82 PASS. Nợ Minor không chặn: upload logo rồi hủy để lại object rác trong bucket `media` (cùng T-414), `pending` dùng chung nên nhiều nút xóa cùng hiện spinner, thiếu guard `if (pending) return` ở `handleSubmit`/`handleDelete`, regex `logoPath` client chưa chặn `..` như server. Chưa xác minh runtime DB/browser (upload logo thật, `BRAND_IN_USE` thật, responsive).
 - **Ghi chú verify:** Frontend tạo `src/app/admin/brands/page.tsx` + `src/components/admin/brand-manager.tsx` theo pattern T-414 (`getAdminBrands` có `productCount`, `upsertBrand`/`deleteBrand`/`uploadMedia` kind `brands`, `SLUG_TAKEN`/`BRAND_IN_USE`, validate `brandInputSchema`, empty state, pending, toast, noindex); lint/typecheck/test 82/82/build PASS (build lần 1 bị lock do build song song với QA T-314, chạy lại PASS). Chưa xác minh runtime trình duyệt/DB.
 - **Phụ thuộc:** T-411, T-403, T-401
 - **Phạm vi/file:** `src/app/admin/brands/page.tsx`, `src/components/admin/brand-manager.tsx`.
@@ -618,8 +619,9 @@
 
 ### T-417 — `/admin/settings` (US-A06)
 - **Owner:** frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (PASS, QA `ses_d59621af6ffePbQdoU3N5vADrT`):** PASS AC static, không Major; lint/build/typecheck/test 82/82 PASS. Nợ Minor không chặn: `parseVnd` bỏ mọi dấu chấm nên `1.5` → 15; `maxLength={8}` ở `shippingFee` cắt âm thầm số quá dài thay vì báo lỗi chặn trên; khi 1 trường số parse lỗi thì lỗi các trường text khác chưa hiện cùng submit; `bankQrUrl` gửi `""` thay `null` (server chuẩn hóa); message Zod tiếng Anh cho 2 trường số nếu gọi action trực tiếp (nợ backend `src/lib/validators/settings.ts`). Chưa xác minh runtime DB/browser và chuỗi phản ánh storefront (`/checkout` chưa có — T-316 TODO).
 - **Ghi chú verify:** Frontend tạo `src/app/admin/settings/page.tsx` + `src/components/admin/settings-form.tsx` (Suspense, Toaster, noindex); prefill 9 trường từ `getAdminSettings()`, validate `siteSettingsSchema`, map message tiếng Việt cho 2 trường số ở client, ghi chú ngưỡng 0/chặn trên, submit `updateSiteSettings` + `fieldErrors` + toast + `router.refresh()`; lint/typecheck/test 82/82/build PASS. Chưa xác minh runtime browser/DB. Lưu ý: `siteSettingsSchema` server vẫn dùng message Zod mặc định tiếng Anh cho `shippingFee`/`freeShippingThreshold` (nợ backend nhỏ).
 - **Phụ thuộc:** T-411, T-402, T-406
 - **Phạm vi/file:** `src/app/admin/settings/page.tsx`, `src/components/admin/settings-form.tsx`.
