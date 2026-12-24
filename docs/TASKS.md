@@ -573,8 +573,9 @@
 
 ### T-413 — `/admin/products/new` & `/admin/products/[id]`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
+- **Ghi chú:** Dependency T-404 đang BLOCKED chỉ vì thiếu integration test runtime ACL/rollback/concurrency; contract `upsertProduct` (RPC `admin_upsert_product`), `getAdminProductById`, `uploadMedia` đã có và đã apply hosted (D-029). Boss quyết định triển khai T-413 trên contract hiện có; khi QA lưu ý dependency này.
 - **Phụ thuộc:** T-411, T-401, T-402, T-404
 - **Phạm vi/file:** `src/app/admin/products/new/page.tsx`, `src/app/admin/products/[id]/page.tsx`, `src/components/admin/{product-form,image-uploader,specs-editor}.tsx`.
 - **AC:**
@@ -608,10 +609,12 @@
 
 ### T-416 — `/admin/orders` & `/admin/orders/[id]`
 - **Owner:** frontend
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (PASS, QA `ses_d595b8973ffeBSmuPNdqVnJGE5`):** PASS toàn bộ AC, không Major; lint/build/typecheck/test 82/82 PASS; filter URL + GET fallback, bảng 20/trang + card mobile, chi tiết đơn, `getNextStatuses`, confirm hủy hoàn kho, `INVALID_TRANSITION`, select thanh toán 3 giá trị, id sai/không tồn tại → `notFound()`; không `any`/suppression. Nợ Minor không chặn: state `OrderFilters` không sync khi URL đổi (back/forward/xóa lọc — giống `product-filters` T-412); `aria-label` nút xóa lọc lệch visible text (WCAG 2.5.3); select thanh toán thiếu `aria-invalid`/`aria-describedby` trỏ lỗi; `PaymentStatusBadge` trùng lặp giữa 2 page; `getAdminOrders` với `q` chỉ gồm ký tự bị loại khỏi OR filter trả tất cả đơn thay vì rỗng (nợ backend T-402). Chưa xác minh runtime DB/browser.
+- **Ghi chú verify:** Frontend tạo `src/app/admin/orders/{page.tsx,[id]/page.tsx}` + `src/components/admin/{order-filters,order-status-actions,payment-status-select}.tsx`; filter URL (GET fallback) + sanitize params qua `adminOrderFiltersSchema`, bảng 20/trang + card mobile, chi tiết đơn/khách/items snapshot/tổng, nút theo `getNextStatuses`, confirm hủy + lỗi `INVALID_TRANSITION`, select đủ 3 trạng thái thanh toán + gợi ý; id không phải UUID/không tồn tại → `notFound()`; lint/typecheck/test 82/82/build PASS. Chưa xác minh runtime DB/browser. Lưu ý: `OrderItemSnapshot` không có ảnh nên UI chưa hiển thị ảnh sản phẩm (đúng contract hiện tại).
 - **Phụ thuộc:** T-411, T-402, T-405, T-317
-- **Phạm vi/file:** `src/app/admin/orders/page.tsx`, `src/app/admin/orders/[id]/page.tsx`, `src/components/admin/{order-status-actions,payment-status-select}.tsx`.
+- **Phạm vi/file:** `src/app/admin/orders/page.tsx`, `src/app/admin/orders/[id]/page.tsx`, `src/components/admin/{order-filters,order-status-actions,payment-status-select}.tsx`.
 - **AC:**
   - [ ] `/admin/orders`: lọc trạng thái đơn/thanh toán/phương thức + tìm mã đơn/SĐT (URL), bảng 20/trang (mã, ngày, khách, tổng, trạng thái đơn/thanh toán, phương thức), empty state.
   - [ ] `/admin/orders/[id]`: chi tiết khách + items snapshot + subtotal/ship/total + trạng thái + thời gian; `order-status-actions` chỉ hiện nút từ `getNextStatuses(current)` (import `@/server/lib/order-status`), gọi `updateOrderStatus`, confirm khi hủy (ghi chú hoàn kho), lỗi `INVALID_TRANSITION` hiển thị rõ; `payment-status-select` gợi ý quy trình chuẩn (COD → paid khi delivered; bank_transfer → paid/failed) nhưng cho chọn cả 3 giá trị, gọi `updatePaymentStatus`; null → `notFound()`.
