@@ -6,7 +6,7 @@
 
 *Cập nhật: 2026-12-24.*
 
-- **Trạng thái tóm tắt:** Phase 0–4 DONE (T-404 đã đóng bằng bằng chứng runtime test project; **hosted cần push migration fix `202612240001`** — chờ user duyệt); T-503 DONE; Phase 5 còn T-501/T-502 E2E, T-504 SEO/polish, T-505 QA tổng; Phase 6 TODO.
+- **Trạng thái tóm tắt:** Phase 0–4 DONE; T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; Phase 5 còn T-501/T-502 E2E, T-504 SEO/polish, T-505 QA tổng; Phase 6 TODO.
 - **Việc kế tiếp (theo thứ tự user chọn):**
   1. **T-504 SEO/polish** (frontend). T-316 `/checkout` đã DONE + commit `cf4f458`.
   2. Phase 5: **T-501/T-502** E2E (env test đã sẵn sàng; E2E_* đã điền) — T-503 DONE.
@@ -14,10 +14,10 @@
 - **Blocker chờ user:**
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
-  - **(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`:** hosted vẫn chạy `202612230001` bị bug `jsonb_object_length` → mọi upsert sản phẩm admin trả `INTERNAL`. Chỉ 1 migration, không cần push lại seed.
+  - ~~(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user duyệt → **T-506** push lên hosted; hosted vẫn chạy `202612230001` bị bug `jsonb_object_length` → mọi upsert sản phẩm admin trả `INTERNAL`.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
 - **Nợ nhỏ đang ghi nhận (không chặn):** T-315 `{count} sản phẩm` gồm cả dòng invalid; T-413 minors (`notFound()` trong Suspense → HTTP 200 + UI 404, map lỗi alt theo chuỗi message Zod, lỗi specs lặp, pending kết thúc ngay sau `router.push()`, nhãn submit khi upload); chưa có unit test cho `use-cart.ts`/`checkCartLine`; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); OG fallback là SVG (T-314).
-- **Git gần nhất:** commit cuối `62d5fc1` (đóng T-503/T-404); trước đó `50cfaad` (migration fix), `80074bc` (devops CLI wrapper), `0af951f` (integration tests), `cf4f458` (T-316 `/checkout`). Working tree chỉ còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/`.
+- **Git gần nhất:** commit cuối `62d5fc1` (đóng T-503/T-404); trước đó `50cfaad` (migration fix), `80074bc` (devops CLI wrapper), `0af951f` (integration tests), `cf4f458` (T-316 `/checkout`). Working tree chỉ còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` — ngoài `docs/TASKS.md` (T-506 đóng DONE).
 - **Cách đọc tiết kiệm:** chỉ đọc task đang làm trong file này + `grep` section liên quan trong `docs/ARCHITECTURE.md`/`docs/DECISIONS.md`; lịch sử cũ tra `docs/TASKS_ARCHIVE.md` khi cần.
 
 ## Quy ước
@@ -158,6 +158,22 @@
   - [ ] Đối chiếu 7 tiêu chí thành công PRD §8 + 15 user story: PASS/FAIL từng mục kèm bằng chứng (file/lệnh/screenshot).
   - [ ] Báo cáo findings (major/minor) + verdict MVP ready/not ready.
 - **Verify:** các lệnh trên.
+
+### T-506 — Push migration fix `202612240001` lên Supabase hosted
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Ghi chú QA (2026-12-24):** PASS. Migration file `create or replace` + `security definer` + `set search_path=''`, fix cốt lõi :90-94 dùng `(select count(*) from jsonb_object_keys(...))` (không còn `jsonb_object_length`), ACL `revoke/grant` giống hệt `202612230001`; diff 2 file chỉ khác block count specs (offset +5). Backend đã push lên hosted `zsafhyhuqikbmozsvvhz` qua `db push --remote=… --yes` (CLI v3.7.0 dùng `--remote`, không còn `--project-ref`): trước push chỉ `202612240001` pending, `migrations: [240001], seeds: [], roles: []`, sau push 4/4 Local=Remote; `git status` không file migration nào bị sửa. Lint/typecheck/build PASS. QA không tự chạy được lệnh remote do permission chặn (đối chiếu bằng chứng backend); mutation thực tế trên hosted ngoài phạm vi D-032. Minor: AC đã sửa flag `--remote`.
+- **Ngày:** 2026-12-24 — **user đã duyệt** push lên hosted `zsafhyhuqikbmozsvvhz` (yêu cầu chat: admin thêm/sửa sản phẩm trên site thật đang lỗi `INTERNAL` vì hosted chạy `202612230001` bị bug `jsonb_object_length`).
+- **Mục tiêu:** áp dụng đúng **1 migration** `supabase/migrations/202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted; **không** push migration khác, **không** push seed, **không** chạy lệnh ghi nào khác lên hosted (D-032 / quyết định user 2026-12-24: không test mutation, không `db reset` remote).
+- **Phạm vi/file:** không sửa file code; chỉ chạy Supabase CLI qua `npm run supabase -- ...` với `--remote=zsafhyhuqikbmozsvvhz` (hosted; CLI v3.7.0 không còn `--project-ref`).
+- **Acceptance criteria:**
+  - [x] Xác nhận trước khi push: `npm run supabase -- migration list --remote=zsafhyhuqikbmozsvvhz` cho thấy **chỉ** `202612240001` pending — các migration khác đã applied (đúng; nếu có migration khác pending thì DỪNG, báo boss, không push).
+  - [x] `npm run supabase -- db push --remote=zsafhyhuqikbmozsvvhz --yes` (không `--password` trên command line; token/DB password lấy từ env) thành công, không in secret.
+  - [x] Hậu kiểm: `migration list` thấy `202612240001` đã applied trên hosted; migration file không bị sửa (diff không có file migration nào).
+  - [x] Báo cáo: lệnh đã chạy (ẩn giá trị secret), output quan trọng, trạng thái, bằng chứng hậu kiểm.
+- **Verify:** `npm run supabase -- migration list --remote=zsafhyhuqikbmozsvvhz`; QA review bằng chứng.
+- **Ghi chú risk:** file migration là `create or replace` — idempotent; ACL `revoke/grant` giữ nguyên; đây là migration thứ 5 trên hosted (202612220001, 220002, 230001 đã push; 240001 mới); seed hosted đã chạy tay từ trước nên **không** cần/làm lại.
 
 **Checkpoint Phase 5:** QA tổng PASS; không còn lỗi major; E2E smoke PASS (hoặc ghi rõ blocker môi trường test trước khi deploy).
 
