@@ -117,9 +117,9 @@
 
 ### T-503 — Integration tests (tùy chọn) + seed demo đẹp
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
-- **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — chờ user tạo Supabase test project (quyết định 2026-12-24)
+- **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — user đã tạo project test `aimbot test` + điền `.env.local` (2026-12-24)
 - **Bổ sung (2026-12-24, quyết định user):** khi có env test, chạy thêm bằng chứng runtime cho T-404: ACL/RPC `admin_upsert_product` (non-admin → `FORBIDDEN`, anonymous không execute được), rollback transaction khi lỗi ảnh/slug, concurrency (2 request cùng slug), `SLUG_TAKEN`/`NOT_FOUND`/`IMAGE_PATH_IN_USE`/`BRAND_NOT_FOUND`/`CATEGORY_NOT_FOUND` — ghi kết quả vào `docs/TASKS.md` T-404 rồi mới đóng T-404 (không retry worker).
 - **Bổ sung (2026-12-24, D-032):** backend chạy Supabase CLI qua `npm run supabase -- <lệnh>` (nạp `.env.local` vào env CLI, không in secret); đích ghi mặc định là test project (ref từ `SUPABASE_TEST_URL`). `vitest.config.ts` đã nạp `.env.local` + include `tests/integration/**/*.test.ts`. Biến CLI cần: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (mật khẩu DB test project).
 - **Phạm vi/file:** `tests/integration/**`, `supabase/seed.sql`.
@@ -127,6 +127,7 @@
   - [ ] `tests/integration/create_order.rpc.test.ts` + RLS smoke đúng §12.3 (skip khi thiếu `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY`, không chặn QA gate); gồm case `TOKEN_CONFLICT`, `OUT_OF_STOCK`, fallback settings, hoàn kho, `FORBIDDEN`.
   - [ ] Seed demo bổ sung dữ liệu trưng bày đẹp hơn (nếu cần) mà vẫn idempotent; không chứa ảnh/không phụ thuộc file ngoài.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
+- **Ghi chú tiến độ (2026-12-24, backend):** đã viết `tests/integration/{helpers,create_order.rpc.test,admin_upsert_product.rpc.test,_envcheck.test}.ts` (14 + 13 test, tự skip khi thiếu env; guard chặn ref hosted). `lint`/`typecheck` PASS; `npm run test` 86 passed / 27 skipped (2 file integration skip vì `SUPABASE_TEST_URL` đang **rỗng** trong `.env.local`). `projects list` qua `SUPABASE_ACCESS_TOKEN` hiện chỉ thấy 1 project hosted → cần user: điền `SUPABASE_TEST_URL` của project test `aimbot test` (và key test tương ứng), kiểm `SUPABASE_ACCESS_TOKEN` đúng account có project test; tùy chọn thêm `SUPABASE_TEST_ANON_KEY` (publishable key project test) để chạy 2 test anon. Chưa push migration/seed lên test, T-404 vẫn chờ bằng chứng runtime.
 
 ### T-504 — SEO & polish giao diện
 - **Owner:** frontend
