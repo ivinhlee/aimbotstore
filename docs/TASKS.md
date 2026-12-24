@@ -371,21 +371,22 @@
 
 ### T-313b — `CartLine` thêm snapshot `stock`/`isActive` (backend, theo D-030)
 - **Owner:** backend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
-- **Ghi chú verify:** `src/types/domain.ts` `CartLine` thêm `stock?: number; isActive?: boolean` kèm comment D-030; không đổi field/type khác; lint/typecheck/test 82/82/build PASS. Chờ QA gate (có thể gộp xem cùng T-313/T-315).
-- **Phụ thuộc:** T-313
+- **Ghi chú QA (PASS, QA `ses_d5933b1d5ffehwpcza2ETdlwis`):** PASS 3/3 AC — `src/types/domain.ts:122-132` chỉ thêm `stock?: number; isActive?: boolean` + comment, không đổi field khác; lint/typecheck/test 82/82/build PASS (23/23 trang); không thay đổi ngoài phạm vi, không `any`/suppression/secret. Nit đã xử lý: bỏ phụ thuộc vòng T-313b ↔ T-313.
+- **Phụ thuộc:** T-102 (không phụ thuộc T-313 — type dùng chung)
 - **Mục tiêu:** Chuẩn bị type dùng chung cho việc mở lại T-313/T-315 theo D-030 (contract `docs/ARCHITECTURE.md` §6.0 `CartLine`).
 - **Phạm vi/file:** `src/types/domain.ts` (chỉ type `CartLine`).
 - **AC:**
-  - [ ] `CartLine` có thêm `stock?: number; isActive?: boolean` (optional, snapshot tham khảo — không đồng bộ server); không đổi field/type khác trong `domain.ts`.
-  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
+  - [x] `CartLine` có thêm `stock?: number; isActive?: boolean` (optional, snapshot tham khảo — không đồng bộ server); không đổi field/type khác trong `domain.ts`.
+  - [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
 
 ### T-313 — Giỏ hàng: `useCart` + `CartProvider` + nối header
 - **Owner:** frontend
-- **Trạng thái:** TODO (mở lại phạm vi hẹp theo D-030)
+- **Trạng thái:** REVIEW (mở lại phạm vi hẹp theo D-030)
 - **attempts:** 0/2
+- **Ghi chú verify (phần mở lại):** `use-cart.ts` chốt `addItem(item: CartLine): void`; export thêm helper `sanitizeStock`/`sanitizeIsActive`/`sanitizeCartLine` cho T-315 (`sanitize` = chỉ gắn key khi hợp lệ, sai kiểu → bỏ key = thiếu); `normalizeCart` sanitize mọi dòng + dedupe giữ snapshot dòng đầu; `commitCart` luôn ghi bản đã chuẩn hóa, giữ fallback; `addItem`: dòng đã có luôn ghi đè snapshot (kể cả `undefined` → bỏ key), nếu `isActive === false` hoặc `stock === 0` giữ nguyên `quantity`; dòng mới `isUnavailable`/đủ 50 → no-op; còn lại `min(99, stock)` clamp. `add-to-cart-form.tsx` gọi `addItem({ ..., quantity: quantityToAdd, stock, isActive: true })`, `stock` từ prop `product.stock`. lint/typecheck/test 82/82/build PASS (23/23 trang). Chờ QA gate. Lưu ý cho T-315: `items` từ `useCart()` đã sanitize; `isCartLine` yêu cầu `slug`/`name` dài 2–120 (chặt hơn câu "rỗng hoặc quá dài" một chút — giữ hành vi cũ). Nợ không thuộc task: form vẫn tự clamp trước khi gọi `addItem`; giỏ đủ 50 dòng form vẫn báo thành công (nợ M2 T-314).
 - **Ghi chú QA (PASS lần đầu, QA `ses_d5e52a6aeffe2MGVu9fKwFeKnK`):** localStorage dedupe/1–99/hydration/provider/header badge; lint/typecheck/test 82/82/build PASS. Browser/runtime chưa xác minh.
 - **Ghi chú mở lại (D-030, 2026-12-24):** Contract `CartLine` đổi (thêm snapshot optional `stock`/`isActive`) theo quyết định user để mở lại T-315. Đây là phần việc mới theo contract mới, **không phải retry** — giữ nguyên lịch sử PASS.
 - **Mục tiêu (phần mở lại):** Cập nhật `use-cart.ts` + `add-to-cart-form.tsx` theo `docs/ARCHITECTURE.md` §6.0, §9.4 (D-030), sau khi T-313b xong.

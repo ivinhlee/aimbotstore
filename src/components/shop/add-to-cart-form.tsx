@@ -170,17 +170,16 @@ export function AddToCartForm({
     }
 
     const quantityToAdd = Math.min(requested, remaining);
-    addItem(
-      {
-        productId,
-        slug,
-        name,
-        imageUrl,
-        unitPrice,
-        quantity: quantityToAdd,
-      },
+    addItem({
+      productId,
+      slug,
+      name,
+      imageUrl,
+      unitPrice,
+      quantity: quantityToAdd,
       stock,
-    );
+      isActive: true,
+    });
     setQuantityError(null);
     setFeedback({
       tone: "success",
