@@ -63,6 +63,7 @@ const SALE_PRICE_MESSAGE =
   "Giá khuyến mãi phải là số nguyên lớn hơn 0, nhỏ hơn giá gốc, hoặc để trống.";
 const STOCK_MESSAGE = "Tồn kho phải là số nguyên từ 0 đến 99.999.";
 const ALT_MESSAGE = "Mô tả ảnh không được vượt quá 150 ký tự.";
+const ALT_MAX_LENGTH = 150;
 const FORM_ERROR_MESSAGE = "Vui lòng kiểm tra lại các trường được đánh dấu.";
 const MAX_PRICE = 999_999_999;
 const MAX_STOCK = 99_999;
@@ -101,7 +102,12 @@ function parseIntegerInput(raw: string): number | null {
   return Number.isSafeInteger(value) ? value : null;
 }
 
-function translateIssue(field: string, message: string): string {
+function translateIssue(
+  field: string,
+  message: string,
+  code: string | undefined,
+  path: readonly PropertyKey[],
+): string {
   switch (field) {
     case "price":
       return PRICE_MESSAGE;
@@ -110,7 +116,14 @@ function translateIssue(field: string, message: string): string {
     case "stock":
       return STOCK_MESSAGE;
     case "images":
-      if (message.includes("<=150") || message.toLowerCase().includes("too big")) {
+      // Zod v4: alt quá 150 ký tự → too_big với path ["images", index, "alt"].
+      if (code === "too_big" && path[path.length - 1] === "alt") {
+        return ALT_MESSAGE;
+      }
+      // Lỗi từ server (không có code Zod, path chỉ là ["images"]): nhận diện
+      // message giới hạn 150 ký tự của `alt` theo Zod v4 (không dùng "too big"
+      // trần để tránh nhầm với lỗi `url` > 300 hay mảng > 8 ảnh).
+      if (/at most 150|<=150/i.test(message)) {
         return ALT_MESSAGE;
       }
       return message;
@@ -129,7 +142,7 @@ function toFieldErrors(error: ZodError): FieldErrors {
   for (const issue of error.issues) {
     const pathKey = issue.path[0];
     const field = typeof pathKey === "string" ? pathKey : "_form";
-    const message = translateIssue(field, issue.message);
+    const message = translateIssue(field, issue.message, issue.code, issue.path);
     const list = (fieldErrors[field] ??= []);
     if (!list.includes(message)) list.push(message);
   }
@@ -144,7 +157,7 @@ function translateServerErrors(raw: Record<string, string[]> | undefined): Field
   for (const [field, messages] of Object.entries(raw)) {
     const list = (fieldErrors[field] ??= []);
     for (const message of messages) {
-      const translated = translateIssue(field, message);
+      const translated = translateIssue(field, message, undefined, [field]);
       if (!list.includes(translated)) list.push(translated);
     }
   }
@@ -201,6 +214,7 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [isUploading, setIsUploading] = useState(false);
+  const [hasSent, setHasSent] = useState(false);
   const [form, setForm] = useState<ProductFormState>(() => createInitialState(product));
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
   const [specRows, setSpecRows] = useState<SpecRow[]>(() => createInitialSpecRows(product));
@@ -209,7 +223,9 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
   const [formError, setFormError] = useState<string | null>(null);
   const [showSpecErrors, setShowSpecErrors] = useState(false);
 
-  const formDisabled = pending || isUploading;
+  // formDisabled giữ nguyên sau khi đã lưu thành công (đang chuyển trang)
+  // để không có cửa sổ cho phép submit lại đè (m5 T-413).
+  const formDisabled = pending || isUploading || hasSent;
 
   function clearFieldError(field: string) {
     setFieldErrors((current) => {
@@ -248,6 +264,20 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
       const targetId =
         field === "specs" && specRowId ? `spec-key-${specRowId}` : FIELD_ELEMENT_IDS[field];
       if (!targetId) continue;
+      // Lỗi ảnh: ưu tiên focus ô alt đầu tiên có lỗi — không phải input file ẩn.
+      if (field === "images") {
+        const altErrorIndex = images.findIndex(
+          (image) => image.alt.trim().length > ALT_MAX_LENGTH,
+        );
+        const altTarget =
+          altErrorIndex >= 0
+            ? document.getElementById(`product-image-alt-${altErrorIndex}`)
+            : document.getElementById(targetId);
+        if (altTarget instanceof HTMLElement && altTarget.focus) {
+          altTarget.focus();
+          return;
+        }
+      }
       const element = document.getElementById(targetId);
       if (element instanceof HTMLElement) {
         element.focus();
@@ -346,6 +376,7 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
         }
 
         toast.success(mode === "edit" ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm.");
+        setHasSent(true); // khóa form ngay khi thành công, trước khi router.push bắt đầu chuyển trang
         router.push("/admin/products");
         router.refresh();
       } catch {
@@ -370,7 +401,7 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
   const isEdit = mode === "edit" && product !== undefined;
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-busy={pending} className="space-y-8">
+    <form onSubmit={handleSubmit} noValidate aria-busy={pending || isUploading} className="space-y-8">
       <section aria-labelledby="product-basic-heading" className="border border-border bg-card">
         <div className="border-b border-border px-5 py-4 sm:px-7 sm:py-5">
           <p className="font-mono text-[0.62rem] tracking-[0.18em] text-muted-foreground">
@@ -800,12 +831,18 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
             disabled={formDisabled}
             className="min-h-11 w-full rounded-none bg-forest px-5 text-xs font-semibold tracking-[0.08em] text-ivory hover:bg-obsidian sm:w-auto"
           >
-            {pending ? (
+            {isUploading || pending ? (
               <LoaderCircle aria-hidden="true" className="animate-spin" />
             ) : (
               <Save aria-hidden="true" />
             )}
-            {pending ? "Đang lưu…" : isEdit ? "LƯU THAY ĐỔI" : "TẠO SẢN PHẨM"}
+            {isUploading
+              ? "Đang tải ảnh…"
+              : pending
+                ? "Đang lưu…"
+                : isEdit
+                  ? "LƯU THAY ĐỔI"
+                  : "TẠO SẢN PHẨM"}
           </Button>
         </div>
       </div>

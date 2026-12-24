@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCartForm } from "@/components/shop/add-to-cart-form";
@@ -28,8 +28,6 @@ type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-const FALLBACK_OG_IMAGE = "/og-fallback.svg";
-const FALLBACK_OG_ALT = "aimbot — Gaming gear tinh tuyển";
 const RELATED_PRODUCTS_LIMIT = 4;
 const META_DESCRIPTION_MAX_LENGTH = 160;
 
@@ -73,9 +71,10 @@ const MISSING_PRODUCT_METADATA: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export async function generateMetadata({
-  params,
-}: ProductPageProps): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: ProductPageProps,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { slug } = await params;
   const safeSlug = parseProductSlug(slug);
   if (!safeSlug) return MISSING_PRODUCT_METADATA;
@@ -86,15 +85,11 @@ export async function generateMetadata({
   const description = buildProductDescription(product);
   const canonical = `/product/${product.slug}`;
   const primaryImage = product.images[0];
-  const ogImage = primaryImage
-    ? {
-        url: primaryImage.url,
-        alt: primaryImage.alt.trim() || product.name,
-      }
-    : {
-        url: FALLBACK_OG_IMAGE,
-        alt: FALLBACK_OG_ALT,
-      };
+  // Trang sản phẩm ghi đè toàn bộ `openGraph` của segment cha, nên khi sản phẩm
+  // chưa có ảnh cần giữ lại ảnh OG file-based (`(shop)/opengraph-image.tsx`).
+  const inheritedImages = primaryImage
+    ? []
+    : ((await parent).openGraph?.images ?? []);
 
   return {
     title: product.name,
@@ -109,7 +104,18 @@ export async function generateMetadata({
       url: canonical,
       title: `${product.name} | aimbot`,
       description,
-      images: [ogImage],
+      ...(primaryImage
+        ? {
+            images: [
+              {
+                url: primaryImage.url,
+                alt: primaryImage.alt.trim() || product.name,
+              },
+            ],
+          }
+        : inheritedImages.length > 0
+          ? { images: inheritedImages }
+          : {}),
     },
   };
 }

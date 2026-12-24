@@ -4,6 +4,7 @@ import {
   Cormorant_Garamond,
   JetBrains_Mono,
 } from "next/font/google";
+import { getSiteUrl } from "@/lib/utils";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -31,9 +32,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "aimbot — Gaming gear tinh tuyển",
     template: "%s | aimbot",
@@ -44,6 +43,12 @@ export const metadata: Metadata = {
     type: "website",
     locale: "vi_VN",
     siteName: "aimbot",
+    title: "aimbot — Gaming gear tinh tuyển",
+    description:
+      "Thiết bị gaming hiệu năng cao, tuyển chọn cho trải nghiệm chính xác và khác biệt.",
+  },
+  twitter: {
+    card: "summary_large_image",
     title: "aimbot — Gaming gear tinh tuyển",
     description:
       "Thiết bị gaming hiệu năng cao, tuyển chọn cho trải nghiệm chính xác và khác biệt.",

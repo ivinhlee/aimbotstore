@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowUpRight, RotateCcw, SearchX } from "lucide-react";
@@ -15,21 +15,31 @@ import type { ShopParams } from "@/types/domain";
 const SHOP_DESCRIPTION =
   "Khám phá chuột, bàn phím, tai nghe, lót chuột và phụ kiện gaming gear cao cấp tại aimbot. Lọc theo danh mục, thương hiệu, khoảng giá và sắp xếp theo nhu cầu.";
 
-export const metadata: Metadata = {
-  title: "Cửa hàng",
-  description: SHOP_DESCRIPTION,
-  alternates: {
-    canonical: "/shop",
-  },
-  openGraph: {
-    type: "website",
-    locale: "vi_VN",
-    siteName: "aimbot",
-    url: "/shop",
-    title: "Cửa hàng | aimbot",
+export async function generateMetadata(
+  _props: ShopPageProps,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  // `openGraph` cấp page ghi đè (shallow merge) `openGraph` của segment cha,
+  // nên cần giữ lại ảnh OG file-based từ `(shop)/opengraph-image.tsx`.
+  const inheritedImages = (await parent).openGraph?.images ?? [];
+
+  return {
+    title: "Cửa hàng",
     description: SHOP_DESCRIPTION,
-  },
-};
+    alternates: {
+      canonical: "/shop",
+    },
+    openGraph: {
+      type: "website",
+      locale: "vi_VN",
+      siteName: "aimbot",
+      url: "/shop",
+      title: "Cửa hàng | aimbot",
+      description: SHOP_DESCRIPTION,
+      ...(inheritedImages.length > 0 ? { images: inheritedImages } : {}),
+    },
+  };
+}
 
 type ShopPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

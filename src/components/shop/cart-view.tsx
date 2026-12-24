@@ -156,7 +156,7 @@ function CartLoadingSkeleton() {
 }
 
 export function CartView({ siteSettings }: CartViewProps) {
-  const { items, updateQuantity, removeItem, count, hydrated } = useCart();
+  const { items, updateQuantity, removeItem, hydrated } = useCart();
 
   if (!hydrated) {
     return (
@@ -201,6 +201,10 @@ export function CartView({ siteSettings }: CartViewProps) {
   const checkedLines = items.map(checkCartLine);
   const validLines = checkedLines.filter((line) => !line.isInvalid);
   const invalidLines = checkedLines.filter((line) => line.isInvalid);
+  const validQuantity = validLines.reduce(
+    (total, { item }) => total + item.quantity,
+    0,
+  );
   const subtotalDongHopLe = validLines.reduce(
     (total, { item }) => total + item.unitPrice * item.quantity,
     0,
@@ -227,7 +231,8 @@ export function CartView({ siteSettings }: CartViewProps) {
             </h1>
           </div>
           <p className="font-mono text-xs tracking-wide text-muted-foreground">
-            {count} sản phẩm
+            {validQuantity.toLocaleString("vi-VN")} sản phẩm
+            {invalidLines.length > 0 ? ` · ${invalidLines.length} dòng cần xử lý` : ""}
           </p>
         </div>
       </div>

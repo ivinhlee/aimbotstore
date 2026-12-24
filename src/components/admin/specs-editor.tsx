@@ -104,6 +104,24 @@ export function SpecsEditor({
   const validation = validateSpecRows(rows);
   const atLimit = rows.length >= MAX_SPEC_ROWS;
 
+  // Những message đã hiển thị inline từng dòng (rowErrors) không đưa vào danh sách
+  // chung nữa — tránh lỗi specs bị lặp ở cả hai nơi (m4 T-413).
+  const generalErrors = [
+    ...(errors ?? []).filter(
+      (message) =>
+        !Object.values(validation.rowErrors).some(
+          (rowMessage) => rowMessage === message,
+        ),
+    ),
+  ];
+  if (
+    rows.length === 0 &&
+    showErrors &&
+    !generalErrors.includes("Thông số phải có từ 1 đến 30 dòng.")
+  ) {
+    generalErrors.push("Thông số phải có từ 1 đến 30 dòng.");
+  }
+
   function addRow() {
     if (disabled || atLimit) return;
     onEdit();
@@ -123,11 +141,6 @@ export function SpecsEditor({
   function removeRow(id: string) {
     onEdit();
     onRowsChange((current) => current.filter((row) => row.id !== id));
-  }
-
-  const generalErrors = [...(errors ?? [])];
-  if (rows.length === 0 && showErrors && !generalErrors.includes("Thông số phải có từ 1 đến 30 dòng.")) {
-    generalErrors.push("Thông số phải có từ 1 đến 30 dòng.");
   }
 
   return (
@@ -167,10 +180,11 @@ export function SpecsEditor({
         <ul aria-label="Danh sách thông số kỹ thuật" className="mt-4 space-y-3">
           {rows.map((row, index) => {
             const rowError = validation.rowErrors[row.id] ?? null;
-            const visibleError =
-              rowError === EMPTY_KEY_ERROR && !showErrors && row.value.trim() === ""
-                ? null
-                : rowError;
+            // Hiển thị lỗi inline nhất quán (m3 T-413): chỉ hiện khi đã submit
+            // (showErrors) hoặc khi dòng đã có nội dung; dòng mới trống chưa submit
+            // không "kêu" sớm gây khó chịu.
+            const rowHasContent = row.key.trim() !== "" || row.value.trim() !== "";
+            const visibleError = !showErrors && !rowHasContent ? null : rowError;
             const keyId = `spec-key-${row.id}`;
             const valueId = `spec-value-${row.id}`;
             const errorId = `${keyId}-error`;
@@ -248,6 +262,7 @@ export function SpecsEditor({
           variant="outline"
           onClick={addRow}
           disabled={disabled || atLimit}
+          aria-describedby={generalErrors.length > 0 ? "specs-errors" : undefined}
           className="min-h-10 rounded-none px-3 text-xs"
         >
           <Plus aria-hidden="true" />

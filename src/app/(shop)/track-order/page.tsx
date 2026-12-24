@@ -1,5 +1,35 @@
+import type { Metadata, ResolvingMetadata } from "next";
 import { Suspense } from "react";
 import { LookupOrderForm } from "@/components/shop/lookup-order-form";
+
+const TRACK_ORDER_DESCRIPTION =
+  "Tra cứu đơn hàng aimbot bằng mã đơn và số điện thoại đã dùng khi đặt hàng — xem lại trạng thái giao hàng và thanh toán bất cứ lúc nào.";
+
+export async function generateMetadata(
+  _props: TrackOrderPageProps,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  // `openGraph` cấp page ghi đè (shallow merge) `openGraph` của segment cha,
+  // nên cần giữ lại ảnh OG file-based từ `(shop)/opengraph-image.tsx`.
+  const inheritedImages = (await parent).openGraph?.images ?? [];
+
+  return {
+    title: "Tra cứu đơn hàng",
+    description: TRACK_ORDER_DESCRIPTION,
+    alternates: {
+      canonical: "/track-order",
+    },
+    openGraph: {
+      type: "website",
+      locale: "vi_VN",
+      siteName: "aimbot",
+      url: "/track-order",
+      title: "Tra cứu đơn hàng | aimbot",
+      description: TRACK_ORDER_DESCRIPTION,
+      ...(inheritedImages.length > 0 ? { images: inheritedImages } : {}),
+    },
+  };
+}
 
 type TrackOrderPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Landmark } from "lucide-react";
 import { OrderSummary } from "@/components/shop/order-summary";
@@ -7,6 +8,12 @@ import { orderCodeSchema } from "@/lib/validators/common";
 import { getOrderForConfirmation } from "@/server/queries/orders";
 import { getSiteSettings } from "@/server/queries/public";
 import { notFound } from "next/navigation";
+
+// Trang xác nhận đơn là riêng tư (cookie/token hoặc chủ đơn) — không index.
+export const metadata: Metadata = {
+  title: "Xác nhận đơn hàng",
+  robots: { index: false, follow: false },
+};
 
 type OrderPageProps = {
   params: Promise<{ code: string }>;
