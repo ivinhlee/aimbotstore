@@ -574,8 +574,9 @@
 
 ### T-413 — `/admin/products/new` & `/admin/products/[id]`
 - **Owner:** frontend
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** REVIEW
 - **attempts:** 0/2
+- **Ghi chú verify:** Frontend tạo `src/app/admin/products/new/page.tsx`, `[id]/page.tsx`, `src/components/admin/{product-form,image-uploader,specs-editor}.tsx`; validate `productInputSchema` + map lỗi tiếng Việt, specs ≤ 30, uploader ≤ 8 ảnh (giữ `storagePath` cũ, `removed_storage_paths` do action xử lý), `SLUG_TAKEN`/fieldErrors, id sai → `notFound()`; lint/typecheck/test 82/82/build PASS. **CHƯA QA GATE** (để sang session sau) — cần QA review 5 file + kiểm tay runtime upload/`SLUG_TAKEN`/xóa ảnh/responsive. Nợ giống T-414/T-415: ảnh upload chưa lưu để lại object trong bucket `media`.
 - **Ghi chú:** Dependency T-404 đang BLOCKED chỉ vì thiếu integration test runtime ACL/rollback/concurrency; contract `upsertProduct` (RPC `admin_upsert_product`), `getAdminProductById`, `uploadMedia` đã có và đã apply hosted (D-029). Boss quyết định triển khai T-413 trên contract hiện có; khi QA lưu ý dependency này.
 - **Phụ thuộc:** T-411, T-401, T-402, T-404
 - **Phạm vi/file:** `src/app/admin/products/new/page.tsx`, `src/app/admin/products/[id]/page.tsx`, `src/components/admin/{product-form,image-uploader,specs-editor}.tsx`.
