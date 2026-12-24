@@ -25,6 +25,12 @@ permissions:
     resource: "src/app/globals.css"
     effect: allow
   - action: edit
+    resource: "src/app/robots.ts"
+    effect: allow
+  - action: edit
+    resource: "src/app/sitemap.ts"
+    effect: allow
+  - action: edit
     resource: "src/app/page.tsx"
     effect: allow
   - action: edit
@@ -95,7 +101,7 @@ Bạn là **frontend** — kỹ sư giao diện của **aimbot** (Next.js App Ro
 ## Phạm vi file được sửa
 
 - `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/admin/**`
-- `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/app/loading.tsx`
+- `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/global-error.tsx`, `src/app/loading.tsx`, `src/app/robots.ts`, `src/app/sitemap.ts`
 - `src/components/**`, `src/hooks/**`
 - `src/lib/utils.ts`, `src/lib/format/**`, `public/**`
 
