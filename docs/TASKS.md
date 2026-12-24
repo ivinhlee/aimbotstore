@@ -6,14 +6,15 @@
 
 *Cập nhật: 2026-12-24.*
 
-- **Trạng thái tóm tắt:** Phase 0–3 DONE; Phase 4 DONE trừ **T-404 BLOCKED** (chờ env test); Phase 5/6 TODO.
+- **Trạng thái tóm tắt:** Phase 0–4 DONE (T-404 đã đóng bằng bằng chứng runtime test project; **hosted cần push migration fix `202612240001`** — chờ user duyệt); T-503 DONE; Phase 5 còn T-501/T-502 E2E, T-504 SEO/polish, T-505 QA tổng; Phase 6 TODO.
 - **Việc kế tiếp (theo thứ tự user chọn):**
   1. **T-504 SEO/polish** (frontend). T-316 `/checkout` đã DONE + commit `cf4f458`.
-  3. Phase 5: **T-503** integration test + **T-501/T-502** E2E — cần Supabase test project + env `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY` + `E2E_*`.
-  4. **T-505** QA tổng → Phase 6 **T-601/T-602/T-603** (chỉ `git push`/deploy khi user duyệt).
+  2. Phase 5: **T-501/T-502** E2E (env test đã sẵn sàng; E2E_* đã điền) — T-503 DONE.
+  3. **T-505** QA tổng → Phase 6 **T-601/T-602/T-603** (chỉ `git push`/deploy khi user duyệt).
 - **Blocker chờ user:**
-  - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted (`zsafhyhuqikbmozsvvhz`)~~ **DONE (2026-12-24):** user đã chạy SQL Editor; backend xác minh read-only qua CLI 3.7.0 (`db query --remote --read-only`): khớp toàn bộ số liệu T-204 (site_settings 9, categories 5, brands 5, products 12, featured 4, sale 1, stock 0 = 1, join đủ 12, shipping_fee 30000, free_shipping_threshold 500000); `migration list --remote` local=remote 3 migration; `db push --dry-run --remote` upToDate. Chưa kiểm idempotent lần 2 (cần user chạy lại SQL Editor nếu muốn xác nhận).
-  - (b) Tạo Supabase test project thứ hai + điền `.env.local`: `SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `E2E_*`, **`SUPABASE_ACCESS_TOKEN`**, **`SUPABASE_DB_PASSWORD`** (mật khẩu DB của test project) — D-032. Hiện CLI đã đăng nhập nhưng `projects list` chỉ có 1 project hosted → chưa có project test. Sau `/reload`, backend chạy `npm run supabase -- db push --remote=<ref-test> --include-seed --yes`, rồi T-503 (kèm bằng chứng runtime T-404: ACL/RPC `admin_upsert_product`, rollback, concurrency) để đóng T-404. Không gửi secret vào chat; script `scripts/supabase.mjs` tự nạp `.env.local`.
+  - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
+  - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
+  - **(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`:** hosted vẫn chạy `202612230001` bị bug `jsonb_object_length` → mọi upsert sản phẩm admin trả `INTERNAL`. Chỉ 1 migration, không cần push lại seed.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
 - **Nợ nhỏ đang ghi nhận (không chặn):** T-315 `{count} sản phẩm` gồm cả dòng invalid; T-413 minors (`notFound()` trong Suspense → HTTP 200 + UI 404, map lỗi alt theo chuỗi message Zod, lỗi specs lặp, pending kết thúc ngay sau `router.push()`, nhãn submit khi upload); chưa có unit test cho `use-cart.ts`/`checkCartLine`; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); OG fallback là SVG (T-314).
 - **Git gần nhất:** commit cuối `docs(tasks): close T-315 cart QA gate (PASS)`; working tree còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/`, `supabase/.temp/`, `AGENTS.md` sửa (Next.js tự thêm block) — không phải phần task.
@@ -74,8 +75,10 @@
 
 ### T-404 — Admin product actions
 - **Owner:** backend
-- **Trạng thái:** BLOCKED
+- **Trạng thái:** DONE
 - **attempts:** 2/2
+- **Ghi chú QA (2026-12-24):** PASS (bằng chứng runtime trên test project `qrhtaggjuizaayapiuns`). 13/13 test `admin_upsert_product.rpc.test.ts`: FORBIDDEN :460, service_role :473, anon :484, create/update atomic + giữ image ID + removed_storage_paths :103/:143, SLUG_TAKEN create + update rollback :205/:230, NOT_FOUND :271, IMAGE_PATH_IN_USE :290, CATEGORY/BRAND_NOT_FOUND :339, VALIDATION_ERROR :369, concurrency slug :388, concurrency path rollback :416. Migration fix `202612240001` chỉ khác `202612230001:89`; ACL revoke/grant giữ nguyên. **Còn lại:** chờ user duyệt push `202612240001` lên hosted `zsafhyhuqikbmozsvvhz` (hosted vẫn chạy `202612230001` lỗi → upsert admin trả INTERNAL). Minor: thiếu test biên specs 0/31 key; ACL chưa assert 42501.
+- **Ghi chú bằng chứng runtime (2026-12-24, vòng QA):** phát hiện bug thật `admin_upsert_product` dùng `jsonb_object_length` (không có trong Postgres) → tạo migration mới `supabase/migrations/202612240001_fix_admin_upsert_product_specs_length.sql` (`create or replace`, giữ ACL; đã push **chỉ lên test** ref `qrhtaggjuizaayapiuns`, không sửa migration cũ). `tests/integration/admin_upsert_product.rpc.test.ts`: **13/13 PASS** — ACL non-admin `FORBIDDEN` (không ghi DB), `service_role` không EXECUTE, `anon` không EXECUTE, create/update atomic + giữ image ID + `removed_storage_paths`, `SLUG_TAKEN` (create + update rollback), `NOT_FOUND`, `IMAGE_PATH_IN_USE` (trong input + của sản phẩm khác), `CATEGORY_NOT_FOUND`/`BRAND_NOT_FOUND` không ghi, `VALIDATION_ERROR`, concurrency cùng slug (1 ok/1 `SLUG_TAKEN`), concurrency cùng image path (1 product/1 image row). `npm run test` toàn bộ: 113 passed/0 failed/0 skipped. **Còn lại:** `hosted zsafhyhuqikbmozsvvhz` vẫn chạy migration `202612230001` bị bug → cần user duyệt push `202612240001` lên hosted (chưa làm). Không tính vào attempts (theo quyết định user 2026-12-24).
 - **Ghi chú BLOCKED:** Migration `202612230001_admin_upsert_product.sql` đã push hosted và migration list local=remote; RPC đã có trong generated types. QA final thất bại vì runtime ACL/rollback/concurrency chưa được integration test. Không gửi thêm worker theo retry cap; cần approval mutation trên môi trường test riêng trước khi resume.
 - **Quyết định user (2026-12-24):** tạo **Supabase test project riêng** (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, kèm `E2E_*`) — chờ user tạo project + điền `.env.local`; sau đó backend push 3 migration lên project test, chạy integration test ACL/rollback/concurrency (mở rộng T-503) làm bằng chứng rồi mới đóng T-404 (không retry worker, không tính attempts). Không test mutation trên hosted production.
 - **Phụ thuộc:** T-206, T-207, T-208, T-401
@@ -117,10 +120,12 @@
 
 ### T-503 — Integration tests (tùy chọn) + seed demo đẹp
 - **Owner:** backend
-- **Trạng thái:** IN_PROGRESS
-- **attempts:** 0/2
-- **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — user đã tạo project test `aimbot test` + điền `.env.local` (2026-12-24)
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú QA (2026-12-24):** PASS. Integration 31/31 (create_order 14 + admin_upsert 13 + env guard 4); guard chặn ref hosted `helpers.ts:61-69` + `_envcheck.test.ts:39-55`; skip đúng khi thiếu env; cleanup prefix `t503-`. Seed demo giữ nguyên (AC "nếu cần"). Minor: thiếu test biên specs 0/31 key + storagePath sai format; ACL service_role/anon chưa assert mã 42501; _envcheck chưa test hostedRef suy từ `NEXT_PUBLIC_SUPABASE_URL`.
+- **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — user đã tạo project test `aimbot test` (ref `qrhtaggjuizaayapiuns`) + điền `.env.local` (2026-12-24).
 - **Bổ sung (2026-12-24, quyết định user):** khi có env test, chạy thêm bằng chứng runtime cho T-404: ACL/RPC `admin_upsert_product` (non-admin → `FORBIDDEN`, anonymous không execute được), rollback transaction khi lỗi ảnh/slug, concurrency (2 request cùng slug), `SLUG_TAKEN`/`NOT_FOUND`/`IMAGE_PATH_IN_USE`/`BRAND_NOT_FOUND`/`CATEGORY_NOT_FOUND` — ghi kết quả vào `docs/TASKS.md` T-404 rồi mới đóng T-404 (không retry worker).
+- **Ghi chú tiến độ (2026-12-24, vòng 3 — BUG THẬT):** env test đạt (ref `qrhtaggjuizaayapiuns`, có `SUPABASE_TEST_ANON_KEY`); `npm run test` = 89 passed / 10 failed / 14 skipped. Root cause: `supabase/migrations/202612230001_admin_upsert_product.sql:89` dùng `jsonb_object_length(...)` — PostgreSQL **không có hàm này** (`42883`) → mọi `admin_upsert_product` payload hợp lệ đều lỗi → `upsertProduct` trả `INTERNAL` (cả test và hosted vì migration đã push). Đã chứng minh runtime T-404: ACL customer → `FORBIDDEN`, `service_role` không EXECUTE, `anon` không EXECUTE. Chưa verify case còn lại + T-203 do setup dùng RPC lỗi. Duyệt phương án: tạo migration mới `202612240001_fix_admin_upsert_product_specs_length.sql` (`create or replace function`, thay bằng `(select count(*) from jsonb_object_keys(p_product -> 'specs')) not between 1 and 30`, giữ revoke/grant; không sửa migration cũ), push **chỉ lên test** rồi chạy lại 27 test; push hosted cần user duyệt riêng.
 - **Bổ sung (2026-12-24, D-032):** backend chạy Supabase CLI qua `npm run supabase -- <lệnh>` (nạp `.env.local` vào env CLI, không in secret); đích ghi mặc định là test project (ref từ `SUPABASE_TEST_URL`). `vitest.config.ts` đã nạp `.env.local` + include `tests/integration/**/*.test.ts`. Biến CLI cần: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (mật khẩu DB test project).
 - **Phạm vi/file:** `tests/integration/**`, `supabase/seed.sql`.
 - **AC:**
