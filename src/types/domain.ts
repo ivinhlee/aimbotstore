@@ -126,6 +126,9 @@ export type CartLine = {
   imageUrl: string | null;
   unitPrice: number;
   quantity: number;
+  // Snapshot tham khảo tại lần xem/thêm sản phẩm gần nhất — không đồng bộ server (D-030).
+  stock?: number;
+  isActive?: boolean;
 };
 
 export type CheckoutLine = {

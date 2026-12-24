@@ -371,8 +371,9 @@
 
 ### T-313b — `CartLine` thêm snapshot `stock`/`isActive` (backend, theo D-030)
 - **Owner:** backend
-- **Trạng thái:** TODO
+- **Trạng thái:** REVIEW
 - **attempts:** 0/2
+- **Ghi chú verify:** `src/types/domain.ts` `CartLine` thêm `stock?: number; isActive?: boolean` kèm comment D-030; không đổi field/type khác; lint/typecheck/test 82/82/build PASS. Chờ QA gate (có thể gộp xem cùng T-313/T-315).
 - **Phụ thuộc:** T-313
 - **Mục tiêu:** Chuẩn bị type dùng chung cho việc mở lại T-313/T-315 theo D-030 (contract `docs/ARCHITECTURE.md` §6.0 `CartLine`).
 - **Phạm vi/file:** `src/types/domain.ts` (chỉ type `CartLine`).
