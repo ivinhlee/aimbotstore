@@ -6,15 +6,14 @@
 
 *Cập nhật: 2026-12-24.*
 
-- **Trạng thái tóm tắt:** Phase 0–2 DONE; Phase 3 DONE trừ **T-316 TODO**; Phase 4 DONE trừ **T-404 BLOCKED** (chờ env test); Phase 5/6 TODO.
+- **Trạng thái tóm tắt:** Phase 0–3 DONE; Phase 4 DONE trừ **T-404 BLOCKED** (chờ env test); Phase 5/6 TODO.
 - **Việc kế tiếp (theo thứ tự user chọn):**
-  1. **T-316 `/checkout`** (frontend; phụ thuộc T-315 ✅, T-303, T-209) → QA gate.
-  2. **T-504 SEO/polish** (sau khi T-315/T-316 xong).
+  1. **T-504 SEO/polish** (frontend). T-316 `/checkout` đã DONE + commit `cf4f458`.
   3. Phase 5: **T-503** integration test + **T-501/T-502** E2E — cần Supabase test project + env `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY` + `E2E_*`.
   4. **T-505** QA tổng → Phase 6 **T-601/T-602/T-603** (chỉ `git push`/deploy khi user duyệt).
 - **Blocker chờ user:**
-  - (a) Chạy `supabase/seed.sql` trên Supabase hosted (`zsafhyhuqikbmozsvvhz`) qua Dashboard → SQL Editor (hoặc mở quyền `npx supabase*` trong `.opencode/agents/backend.md`) — guardrail shell của agent từ chối `npx supabase`.
-  - (b) Tạo Supabase test project thứ hai + điền `.env.local` (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `E2E_*`) để backend push migrations lên test project, chạy T-503 (kèm bằng chứng runtime T-404: ACL/RPC `admin_upsert_product`, rollback, concurrency) rồi mới đóng T-404.
+  - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted (`zsafhyhuqikbmozsvvhz`)~~ **DONE (2026-12-24):** user đã chạy SQL Editor; backend xác minh read-only qua CLI 3.7.0 (`db query --remote --read-only`): khớp toàn bộ số liệu T-204 (site_settings 9, categories 5, brands 5, products 12, featured 4, sale 1, stock 0 = 1, join đủ 12, shipping_fee 30000, free_shipping_threshold 500000); `migration list --remote` local=remote 3 migration; `db push --dry-run --remote` upToDate. Chưa kiểm idempotent lần 2 (cần user chạy lại SQL Editor nếu muốn xác nhận).
+  - (b) Tạo Supabase test project thứ hai + điền `.env.local`: `SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `E2E_*`, **`SUPABASE_ACCESS_TOKEN`**, **`SUPABASE_DB_PASSWORD`** (mật khẩu DB của test project) — D-032. Hiện CLI đã đăng nhập nhưng `projects list` chỉ có 1 project hosted → chưa có project test. Sau `/reload`, backend chạy `npm run supabase -- db push --remote=<ref-test> --include-seed --yes`, rồi T-503 (kèm bằng chứng runtime T-404: ACL/RPC `admin_upsert_product`, rollback, concurrency) để đóng T-404. Không gửi secret vào chat; script `scripts/supabase.mjs` tự nạp `.env.local`.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
 - **Nợ nhỏ đang ghi nhận (không chặn):** T-315 `{count} sản phẩm` gồm cả dòng invalid; T-413 minors (`notFound()` trong Suspense → HTTP 200 + UI 404, map lỗi alt theo chuỗi message Zod, lỗi specs lặp, pending kết thúc ngay sau `router.push()`, nhãn submit khi upload); chưa có unit test cho `use-cart.ts`/`checkCartLine`; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); OG fallback là SVG (T-314).
 - **Git gần nhất:** commit cuối `docs(tasks): close T-315 cart QA gate (PASS)`; working tree còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/`, `supabase/.temp/`, `AGENTS.md` sửa (Next.js tự thêm block) — không phải phần task.
@@ -122,6 +121,7 @@
 - **attempts:** 0/2
 - **Phụ thuộc:** T-201, T-203, T-204; env test (`SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`) — chờ user tạo Supabase test project (quyết định 2026-12-24)
 - **Bổ sung (2026-12-24, quyết định user):** khi có env test, chạy thêm bằng chứng runtime cho T-404: ACL/RPC `admin_upsert_product` (non-admin → `FORBIDDEN`, anonymous không execute được), rollback transaction khi lỗi ảnh/slug, concurrency (2 request cùng slug), `SLUG_TAKEN`/`NOT_FOUND`/`IMAGE_PATH_IN_USE`/`BRAND_NOT_FOUND`/`CATEGORY_NOT_FOUND` — ghi kết quả vào `docs/TASKS.md` T-404 rồi mới đóng T-404 (không retry worker).
+- **Bổ sung (2026-12-24, D-032):** backend chạy Supabase CLI qua `npm run supabase -- <lệnh>` (nạp `.env.local` vào env CLI, không in secret); đích ghi mặc định là test project (ref từ `SUPABASE_TEST_URL`). `vitest.config.ts` đã nạp `.env.local` + include `tests/integration/**/*.test.ts`. Biến CLI cần: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` (mật khẩu DB test project).
 - **Phạm vi/file:** `tests/integration/**`, `supabase/seed.sql`.
 - **AC:**
   - [ ] `tests/integration/create_order.rpc.test.ts` + RLS smoke đúng §12.3 (skip khi thiếu `SUPABASE_TEST_URL`/`SUPABASE_TEST_SERVICE_ROLE_KEY`, không chặn QA gate); gồm case `TOKEN_CONFLICT`, `OUT_OF_STOCK`, fallback settings, hoàn kho, `FORBIDDEN`.
