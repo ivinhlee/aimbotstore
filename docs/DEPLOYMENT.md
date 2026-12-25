@@ -1,137 +1,150 @@
-# Thiết lập Supabase hosted cho môi trường dev
+# Deployment — aimbot (local, test và production)
 
-Tài liệu này hướng dẫn nối ứng dụng local với Supabase hosted. **Không cần Docker hoặc Supabase local.** Không có lệnh nào ở đây tự deploy ứng dụng.
+Tài liệu này hướng dẫn cấu hình Supabase và Vercel. Việc tạo project, thay đổi cấu hình Auth/DB, nhập secret, deploy/rollback là thao tác của **user**; agent không tự đăng nhập, chạy lệnh có side effect, push hoặc deploy. Tuyệt đối không đọc/in `.env`, `.env.local` hay biến môi trường thực; chỉ `.env.example` được phép commit.
 
-## Dự án và trạng thái hiện tại
+## 1. Môi trường và nguyên tắc an toàn
 
-- Supabase project: **Aimbot project**
-- Project ref: `zsafhyhuqikbmozsvvhz`
-- Region: Singapore
-- Supabase CLI đã được cài trong project và đã link tới project hosted này.
-- Theo kết quả user cung cấp, migrations `001` và `002` hiện đã có trên remote và up-to-date. `supabase/seed.sql` vẫn là file local, **chưa được chạy/push lên database**.
-- Không chạy Docker, không khởi tạo Supabase local, và không chạy lệnh Supabase/DB thay user trong quá trình soạn tài liệu này.
+Tách riêng tối thiểu ba môi trường:
 
-## 1. Đăng nhập và xác nhận project link
+| Môi trường | Supabase | App | Dữ liệu |
+|---|---|---|---|
+| Local | Project dev (nếu có) | `http://localhost:3000` | Dev, không dùng key production |
+| Test/E2E | Project riêng `aimbot test` | local/CI | Chỉ dữ liệu test; integration và Playwright có thể tạo/xóa dữ liệu có prefix test |
+| Production | Project Supabase production mới, độc lập với test và project hosted cũ | Vercel Production | Dữ liệu thật |
 
-Các bước này do user thực hiện trong terminal tại thư mục gốc project. Nếu CLI yêu cầu đăng nhập, hoàn tất đăng nhập trong browser của Supabase theo hướng dẫn CLI; không gửi thông tin đăng nhập cho agent.
+- Không dùng project test `qrhtaggjuizaayapiuns`, project hosted cũ `zsafhyhuqikbmozsvvhz`, hoặc key của chúng làm production theo mặc định. User tự tạo project production và xác nhận ref trước thao tác.
+- Không bao giờ chạy `db reset` lên remote, không dùng production làm đích integration/E2E, và không đặt `SUPABASE_TEST_*`/`E2E_*` vào Vercel production.
+- Migrations là thay đổi schema, seed là thay đổi dữ liệu; review riêng từng phần và có backup/điểm khôi phục trước khi áp dụng. `supabase db push` không phải lệnh rollback.
+- `SUPABASE_SERVICE_ROLE_KEY`, Supabase CLI token/DB password, E2E passwords và `ORDER_ACCESS_SECRET` là bí mật. Chỉ lưu trong password manager/secret store phù hợp; không gửi qua chat, commit, log hay screenshot. Nếu lộ, thu hồi/rotate trước khi tiếp tục.
 
-```powershell
-npx supabase login
-npx supabase projects list
-```
-
-Project đã được link. Chỉ cần link lại nếu `supabase status`/các lệnh tiếp theo báo project chưa được link hoặc cấu hình link bị mất:
-
-```powershell
-npx supabase link --project-ref zsafhyhuqikbmozsvvhz
-```
-
-Lệnh link chỉ chọn project hosted; không chạy Docker. Không dùng `supabase start`.
-
-## 2. Kiểm tra migration trước khi áp dụng
-
-Xem trạng thái local và remote trước khi thay đổi database:
-
-```powershell
-npx supabase migration list
-npx supabase db push --dry-run
-```
-
-Đối chiếu danh sách migration với `supabase/migrations/` và kiểm tra kỹ output dry-run. Trạng thái đã biết hiện tại là migration `001` và `002` remote/up-to-date theo output user cung cấp; hãy chạy lại các lệnh trên để xác nhận trạng thái mới nhất trước khi thao tác.
-
-`--dry-run` chỉ mô phỏng, không áp dụng migration. Nếu dry-run cho biết có migration pending, dừng lại để review nội dung và tác động trước. **Chỉ sau khi user đã duyệt rõ ràng việc thay đổi database**, user mới chạy lệnh áp dụng sau:
-
-```powershell
-npx supabase db push --yes
-```
-
-`--yes` bỏ prompt xác nhận tương tác của CLI; nó **không** thay thế sự phê duyệt trước của user. Không tự chạy lệnh này hoặc bất kỳ lệnh ghi database nào thay user.
-
-## 3. Chạy dữ liệu seed
-
-`supabase/seed.sql` là file seed riêng, chưa được áp dụng lên hosted database. Sau khi xác nhận migration cần thiết đã áp dụng, user có thể:
-
-1. Mở đúng project `Aimbot project` trong Supabase Dashboard.
-2. Vào **SQL Editor** và tạo query mới.
-3. Mở `supabase/seed.sql` trên máy local, kiểm tra nội dung, rồi copy/paste SQL vào editor. Không đưa dữ liệu nhạy cảm vào file seed.
-4. Chạy query trong Dashboard và xác nhận thành công; có thể kiểm tra các bảng `site_settings`, `categories`, `brands`, `products` trong Table Editor.
-
-Không chạy lại seed nếu chưa xem nội dung và xác nhận tính phù hợp với dữ liệu hiện có. Seed không được tự động áp dụng bởi `supabase db push` trong quy trình này.
-
-## 4. Tắt xác nhận email cho dev
+## 2. Tạo Supabase production
 
 User thực hiện trong Supabase Dashboard:
 
-1. Mở project `Aimbot project`.
-2. Vào **Authentication → Providers → Email** (tên mục có thể hiển thị hơi khác theo phiên bản Dashboard).
-3. Tắt **Confirm email** và lưu thay đổi.
+1. Tạo project riêng cho aimbot production, chọn region phù hợp (Singapore nếu phù hợp người dùng Việt Nam), đặt mật khẩu DB mạnh và lưu an toàn. Không tái sử dụng project test.
+2. Chờ database sẵn sàng; ghi lại project ref, URL và key từ Project Settings/API. Dùng publishable key cho client, service-role/secret key chỉ cho server. Không chia sẻ các giá trị này.
+3. Mở **Authentication → Providers → Email** (tên mục có thể đổi), tắt **Confirm email** theo D-022 và lưu. MVP hiện không có email callback/reset password; tắt xác nhận đồng nghĩa email chưa được xác minh.
+4. Đảm bảo chưa bật các provider/redirect không dùng. Chỉ cấu hình URL redirect cần thiết nếu sau này thay đổi auth flow; hiện không cần callback route.
 
-MVP hiện giả định xác nhận email tắt để đăng ký có session ngay. Đây là cấu hình cho project dev theo quyết định hiện tại; nếu bật lại sau này, luồng callback/email cần được triển khai và cấu hình riêng.
+## 3. Áp dụng migrations và seed an toàn (D-032)
 
-## 5. Tạo tài khoản admin đầu tiên
+### 3.1 Review trước khi ghi
 
-Không có đăng ký admin công khai. Đăng ký tài khoản thường trước; trigger database tạo profile với role `customer`.
+1. Boss/backend xác nhận danh sách migration trong `supabase/migrations/` là phiên bản dự định phát hành và review diff/schema/RLS/RPC. Kiểm tra project ref đích trên Dashboard; production phải là project mới đã xác nhận, không phải test hay project cũ.
+2. Tạo backup/snapshot theo khả năng của gói Supabase trước lần migration đầu và ghi nhận thời điểm/version. Không tiếp tục nếu không rõ migration pending hoặc có migration ngoài dự kiến.
+3. User đăng nhập Supabase CLI trên máy của mình (`npm run supabase -- login` nếu wrapper hỗ trợ, hoặc lệnh CLI theo hướng dẫn cài đặt), và link đúng project production. Không đặt token/password trong command-line arguments. D-032 quy định wrapper `npm run supabase -- <lệnh>` đọc `.env.local` và không in secret; wrapper không đồng nghĩa với việc cho phép thao tác production.
+4. User chạy lệnh đọc trạng thái/dry-run, kiểm tra kỹ ref và danh sách migration trước/sau. Nếu CLI phiên bản hiện tại hỗ trợ:
 
-1. Sau khi cấu hình Confirm email, khởi động ứng dụng local (xem mục 7) và đăng ký qua `/register`; hoặc tạo user trong Dashboard tại **Authentication → Users**.
-2. Trong **Authentication → Users**, tìm user vừa tạo và sao chép UUID của user (`auth.users.id`). Giữ UUID ở máy local; không gửi cùng secret hoặc thông tin đăng nhập qua chat.
-3. Mở **SQL Editor** và chạy câu lệnh sau, thay `<auth-user-id>` bằng UUID vừa sao chép (bỏ dấu ngoặc nhọn):
+   ```powershell
+   npm run supabase -- migration list --remote=<production-project-ref>
+   npm run supabase -- db push --dry-run --remote=<production-project-ref>
+   ```
 
-```sql
-update public.profiles
-set role = 'admin'
-where id = '<auth-user-id>';
-```
+   Nếu tùy chọn CLI khác theo phiên bản, dừng và kiểm tra `npm run supabase -- db push --help`; không đoán flag. Dry-run không ghi DB.
 
-4. Xác nhận query báo thành công và chỉ một profile được cập nhật. Đăng xuất rồi đăng nhập lại để kiểm tra quyền admin.
+5. Chỉ sau review + phê duyệt rõ của user, user tự chạy lệnh áp dụng theo CLI đã xác nhận (ví dụ `npm run supabase -- db push --remote=<production-project-ref> --yes`). `--yes` chỉ bỏ prompt, không thay thế phê duyệt. Không chạy lệnh này thay user.
+6. Hậu kiểm migration list và các bảng/policy/RPC thiết yếu bằng truy vấn read-only. Nếu có lỗi hoặc migration lạ, dừng rollout; không thử `db reset` hay sửa trực tiếp production để chữa cháy.
 
-Không cho client tự sửa `profiles.role`; không chạy câu lệnh này với UUID chưa xác minh.
+### 3.2 Seed
 
-## 6. Cấu hình `.env.local` an toàn
+`supabase/seed.sql` không tự động được coi là chạy cùng migrations. Đọc/review file seed trước khi chạy. Trên **production mới, rỗng**, user có thể chạy SQL qua Supabase Dashboard → SQL Editor hoặc quy trình seed được backend xác nhận; chỉ chạy một lần sau migrations và xác nhận tính idempotent/nội dung. Không chạy seed mù lên DB có dữ liệu thật hoặc chạy lại nếu chưa biết tác động. Kiểm tra read-only `site_settings`, categories, brands, products sau đó. Không dùng test fixtures hoặc E2E cleanup trên production.
 
-Tại thư mục gốc, sao chép `.env.example` thành `.env.local` rồi điền giá trị **trên máy local**. Không đọc hoặc dán nội dung `.env.local` vào chat, issue, log hay tài liệu; không commit bất kỳ file `.env*` nào (ngoại trừ `.env.example`). Nếu một secret bị lộ, thu hồi/rotate key trong Supabase Dashboard ngay.
+## 4. Tạo admin đầu tiên (D-016)
 
-Các biến cần cho ứng dụng dev:
+1. Sau khi ứng dụng Preview hoạt động và Supabase Auth đã cấu hình, đăng ký **tài khoản thường** qua `/register` (hoặc tạo user trong Dashboard → Authentication → Users).
+2. Trong Dashboard, xác minh đúng email/user và sao chép `auth.users.id` (UUID). Không lấy ID từ dữ liệu không tin cậy và không gửi ID cùng credential cho agent.
+3. User mở SQL Editor đúng project production, thay placeholder bằng UUID đã xác nhận rồi chạy:
 
-```dotenv
-NEXT_PUBLIC_SUPABASE_URL=https://zsafhyhuqikbmozsvvhz.supabase.co
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key-tu-dashboard>
-SUPABASE_SERVICE_ROLE_KEY=<server-secret-key-tu-dashboard>
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-ORDER_ACCESS_SECRET=<chuoi-random-it-nhat-32-ky-tu>
-```
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = '<auth-user-id>';
+   ```
 
-Thay các placeholder bằng giá trị tương ứng, không giữ dấu `< >`:
+4. Xác nhận đúng một dòng được cập nhật; đăng xuất/đăng nhập lại rồi kiểm tra `/admin`. Nếu không có profile, dừng và điều tra trigger/migration; không tự insert profile hoặc cấp role rộng hơn.
+5. Tạo admin tiếp theo bằng quy trình cấp quyền thủ công tương tự. Không bao giờ cấp role qua client hoặc lưu SQL chứa UUID thật vào repo.
 
-- `NEXT_PUBLIC_SUPABASE_URL`: URL project ở trên; có thể xác nhận trong **Project Settings → API**.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: publishable key (`sb_publishable_...`) trong **Project Settings → API Keys**. Nếu project chỉ cung cấp legacy anon key dạng JWT (`eyJ...`), dùng giá trị đó cho biến này.
-- `SUPABASE_SERVICE_ROLE_KEY`: secret key server-side (`sb_secret_...`) trong **Project Settings → API Keys**. Chỉ nếu project cũ chỉ có legacy `service_role` key thì dùng legacy key đó. Không nhầm với publishable/anon key.
-- `NEXT_PUBLIC_SITE_URL`: giữ `http://localhost:3000` khi chạy local; URL public chỉ điền cho môi trường tương ứng.
-- `ORDER_ACCESS_SECRET`: tạo ngẫu nhiên tối thiểu 32 ký tự; ví dụ nếu đã cài OpenSSL: `openssl rand -hex 32`. Tạo/lưu trực tiếp trong `.env.local`, không chia sẻ giá trị.
+## 5. Vercel project và environment variables
 
-`SUPABASE_SERVICE_ROLE_KEY` và `ORDER_ACCESS_SECRET` là server-only: không thêm tiền tố `NEXT_PUBLIC_`, không đưa vào client, repo, ảnh chụp màn hình hoặc chat. Dashboard có thể chỉ hiển thị secret key khi tạo; nếu không còn xem được, tạo/rotate key theo tùy chọn Dashboard và cập nhật `.env.local` local. Không cần gửi key cho agent để được hỗ trợ.
+User import repository từ GitHub vào Vercel Dashboard. Chọn framework Next.js; Root Directory là thư mục chứa `package.json` (repo root), Install Command mặc định `npm install`/`npm ci` theo cấu hình Vercel, Build Command `npm run build`, Output Directory để mặc định Next.js. Không cần chạy `vercel` CLI. Gắn domain production sau khi preview smoke test đạt.
 
-Các biến `E2E_*` và `SUPABASE_TEST_*` trong `.env.example` chỉ dành cho test; không cần điền để chạy dev thường và không đưa secret test lên production.
+Cấu hình trong Vercel → Project → Settings → Environment Variables; dùng **production project credentials** và scope Production. Không paste giá trị vào repo/tài liệu/chat.
 
-## 7. Khởi động và kiểm tra kết nối
+| Tên | Production | Ghi chú |
+|---|---:|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Có | URL project production |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Có | Publishable key production (legacy anon key chỉ khi project cũ không có key mới) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Có | Server-only; không có tiền tố `NEXT_PUBLIC_` |
+| `NEXT_PUBLIC_SITE_URL` | Có | URL canonical HTTPS production, ví dụ `https://<domain>` |
+| `ORDER_ACCESS_SECRET` | Có | Random tối thiểu 32 ký tự, riêng production; không dùng giá trị dev/test |
 
-Sau khi migration, seed và `.env.local` đã được user cấu hình:
+Không thêm `SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, `SUPABASE_TEST_ANON_KEY`, `E2E_BASE_URL`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` hoặc `SUPABASE_YES` vào Production. Không cần env cho phí ship/ngân hàng/hotline (D-019; nằm trong `site_settings`). Sau khi đổi env, trigger redeploy để build/runtime nhận cấu hình mới. Với Preview, dùng credential của project staging/test riêng nếu cần chức năng DB; không trỏ Preview vào production. Nếu không có staging Supabase, có thể deploy Preview chỉ để xác minh build/UI tĩnh, nhưng không thực hiện auth/checkout/admin smoke.
+
+## 6. Preview deployment và smoke test
+
+1. Tạo branch/PR và để Vercel tạo Preview Deployment tự động; không dùng Production scope cho biến Preview. Không push/deploy do agent; user tự thao tác Git/Vercel.
+2. Xác nhận deployment dùng đúng commit, build thành công, HTTPS/URL đúng, không có lỗi cấu hình trong build log. Không chụp/log env value.
+3. Trên Preview với Supabase test/staging riêng, smoke test: `/`, `/shop`, một `/product/[slug]`, login/logout, admin `/admin` bằng admin test; kiểm tra ảnh Storage, lỗi UI thân thiện, không có stack trace/secret. Có thể đặt đơn test chỉ trên DB test; sau đó dọn đúng dữ liệu prefix test. Không chạy Playwright E2E suite trên production.
+4. Chạy quality gate trước rollout: `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; `npm run test:e2e` chỉ với test project/env E2E riêng. Kiểm tra URL production, migration status và env qua Dashboard (không in giá trị).
+
+## 7. Production rollout
+
+Chỉ user thực hiện sau khi QA/T-505 PASS, migrations/seed/admin đã hậu kiểm và có phê duyệt rollout riêng. Vercel Production deployment từ commit đã kiểm thử Preview; không dùng `--prod` từ agent. Nếu dùng promotion, chỉ user thao tác trên đúng deployment đã smoke test.
+
+Sau rollout, kiểm tra trang chủ, `/shop`, `/product/[slug]`, login admin và `/admin`; kiểm tra logs/metrics ở mức lỗi nhưng không expose credentials. Có thể kiểm thử đơn production chỉ khi user thống nhất cách xử lý dữ liệu thử; ưu tiên kiểm tra luồng không tạo dữ liệu rác hoặc dùng một đơn COD rõ ràng rồi xử lý/hủy theo quy trình shop. Không chạy E2E cleanup hoặc SQL test mutation trên production. Theo dõi lỗi trong thời gian đầu và ghi lại commit/deployment ID, thời gian, migration version (không ghi secret).
+
+## 8. Rollback
+
+### Ứng dụng
+
+Nếu lỗi app sau rollout: user có thể rollback qua Vercel Dashboard → Deployments → chọn deployment production trước đó đã xác minh → **Promote to Production/Rollback** (tên UI có thể thay đổi). Kiểm tra lại smoke tests. Không chạy `vercel rollback`, promote, alias hay deploy production thay user.
+
+### Database/schema
+
+Rollback app **không** đảo migration. Trước migration cần backup/snapshot và migration tương thích ngược. Khi schema migration gây lỗi:
+
+1. Dừng rollout app hoặc rollback app nếu phù hợp; giữ nguyên dữ liệu, không chạy `db reset`.
+2. Đánh giá migration và dữ liệu đã ghi với backend. Ưu tiên migration sửa chữa mới, có review/approval và rehearsal trên project test. Không sửa migration đã áp dụng và không xóa/drop dữ liệu như cách rollback nhanh.
+3. Khôi phục snapshot/PITR chỉ khi user quyết định rõ, hiểu rằng dữ liệu tạo sau snapshot có thể mất; thực hiện theo quy trình Supabase và xác minh sau khôi phục.
+
+Ghi nhận rằng rollback schema có thể không an toàn/khả thi nếu migration đã phá hủy dữ liệu. Nếu không chắc, dừng thao tác và báo user/backend.
+
+## 9. Local development và Supabase CLI (D-032)
+
+Project không yêu cầu Docker/Supabase local. User tạo `.env.local` từ `.env.example` và điền dữ liệu local; không đọc/in/commit file thật. Tên ứng dụng cần thiết: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `ORDER_ACCESS_SECRET`. Key service role và order secret chỉ server-side.
+
+`npm run supabase -- <lệnh>` wrapper đọc `.env.local` vào tiến trình CLI, không in secret. `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, tùy chọn `SUPABASE_YES` là local/agent CLI-only; không đưa lên Vercel. D-032 mặc định thao tác ghi chỉ hướng tới test project được suy ra từ `SUPABASE_TEST_URL`; production yêu cầu phê duyệt rõ ràng riêng và user tự thực hiện. Không dùng `--password` trong command line. Để chạy app local:
 
 ```powershell
 npm run dev
 ```
 
-Mở `http://localhost:3000`, kiểm tra trang tải được và thử đăng ký/đăng nhập. Đăng nhập bằng tài khoản admin để kiểm tra trang quản trị. Nếu gặp lỗi cấu hình, kiểm tra tên biến và giá trị ngay trong `.env.local` local, đồng thời xem terminal/browser console; chỉ chia sẻ thông báo lỗi đã loại bỏ URL/key nhạy cảm.
+Mở `http://localhost:3000`; kiểm tra storefront và đăng nhập admin chỉ khi project/env tương ứng được cấu hình.
 
-## Checklist hoàn tất
+## 10. Integration/E2E test project (D-031)
 
-- [ ] User đăng nhập Supabase CLI và xác nhận project ref là `zsafhyhuqikbmozsvvhz`.
-- [ ] `npx supabase migration list` và `npx supabase db push --dry-run` đã được user chạy; trạng thái migration được xem xét.
-- [ ] Nếu có migration pending: đã review và user duyệt rõ ràng trước khi user chạy `npx supabase db push --yes`.
-- [ ] User đã kiểm tra và chạy `supabase/seed.sql` qua SQL Editor nếu cần dữ liệu demo; không giả định seed đã chạy.
-- [ ] Confirm email đã tắt cho môi trường dev.
-- [ ] User đã tạo tài khoản thường, xác minh UUID và nâng role admin bằng SQL.
-- [ ] `.env.local` chứa URL/key/secret đúng tên biến; server-only key không bị lộ.
-- [ ] Ứng dụng local chạy được; user đã kiểm tra đăng nhập và quyền admin.
-- [ ] Không có file `.env*` hoặc secret nào được commit hoặc gửi trong chat.
+Dùng project Supabase riêng `aimbot test`, không bao giờ dùng production. Các biến test chỉ nằm trong `.env.local` hoặc secret store của CI test job: `SUPABASE_TEST_URL`, `SUPABASE_TEST_SERVICE_ROLE_KEY`, (nếu test cần) `SUPABASE_TEST_ANON_KEY`, `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `E2E_BASE_URL`. E2E config có guard chống project hosted production; không bỏ qua guard. Dữ liệu test phải có prefix và cleanup chỉ xóa dữ liệu test, giữ seed.
 
-**Trách nhiệm:** user tự đăng nhập, thao tác Dashboard/SQL Editor, phê duyệt và chạy mọi lệnh có khả năng thay đổi database, cũng như giữ bí mật các key. Agent chỉ hỗ trợ review tài liệu hoặc thông báo lỗi đã được loại bỏ dữ liệu nhạy cảm; không đăng nhập, không chạy lệnh Supabase/DB, và không deploy thay user.
+- Integration: `npm run test`; thiếu test env thì integration tests tự skip.
+- E2E: đảm bảo port 3000 trống, test Supabase đã có migrations/seed và tài khoản test phù hợp, rồi chạy `npm run test:e2e`. Không dùng production URL/key cho bất kỳ biến E2E nào.
+- CI Playwright là tùy chọn: dùng GitHub Actions secrets dành riêng cho test project, cài browser theo workflow của repo và chạy quality gates; không cấp production secrets cho CI. Không cấu hình CI tự deploy production.
+
+## 11. Rà soát bảo mật và giới hạn MVP
+
+- `.env.example` là template duy nhất được commit; `.env*` thật phải bị ignore. Không in giá trị env trong kiểm tra. Trước commit, xem `git status --short` và danh sách file tracked; xác minh `.env`, `.env.local` cùng biến thể không tracked. Repo secret scan phải báo tên file/dòng hoặc kết quả pass, **không** in chuỗi nghi là secret. Nếu phát hiện secret đã từng commit/push: coi là compromised, rotate/revoke trước rồi mới xử lý lịch sử.
+- Chỉ key publishable được public. Service role key và `ORDER_ACCESS_SECRET` server-only. Không dùng secrets production cho Preview/CI, không log headers/cookies/tokens.
+- Rủi ro đã chấp nhận theo `docs/ARCHITECTURE.md` §14: `create_order` chưa rate-limit (spam giữ kho/mock paid), tra cứu đơn guest chưa rate-limit chuyên dụng, email confirmation tắt nên email chưa xác minh và chưa có reset-password, cache tồn kho có thể trễ, Storage có thể có object mồ côi, E2E phụ thuộc cloud test. Đây là giới hạn MVP; production cần giám sát, vận hành thủ công và kế hoạch hardening trước khi mở rộng.
+- Không tuyên bố đã kiểm tra secrets trong lịch sử Git nếu chưa có công cụ/permission phù hợp. Không đọc `.env*` để thực hiện security review.
+
+## Checklist trước production
+
+- [ ] Project Supabase production mới, ref xác nhận; project test tách biệt.
+- [ ] Migration list/dry-run review; backup; migrations áp dụng bởi user sau approval; hậu kiểm thành công.
+- [ ] Seed reviewed và chỉ chạy trên DB production mới/rỗng; dữ liệu xác nhận.
+- [ ] Confirm email OFF theo D-022; admin đầu tiên cấp role SQL theo D-016.
+- [ ] Vercel env production đủ 5 biến ở §5; không có env test/E2E/CLI; secrets không bị lộ.
+- [ ] Preview build + smoke PASS trên Supabase test/staging; quality gates PASS.
+- [ ] User duyệt rõ production rollout; production smoke và rollback plan đã sẵn sàng.
+- [ ] Security review: repo/status/env tracking, không in secret; giới hạn §11 được chấp nhận.
+
+**Trách nhiệm:** user quản lý tài khoản, project, secrets, approvals, mọi thay đổi DB và thao tác Vercel production. Agent chỉ chuẩn bị/review tài liệu và cấu hình trong phạm vi được giao; không tự deploy/push hoặc chạy lệnh production.

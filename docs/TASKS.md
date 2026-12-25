@@ -161,16 +161,17 @@
 
 ### T-505 — QA tổng luồng MVP (success criteria PRD §8)
 - **Owner:** qa
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA lần 2 (2026-12-25):** **PASS — MVP ready**, không có Critical/Major. `npm run test:e2e`: 13/13 PASS (53.6s; 4 T-501 + 9 T-502; không retry/flaky). Lint, typecheck, test 16 file/114, build 27 route PASS từ vòng hiện tại trước đó. PRD §8: tiêu chí 1–6 PASS; tiêu chí 7: tài liệu deploy T-601 PASS, deploy thực tế **CHƯA XÁC MINH** (T-602 chờ user duyệt). 15 user story: PASS theo QA; còn runtime coverage gap code-level (Minor): dashboard `/admin`, `/admin/settings`, bank-transfer UI, sửa profile, xóa category/brand đang được dùng. Visual responsive/font được kiểm T-504 và user xác nhận. Minor đã biết: Next dev `Date.now()/new Date()` unstable-prerender warning ở admin/account/checkout/order-access (build PASS); E2E mới chạy 1 lần phiên này; không chặn. Nợ cũ: HTTP 200 + UI 404 dưới streaming (noindex), Storage orphan, thiếu unit test `use-cart`, CI Playwright tùy chọn.
 - **Ghi chú QA lần 1 (2026-12-25):** **FAIL** — không có finding code mới; lint/typecheck/test (16 file/114)/build (27 trang) PASS. Nguyên nhân: (1) `npm run test:e2e` không chạy do cổng 3000 bận (dev server boss mở lúc kiểm tra trực quan T-504, sau đó đã tắt) → E2E và 15 user story phần lớn "CHƯA XÁC MINH" trong phiên này; (2) **Major:** PRD §8 tiêu chí 7 FAIL — `docs/DEPLOYMENT.md` chưa có quy trình deploy Vercel (đúng phạm vi **T-601** đang TODO). Cảnh báo Next dev overlay `Date.now()` không tái hiện trong `npm run build` — chưa đủ bằng chứng đánh giá. → Thứ tự xử lý: giao `devops` làm **T-601** xong, rồi chạy lại QA tổng T-505 (cổng 3000 phải trống; không bật dev server khi QA chạy E2E).
 - **Ghi chú bắt đầu (2026-12-25):** boss đã hoàn tất kiểm tra trực quan browser cho T-504 (375px toàn storefront chính, 768/1280 `/` + product; font tiếng Việt load đủ, user xác nhận OK) → chuyển sang T-505. Cần QA tổng đối chiếu PRD §8 + 15 user story; lưu ý cảnh báo Next dev overlay `Date.now()` unstable value khi prerender (`src/app/admin/layout.tsx:20` `AdminGuard`/`requireAdmin`), đã ghi nợ từ T-501/T-504.
 - **Phụ thuộc:** T-501, T-502, T-504
 - **Mục tiêu:** Kiểm tra độc lập toàn bộ MVP theo tiêu chí thành công PRD §8, không sửa file.
 - **AC:**
-  - [ ] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS; `npm run test:e2e` PASS khi env sẵn sàng (ghi rõ lý do nếu skip).
-  - [ ] Đối chiếu 7 tiêu chí thành công PRD §8 + 15 user story: PASS/FAIL từng mục kèm bằng chứng (file/lệnh/screenshot).
-  - [ ] Báo cáo findings (major/minor) + verdict MVP ready/not ready.
+  - [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS; `npm run test:e2e` PASS khi env sẵn sàng (ghi rõ lý do nếu skip).
+  - [x] Đối chiếu 7 tiêu chí thành công PRD §8 + 15 user story: PASS/FAIL từng mục kèm bằng chứng (file/lệnh/screenshot).
+  - [x] Báo cáo findings (major/minor) + verdict MVP ready/not ready.
 - **Verify:** các lệnh trên.
 
 ### T-506 — Push migration fix `202612240001` lên Supabase hosted
@@ -199,8 +200,10 @@
 
 ### T-601 — `docs/DEPLOYMENT.md` hoàn chỉnh + rà soát bảo mật
 - **Owner:** devops
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (2026-12-25):** **PASS**. Đã đọc `docs/DEPLOYMENT.md`: đủ hướng dẫn Supabase production, migrations/seed (D-032), tạo admin (D-016), Vercel env §5 (5 biến, không mang biến test/E2E/CLI), preview/smoke, rollout, rollback app + schema, E2E test env, CI Playwright tùy chọn, checklist trước production, giới hạn MVP §14. `.gitignore` ignore `.env*` trừ `.env.example`; `.env.example` chỉ tên biến + placeholder, không có secret. `npm run build` PASS (27 route); lint/typecheck/test cũng PASS. Không thực hiện remote/deploy (đúng phạm vi). Không xem các thay đổi `.opencode`/`graphify-out` pre-existing là lỗi task. Hạn chế môi trường: shell bị chặn một số lệnh git đọc (không xác minh độc lập danh sách `.env*` tracked — dựa vào báo cáo devops + `.gitignore`); repo secret scan không phải quét lịch sử Git.
+- **Ghi chú tiến độ (2026-12-25, devops):** đối chiếu AC, không sửa thêm file. `docs/DEPLOYMENT.md` (đang modified so với commit, sẽ commit khi QA PASS) đã đủ: production, migration/seed, admin SQL, env Vercel §5 (không mang biến test/E2E), preview/smoke, rollout, rollback, E2E test env, CI Playwright tùy chọn, checklist + giới hạn MVP §14. `.gitignore` ignore `.env*` trừ `.env.example`; `.env.example` chỉ tên biến + placeholder; tracked env chỉ `.env.example`. Quét mẫu secret trên file tracked: không thấy secret (không phải quét lịch sử Git). Lệnh: `npm run lint` PASS (1 warning graphify plugin ngoài app), `typecheck` PASS, `test` PASS (16 file/114), `build` PASS (27 trang). Lưu ý: `git status` còn dirty **có sẵn từ trước, ngoài phạm vi T-601**: `.opencode/opencode.jsonc` (modified), `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` (untracked) — không phải file task, không đụng; AC "status sạch" hiểu là không còn thay đổi do task (sau commit chỉ còn các file tooling pre-existing này).
 - **Phụ thuộc:** T-505
 - **Phạm vi/file:** `docs/DEPLOYMENT.md`, `.gitignore`, `.github/**` (tùy chọn CI), `.env.example`.
 - **AC:**
