@@ -163,6 +163,7 @@
 - **Owner:** qa
 - **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
+- **Ghi chú QA lần 1 (2026-12-25):** **FAIL** — không có finding code mới; lint/typecheck/test (16 file/114)/build (27 trang) PASS. Nguyên nhân: (1) `npm run test:e2e` không chạy do cổng 3000 bận (dev server boss mở lúc kiểm tra trực quan T-504, sau đó đã tắt) → E2E và 15 user story phần lớn "CHƯA XÁC MINH" trong phiên này; (2) **Major:** PRD §8 tiêu chí 7 FAIL — `docs/DEPLOYMENT.md` chưa có quy trình deploy Vercel (đúng phạm vi **T-601** đang TODO). Cảnh báo Next dev overlay `Date.now()` không tái hiện trong `npm run build` — chưa đủ bằng chứng đánh giá. → Thứ tự xử lý: giao `devops` làm **T-601** xong, rồi chạy lại QA tổng T-505 (cổng 3000 phải trống; không bật dev server khi QA chạy E2E).
 - **Ghi chú bắt đầu (2026-12-25):** boss đã hoàn tất kiểm tra trực quan browser cho T-504 (375px toàn storefront chính, 768/1280 `/` + product; font tiếng Việt load đủ, user xác nhận OK) → chuyển sang T-505. Cần QA tổng đối chiếu PRD §8 + 15 user story; lưu ý cảnh báo Next dev overlay `Date.now()` unstable value khi prerender (`src/app/admin/layout.tsx:20` `AdminGuard`/`requireAdmin`), đã ghi nợ từ T-501/T-504.
 - **Phụ thuộc:** T-501, T-502, T-504
 - **Mục tiêu:** Kiểm tra độc lập toàn bộ MVP theo tiêu chí thành công PRD §8, không sửa file.
@@ -198,7 +199,7 @@
 
 ### T-601 — `docs/DEPLOYMENT.md` hoàn chỉnh + rà soát bảo mật
 - **Owner:** devops
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
 - **Phụ thuộc:** T-505
 - **Phạm vi/file:** `docs/DEPLOYMENT.md`, `.gitignore`, `.github/**` (tùy chọn CI), `.env.example`.
