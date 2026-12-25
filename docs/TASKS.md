@@ -7,7 +7,7 @@
 *Cập nhật: 2026-12-25.*
 
 - **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready theo QA, chưa deploy production**); T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE**; **T-501 E2E luồng mua hàng DONE** (4/4 PASS); **T-502 E2E auth/account/admin DONE** (13/13 PASS 3 lần liên tiếp); T-601 deploy guide + security review DONE. Phase 6 còn **T-602** (chờ user duyệt push/deploy) và **T-603 README/tổng kết**.
-- **Việc kế tiếp:** T-603 DONE; T-602 chỉ khi user duyệt rõ push/deploy. Nợ nhỏ không chặn được ghi ở task T-505/T-504 và ARCHITECTURE §14; chưa có worker task mới do user chưa chốt ưu tiên.
+- **Việc kế tiếp:** T-603 DONE; **T-602 BLOCKED — user đã duyệt nhưng repo chưa có Git remote/Vercel project/Supabase production/env production**, cần user chuẩn bị 4 mục ở ghi chú T-602 rồi resume (không gửi secret qua chat). Nợ nhỏ không chặn được ghi ở task T-505/T-504 và ARCHITECTURE §14.
 - **Blocker chờ user:**
   - T-602: chờ user đồng ý push/deploy preview → production; chưa push/deploy.
 
@@ -211,11 +211,13 @@
   - [x] Rà soát: không có secret trong repo; `.env*` không tracked; `git status` sạch đối với file trong scope task (còn dirty pre-existing ngoài scope); `npm run build` production PASS; ghi chú giới hạn đã biết (rủi ro MVP §14 ARCHITECTURE).
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review tài liệu.
 
-### T-602 — Deploy Vercel preview → production (chờ user duyệt)
+### T-602 — Deploy Vercel preview → production (user đã duyệt)
 - **Owner:** devops
-- **Trạng thái:** TODO
+- **Trạng thái:** BLOCKED
 - **attempts:** 0/2
-- **Phụ thuộc:** T-601 + **user đồng ý push/deploy**
+- **Ghi chú audit (2026-12-25):** user đã duyệt T-602, nhưng devops dừng trước mọi thao tác remote vì không đủ điều kiện. `git remote -v` trống, `master` không có upstream; không có `.vercel/project.json`, Vercel CLI/project link; env app/test/CLI trong process đều absent (chỉ kiểm tra presence, không đọc `.env*`); chưa có Supabase production ref/project được ghi nhận. Không push/deploy, không sửa file. HEAD tại audit `0a8a2fd`; working tree có `.opencode/opencode.jsonc`, `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` pre-existing và `docs/TASKS.md` đang đổi — tuyệt đối không đưa các file ngoài scope vào push.
+- **Cần user chuẩn bị để resume (không gửi secret qua chat):** (1) cấu hình GitHub remote/credentials ở máy user và xác nhận remote URL + nhánh đích; (2) tạo Supabase production project mới, hoàn tất migrations/seed/Confirm email/admin theo `docs/DEPLOYMENT.md` §2–4 và cung cấp ref non-secret; (3) import repo vào Vercel Dashboard, cấu hình 5 env Production trực tiếp trong Dashboard và tách Preview khỏi production credentials; (4) xác nhận Vercel project/Preview target. Chỉ tiếp tục sau khi các điều kiện này sẵn sàng; không cần gửi giá trị secret.
+- **Phụ thuộc:** T-601 + user đồng ý push/deploy (đã nhận 2026-12-25) + Git remote/Vercel/Supabase production sẵn sàng.
 - **Phạm vi/file:** cấu hình Vercel, biến môi trường (nhập qua dashboard/CLI, không commit), migration trên Supabase production (backend hỗ trợ), `docs/DEPLOYMENT.md` (cập nhật URL thực tế).
 - **AC:**
   - [ ] Preview deploy thành công, kiểm tra smoke: home, `/shop`, `/product/[slug]`, đăng nhập admin, `/admin`; không lộ secret/lỗi stack trace.
