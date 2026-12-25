@@ -1,60 +1,82 @@
 # aimbot
 
-Website thương mại điện tử **single-vendor** bán gaming gear (chuột, bàn phím, tai nghe, lót chuột, phụ kiện), giao diện tiếng Việt, giá VND. Định hướng thiết kế editorial cao cấp: tinh thần công nghệ chính xác kiểu ATK kết hợp vẻ sang trọng, tĩnh tại của APM Monaco / Van Cleef & Arpels.
+Website thương mại điện tử **single-vendor** bán gaming gear cho thị trường Việt Nam. UI tiếng Việt, giá VND; phong cách editorial cao cấp, responsive. Đây là MVP cá nhân/học tập, chưa tích hợp cổng thanh toán thật.
 
-> **Trạng thái:** Phase 0 hoàn tất (scaffold + bộ agent + docs). Đang chuyển sang Phase 1 — hoàn thiện PRD, kiến trúc và task list.
+> **Trạng thái:** MVP hoàn tất Phase 0–5 và QA tổng PASS (T-505). Tài liệu triển khai đã hoàn tất (T-601); chưa deploy Vercel production. T-602 chờ user phê duyệt thao tác push/deploy.
+
+## Tính năng
+
+- Storefront: trang chủ, tìm kiếm/lọc sản phẩm, trang chi tiết, giỏ hàng local, checkout guest hoặc user.
+- Đặt hàng COD, chuyển khoản ngân hàng, thanh toán online giả lập; server xác nhận giá/tồn kho.
+- Theo dõi đơn bằng mã + số điện thoại; tài khoản khách hàng và lịch sử đơn.
+- Admin: dashboard, sản phẩm/ảnh/specs, danh mục, thương hiệu, đơn hàng, cài đặt.
+- Auth Supabase, Postgres/RLS/RPC, Storage; SEO metadata, robots và sitemap.
 
 ## Stack
 
-- [Next.js 16](https://nextjs.org/docs) (App Router) + React 19 + TypeScript strict
-- Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (style `base-nova`, Base UI)
-- Supabase (Postgres + Auth + Storage) — cài đặt từ Phase 2
-- Zod · Vitest/Playwright (dự kiến) · Deploy Vercel
+- Next.js 16.5.3 App Router, React 19, TypeScript strict
+- Tailwind CSS v4, shadcn/ui (`base-nova`, Base UI)
+- Supabase (Postgres, Auth, Storage), Zod
+- Vitest (unit/integration) và Playwright (E2E)
+- npm; triển khai mục tiêu Vercel
 
-## Chạy local
+## Yêu cầu
+
+- Node.js phiên bản LTS tương thích Next.js 16 và npm
+- Supabase project riêng cho môi trường local/test; không dùng production để chạy test
+- Các biến ứng dụng xem trong [`.env.example`](./.env.example)
+
+## Cài đặt nhanh
 
 ```bash
 npm install
+```
+
+Sao chép `.env.example` thành `.env.local` rồi điền thông tin Supabase phù hợp. Không commit hoặc chia sẻ `.env.local`; không đưa biến test/E2E lên production. Cấu hình migration, seed, tạo admin và Vercel xem [`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md).
+
+```bash
 npm run dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000).
+Mở `http://localhost:3000`. Đăng nhập admin chỉ khi tài khoản và project đã được cấu hình riêng. Repository không cung cấp thông tin đăng nhập/demo mặc định; tạo user và cấp role admin theo hướng dẫn deploy.
+
+## Kiểm tra
 
 ```bash
-npm run lint       # eslint .
-npm run typecheck  # tsc --noEmit
-npm run build      # next build
+npm run lint
+npm run typecheck
+npm run test
+npm run test:e2e
+npm run build
 ```
 
-## Làm việc với đội agent (OpenCode)
+- Integration tests tự skip nếu thiếu biến test cần thiết.
+- Playwright E2E cần Supabase test project đã chuẩn bị, thông tin tài khoản `E2E_*` và port 3000 trống; tuyệt đối không trỏ test vào production.
+- `npm run supabase -- <lệnh>` là wrapper Supabase CLI cho tác vụ phù hợp; xem quy tắc an toàn trong `docs/DEPLOYMENT.md` và D-032.
 
-Đội hình nằm trong `.opencode/agents/`:
+## Cấu trúc chính
 
-| Agent | Vai trò |
-|---|---|
-| `boss` (primary, default) | Nhận yêu cầu, chia task, giao việc cho subagent, kiểm tra, commit local, báo cáo. Không sửa code app. |
-| `architect` | Thiết kế data model, contract, page map, acceptance criteria (ghi `docs/`). |
-| `backend` | Supabase schema/RLS, auth, server actions/queries, validators, tests. |
-| `frontend` | Storefront + admin UI, fonts, styling. |
-| `qa` | Review độc lập, chạy lint/typecheck/test/build; không sửa file. |
-| `devops` | Dependencies, tooling config, `.env.example`, CI, Vercel. |
-
-**Quan trọng:** mở OpenCode tại thư mục `project/` (không phải thư mục cha) để nạp đúng `.opencode/opencode.jsonc` với `default_agent: "boss"` và permissions của dự án:
-
-```bash
-cd project
-opencode
+```text
+src/app/             Next.js routes (storefront, auth, admin)
+src/components/      UI components
+src/server/          server actions, queries, auth và helper
+src/lib/             Supabase clients, validators, formatters
+src/hooks/           client hooks, gồm giỏ hàng
+supabase/            migrations và seed SQL
+tests/                unit + integration tests
+e2e/                 Playwright specs và helpers
+docs/                PRD, kiến trúc, task board, decisions, deploy guide
 ```
-
-Quy trình, ownership file, retry cap và quy tắc chất lượng: xem [`AGENTS.md`](./AGENTS.md).
 
 ## Tài liệu
 
-- [`docs/PRD.md`](./docs/PRD.md) — yêu cầu sản phẩm
-- [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — kiến trúc, data model, contract
-- [`docs/TASKS.md`](./docs/TASKS.md) — task board
-- [`docs/DECISIONS.md`](./docs/DECISIONS.md) — nhật ký quyết định
+- [PRD](./docs/PRD.md) — yêu cầu sản phẩm và user stories
+- [Architecture](./docs/ARCHITECTURE.md) — kiến trúc, data model, contracts và ownership
+- [Task board](./docs/TASKS.md) — tiến độ/acceptance/QA
+- [Decision log](./docs/DECISIONS.md) — quyết định kỹ thuật/nghiệp vụ
+- [Deployment](./docs/DEPLOYMENT.md) — Supabase, env, Preview, production, rollback
+- [Agent instructions](./AGENTS.md) — workflow và ranh giới quyền
 
 ## Lưu ý Next.js 16
 
-Phiên bản Next.js này có breaking changes. Trước khi viết code, đọc tài liệu trong `node_modules/next/dist/docs/` (xem hướng dẫn đầu file `AGENTS.md`).
+Next.js 16 có breaking changes. Trước khi sửa code Next.js, đọc hướng dẫn phù hợp trong `node_modules/next/dist/docs/` theo `AGENTS.md`.

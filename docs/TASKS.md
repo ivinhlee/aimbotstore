@@ -7,7 +7,7 @@
 *Cập nhật: 2026-12-25.*
 
 - **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready theo QA, chưa deploy production**); T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE**; **T-501 E2E luồng mua hàng DONE** (4/4 PASS); **T-502 E2E auth/account/admin DONE** (13/13 PASS 3 lần liên tiếp); T-601 deploy guide + security review DONE. Phase 6 còn **T-602** (chờ user duyệt push/deploy) và **T-603 README/tổng kết**.
-- **Việc kế tiếp:** T-603 có thể hoàn tất không cần deploy; T-602 chỉ khi user duyệt rõ push/deploy.
+- **Việc kế tiếp:** T-603 DONE; T-602 chỉ khi user duyệt rõ push/deploy. Nợ nhỏ không chặn được ghi ở task T-505/T-504 và ARCHITECTURE §14; chưa có worker task mới do user chưa chốt ưu tiên.
 - **Blocker chờ user:**
   - T-602: chờ user đồng ý push/deploy preview → production; chưa push/deploy.
 
@@ -15,7 +15,7 @@
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
   - ~~(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user duyệt → **T-506** đã push đúng 1 migration lên hosted (4/4 migration Local=Remote; không seed/khác) → admin upsert hết INTERNAL.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
-- **Nợ nhỏ đang ghi nhận (không chặn):** `notFound()` trong Suspense → HTTP 200 + UI 404 (product detail; T-504 đã thêm noindex metadata cho slug lỗi/không tồn tại); chưa có unit test cho `use-cart.ts`/`checkCartLine` (T-504 đã sửa `validQuantity` hiển thị dòng invalid); ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); chưa xác minh trực quan responsive/font/dấu tiếng Việt của T-504 (QA chỉ review code-level — nên kiểm tra khi chạy E2E/browser T-501/T-502 hoặc trước deploy); fix T-413/cart chưa có unit test; build local dùng `NEXT_PUBLIC_SITE_URL` mặc định localhost (production cần env đúng).
+- **Nợ nhỏ đang ghi nhận (không chặn):** `notFound()` trong Suspense → HTTP 200 + UI 404 (product detail; T-504 đã thêm noindex); chưa có unit test riêng cho `use-cart.ts`/`checkCartLine` và các fix cart T-413; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); T-505 ghi nhận runtime coverage gap cho dashboard `/admin`, `/admin/settings`, bank-transfer UI, sửa profile và nhánh xóa category/brand đang được dùng; Next dev cảnh báo unstable current-time trong vài route; build local fallback `NEXT_PUBLIC_SITE_URL` localhost (production cần env đúng). Responsive/font/dấu tiếng Việt đã kiểm trực quan T-504 và user xác nhận OK.
 - **Git gần nhất:** commit cuối `c726357` (T-506); T-504 commit kế tiếp (xem `git log`); trước đó `62d5fc1`, `50cfaad` (migration fix), `80074bc` (devops CLI wrapper), `0af951f` (integration tests), `cf4f458` (T-316 `/checkout`). Working tree chỉ còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` (pre-existing).
 - **Cách đọc tiết kiệm:** chỉ đọc task đang làm trong file này + `grep` section liên quan trong `docs/ARCHITECTURE.md`/`docs/DECISIONS.md`; lịch sử cũ tra `docs/TASKS_ARCHIVE.md` khi cần.
 
@@ -203,12 +203,12 @@
 - **Trạng thái:** DONE
 - **attempts:** 0/2
 - **Ghi chú QA (2026-12-25):** **PASS**. Đã đọc `docs/DEPLOYMENT.md`: đủ hướng dẫn Supabase production, migrations/seed (D-032), tạo admin (D-016), Vercel env §5 (5 biến, không mang biến test/E2E/CLI), preview/smoke, rollout, rollback app + schema, E2E test env, CI Playwright tùy chọn, checklist trước production, giới hạn MVP §14. `.gitignore` ignore `.env*` trừ `.env.example`; `.env.example` chỉ tên biến + placeholder, không có secret. `npm run build` PASS (27 route); lint/typecheck/test cũng PASS. Không thực hiện remote/deploy (đúng phạm vi). Không xem các thay đổi `.opencode`/`graphify-out` pre-existing là lỗi task. Hạn chế môi trường: shell bị chặn một số lệnh git đọc (không xác minh độc lập danh sách `.env*` tracked — dựa vào báo cáo devops + `.gitignore`); repo secret scan không phải quét lịch sử Git.
-- **Ghi chú tiến độ (2026-12-25, devops):** đối chiếu AC, không sửa thêm file. `docs/DEPLOYMENT.md` (đang modified so với commit, sẽ commit khi QA PASS) đã đủ: production, migration/seed, admin SQL, env Vercel §5 (không mang biến test/E2E), preview/smoke, rollout, rollback, E2E test env, CI Playwright tùy chọn, checklist + giới hạn MVP §14. `.gitignore` ignore `.env*` trừ `.env.example`; `.env.example` chỉ tên biến + placeholder; tracked env chỉ `.env.example`. Quét mẫu secret trên file tracked: không thấy secret (không phải quét lịch sử Git). Lệnh: `npm run lint` PASS (1 warning graphify plugin ngoài app), `typecheck` PASS, `test` PASS (16 file/114), `build` PASS (27 trang). Lưu ý: `git status` còn dirty **có sẵn từ trước, ngoài phạm vi T-601**: `.opencode/opencode.jsonc` (modified), `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` (untracked) — không phải file task, không đụng; AC "status sạch" hiểu là không còn thay đổi do task (sau commit chỉ còn các file tooling pre-existing này).
+- **Ghi chú tiến độ (2026-12-25, devops):** đối chiếu AC, không sửa thêm file. `docs/DEPLOYMENT.md` đã đủ: production, migration/seed, admin SQL, env Vercel §5 (không mang biến test/E2E), preview/smoke, rollout, rollback, E2E test env, CI Playwright tùy chọn, checklist + giới hạn MVP §14. `.gitignore` ignore `.env*` trừ `.env.example`; `.env.example` chỉ tên biến + placeholder; tracked env chỉ `.env.example`. Quét mẫu secret trên file tracked: không thấy secret (không phải quét lịch sử Git). Lệnh: `npm run lint` PASS (1 warning graphify plugin ngoài app), `typecheck` PASS, `test` PASS (16 file/114), `build` PASS (27 trang). Lưu ý: `git status` còn dirty **có sẵn từ trước, ngoài phạm vi T-601**: `.opencode/opencode.jsonc` (modified), `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` (untracked) — không phải file task, không đụng; AC "status sạch" hiểu là không còn thay đổi do task (sau commit chỉ còn các file tooling pre-existing này).
 - **Phụ thuộc:** T-505
 - **Phạm vi/file:** `docs/DEPLOYMENT.md`, `.gitignore`, `.github/**` (tùy chọn CI), `.env.example`.
 - **AC:**
-  - [ ] Hướng dẫn production: tạo Supabase project production → chạy migration/seed → tắt confirm email → tạo admin SQL → Vercel env (đủ §11, không đưa biến test/E2E lên production) → deploy preview → kiểm tra → production; rollback; cách chạy E2E với env test; CI Playwright tùy chọn.
-  - [ ] Rà soát: không có secret trong repo; `.env*` không tracked; `git status` sạch; `npm run build` production PASS; ghi chú giới hạn đã biết (rủi ro MVP §14 ARCHITECTURE).
+  - [x] Hướng dẫn production: tạo Supabase project production → chạy migration/seed → tắt confirm email → tạo admin SQL → Vercel env (đủ §11, không đưa biến test/E2E lên production) → deploy preview → kiểm tra → production; rollback; cách chạy E2E với env test; CI Playwright tùy chọn.
+  - [x] Rà soát: không có secret trong repo; `.env*` không tracked; `git status` sạch đối với file trong scope task (còn dirty pre-existing ngoài scope); `npm run build` production PASS; ghi chú giới hạn đã biết (rủi ro MVP §14 ARCHITECTURE).
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review tài liệu.
 
 ### T-602 — Deploy Vercel preview → production (chờ user duyệt)
@@ -224,13 +224,14 @@
 
 ### T-603 — README & tổng kết MVP
 - **Owner:** boss
-- **Trạng thái:** TODO
+- **Trạng thái:** DONE
 - **attempts:** 0/2
 - **Phụ thuộc:** T-602 (hoặc song song khi T-601 xong)
 - **Phạm vi/file:** `README.md`, `docs/TASKS.md`, `docs/DECISIONS.md` (nếu còn quyết định mới).
+- **Ghi chú hoàn tất (2026-12-25):** README cập nhật thành trạng thái MVP hiện tại, tính năng, stack, yêu cầu, setup/env, test, cấu trúc, link deployment; ghi rõ không có tài khoản demo mặc định và chưa production deploy. Handoff/task board cập nhật T-505/T-601 PASS, T-603 DONE và T-602 chờ user approval. Nợ tồn đọng được chuẩn hóa, bỏ ghi chú visual QA đã cũ.
 - **AC:**
-  - [ ] README hoàn chỉnh: giới thiệu, tính năng, stack, yêu cầu, cài đặt nhanh, biến môi trường, link `docs/DEPLOYMENT.md`, tài khoản/demo, cấu trúc thư mục, lệnh kiểm tra.
-  - [ ] `docs/TASKS.md` cập nhật trạng thái cuối; báo cáo tổng kết tiếng Việt cho user.
+  - [x] README hoàn chỉnh: giới thiệu, tính năng, stack, yêu cầu, cài đặt nhanh, biến môi trường, link `docs/DEPLOYMENT.md`, tài khoản/demo, cấu trúc thư mục, lệnh kiểm tra.
+  - [x] `docs/TASKS.md` cập nhật trạng thái cuối; báo cáo tổng kết tiếng Việt cho user.
 - **Verify:** boss review; QA không cần (docs).
 
 ---
