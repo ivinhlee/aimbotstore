@@ -47,3 +47,10 @@ next-env.d.ts
 
 # supabase cli
 supabase/.temp/
+
+# graphify ephemeral build artifacts (keep graph.json, manifest.json, GRAPH_REPORT.md, cost.json)
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/.cloud-cta-shown
+graphify-out/20??-??-??/
+graphify-out/graph.html

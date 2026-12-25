@@ -18,7 +18,7 @@ import { join } from "path";
 // ';' not '&&' — Windows PowerShell 5.1 rejects '&&' as a statement
 // separator, breaking the first shell command of the session (#1646).
 const REMINDER =
-  'echo "[graphify] knowledge graph at graphify-out/. For focused questions, run graphify query with your question (scoped subgraph, usually much smaller than GRAPH_REPORT.md) instead of grepping raw files. Read GRAPH_REPORT.md only for broad architecture context." ; ';
+  'echo "[graphify] knowledge graph at graphify-out/. Use terse commands first: graphify def/callers/callees/chain/importers/tests/outline, or graphify query for broad questions; read only the lines they point to. Never read graph.json whole; GRAPH_REPORT.md only for broad architecture context." ; ';
 
 const hasGraph = (directory) => existsSync(join(directory, "graphify-out", "graph.json"));
 
@@ -29,7 +29,7 @@ const hasGraph = (directory) => existsSync(join(directory, "graphify-out", "grap
 const location = [...import.meta.url].reduce((hash, ch) => (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0, 7);
 const reminded = (globalThis.__graphifyReminded ??= new Set());
 
-export default {
+const graphifyPlugin = {
   id: `graphify-${location.toString(16)}`,
 
   // OpenCode 2: the command tool is "shell", and one server outlives many
@@ -60,3 +60,5 @@ export default {
     };
   },
 };
+
+export default graphifyPlugin;

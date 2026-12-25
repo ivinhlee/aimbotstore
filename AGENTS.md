@@ -45,17 +45,18 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 | Test E2E | `npm run test:e2e` (Playwright — thêm sau) |
 | Build | `npm run build` |
 | Supabase CLI | `npm run supabase -- <lệnh supabase>` — nạp `.env.local` vào env CLI qua `scripts/supabase.mjs` (không in secret); xem D-032 |
+| Cập nhật graph | `npm run graphify:update` (`graphify update .`) — chạy sau khi task DONE/commit; AST-only, không tốn API |
 
 ## 4. Đội hình agent
 
 | Agent | Mode | File | Vai trò / phạm vi |
 |---|---|---|---|
 | `boss` | primary (default) | `.opencode/agents/boss.md` | Orchestrator: chia task, giao việc, nghiệm thu, commit local, báo cáo. **Không sửa code app**; chỉ sửa `docs/**`, `AGENTS.md`, `README.md`; chỉ gọi 5 subagent bên dưới. |
-| `architect` | subagent | `.opencode/agents/architect.md` | Thiết kế data model, contract, page map, acceptance criteria. Chỉ ghi `docs/**`; không chạy shell. |
+| `architect` | subagent | `.opencode/agents/architect.md` | Thiết kế data model, contract, page map, acceptance criteria. Chỉ ghi `docs/**`; chỉ chạy shell graphify đọc-only (`def/callers/query/...`). |
 | `backend` | subagent | `.opencode/agents/backend.md` | Supabase schema/RLS, auth, server actions/queries, validators, types, tests. Sở hữu `src/server/**`, `src/lib/supabase/**`, `src/lib/validators/**`, `src/types/**`, `src/app/api/**`, `src/middleware.ts`/`src/proxy.ts`, `supabase/**`, `tests/**`, `e2e/**`. Được phép chạy `npx supabase*` / `npm run supabase*` khi task yêu cầu; chỉ ghi lên Supabase test project trừ khi user đồng ý rõ (D-032). |
 | `frontend` | subagent | `.opencode/agents/frontend.md` | Storefront + admin UI, fonts, styling. Sở hữu `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/admin/**`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, các file root UI, `src/components/**`, `src/hooks/**`, `src/lib/utils.ts`, `src/lib/format/**`, `public/**`. |
 | `qa` | subagent | `.opencode/agents/qa.md` | Review độc lập, **không sửa file**, được chạy các lệnh kiểm tra an toàn (lint, typecheck, test, test:e2e, build, `npx tsc --noEmit`, git đọc). |
-| `devops` | subagent | `.opencode/agents/devops.md` | Dependencies, tooling config, `.env.example`, CI, Vercel. Sở hữu `package.json`, lockfile, config files, `scripts/**`, `docs/DEPLOYMENT.md`. |
+| `devops` | subagent | `.opencode/agents/devops.md` | Dependencies, tooling config, `.env.example`, CI, Vercel. Sở hữu `package.json`, lockfile, config files, `scripts/**`, `docs/DEPLOYMENT.md`, `.opencode/**`, `graphify-out/**` (regenerate). |
 
 - Quyền thực thi nằm trong `.opencode/agents/*.md`; đây là guardrail, không phải hộp cát bảo mật tuyệt đối.
 - Không agent nào được `git push`, deploy production hoặc đọc `.env*` khi chưa có user đồng ý.
@@ -117,7 +118,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Phase 0 hoàn tất:** scaffold Next.js 16.5.3 + shadcn/ui (`base-nova`) + bộ agent + docs; baseline `lint` / `typecheck` / `build` PASS; commit đầu tiên.
 - **Bước tiếp theo:** mở OpenCode tại thư mục `project/` (default agent `boss`), chạy vòng 1 — **Phase 1:** hoàn thiện PRD + kiến trúc + task list.
 
-## graphify
+## 10. graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
 
@@ -128,5 +129,26 @@ Rules:
 - Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost). Trong dự án này: worker (backend/frontend/architect/qa) **không tự chạy update**; `boss` chạy `npm run graphify:update` sau khi task DONE/commit (devops được chạy khi cần regenerate/report). Agent báo boss nếu graph thiếu symbol mới.
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+- **Quyền & phạm vi (aimbot):** `boss`, `backend`, `frontend`, `devops` được chạy `graphify *` / `npm run graphify*`; `qa`, `architect` chỉ chạy lệnh graphify đọc-only (`query`, `def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`, `path`, `explain`).
+- **Không đọc toàn bộ `graphify-out/graph.json`** (1.2 MB) hay paste `GRAPH_REPORT.md` vào context; luôn dùng lệnh terse/`query` để lấy vài dòng `file:line`, rồi chỉ đọc đúng dòng đó. Nếu graph thiếu/cũ hoặc lệnh lỗi → fallback `rg`/Read ngay, ghi chú ngắn, không thử lại mù.
+- **Bắt buộc với boss:** mỗi prompt giao subagent khảo sát code phải có dòng: "Dùng graphify trước khi grep/Read code (AGENTS.md mục graphify); fallback rg/Read nếu graph thiếu. Tuân thủ mục tiết kiệm code/Ponytail trong AGENTS.md."
+
+## 11. Tiết kiệm token & code tối giản (Ponytail đã tinh chỉnh cho aimbot)
+
+> Nguồn: `DietrichGebert/ponytail` (MIT, commit `c018488` 2026-12-14), đã lược/tinh chỉnh tại `.opencode/skills/ponytail/SKILL.md` để không xung đột quy trình aimbot. Chỉ áp dụng cho **code/thay đổi**, không áp dụng cho yêu cầu chất lượng.
+
+- **Đọc trước khi sửa:** đọc task + code liên quan (caller, test, config, fixture); sửa gốc một lần ở chỗ dùng chung. Đây không phải phần để "lười".
+- **Thang giải pháp — chọn bậc đầu tiên đủ chạy:**
+  1. Có thật cần tồn tại? Bỏ feature/option/flexibility không ai yêu cầu, nêu tên một dòng.
+  2. Đã có trong repo (helper, component `src/components/ui`, service, pattern)? Tái dùng đúng như code xung quanh.
+  3. Stdlib hoặc tính năng nền tảng (browser input, server action sẵn có…)? Dùng nó, trừ khi repo đã có component riêng tốt hơn.
+  4. Dependency đã cài? Dùng nó. Không thêm dependency nếu chưa qua `devops`.
+  5. Một dòng mà người đọc hiểu ngay? Một dòng.
+  6. Còn lại: code tối thiểu đủ chạy.
+- Không abstraction/wrapper/type conversion/option/config/boilerplate/"để sau" không được yêu cầu; giữ cấu trúc, layer, convention sẵn có; xóa tốt hơn thêm. Diff ngắn nhất chỉ tính sau khi biết hết nơi thay đổi chạm tới; một dòng khó đọc không phải là ngắn.
+- Comment một dòng chỉ cho "vì sao" code không tự nói. Fix bug: tìm hết caller rồi sửa root cause. Move/merge code phải giữ error handling/validation.
+- Logic mới không tầm thường (nhánh, vòng lặp, parser, tiền, security) phải có test nhỏ hoặc self-check; thay đổi tầm thường thì không cần.
+- **Không bao giờ cắt:** validation ở trust boundary (Zod server), kiểm tra quyền admin, RLS, xử lý lỗi/mất dữ liệu, security, accessibility, font/dấu tiếng Việt, design/AC user đã yêu cầu, test/verification (`lint`, `typecheck`, `test`, `build`) theo task. Ponytail là "lười ở giải pháp", không phải bớt chất lượng.
+- **Quy trình aimbot giữ nguyên:** QA gate, retry cap, báo cáo tiếng Việt đủ mục (đã làm gì, file đổi, lệnh đã chạy + kết quả, blockers) + thêm 1 dòng cuối **"Đã bỏ qua/không kiểm tra: ..."** kèm rủi ro nếu có. Không cài plugin/hook Ponytail toàn cục, không dùng lệnh `/ponytail`; skill chỉ nạp khi cần.

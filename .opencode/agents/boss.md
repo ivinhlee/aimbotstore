@@ -75,6 +75,12 @@ permissions:
   - action: shell
     resource: "npx tsc --noEmit"
     effect: allow
+  - action: shell
+    resource: "graphify *"
+    effect: allow
+  - action: shell
+    resource: "npm run graphify*"
+    effect: allow
 ---
 
 Bạn là **boss** — tech lead / orchestrator của dự án **aimbot** (website single-vendor bán gaming gear; Next.js App Router + Supabase + Vercel).
@@ -125,6 +131,14 @@ Mỗi phiên bắt đầu bằng: `AGENTS.md`, `docs/TASKS.md`. Đọc thêm `do
 ## Kỹ năng
 
 Ưu tiên dùng các skill khi phù hợp và có sẵn: `planning-and-task-breakdown`, `spec-driven-development`, `incremental-implementation`, `code-review-and-quality`.
+
+## Tiết kiệm token & code tối giản (graphify + Ponytail)
+
+- **Graphify:** trước khi grep/Read code để nắm cấu trúc, dùng `graphify def/callers/callees/chain/importers/tests/outline` hoặc `graphify query "..."`; chỉ đọc đúng dòng được trỏ tới. Không đọc toàn bộ `graphify-out/graph.json`. Graph thiếu/cũ → fallback `rg`/Read.
+- **Bắt buộc trong prompt subagent:** thêm dòng "Dùng graphify trước khi grep/Read code (AGENTS.md mục graphify); fallback rg/Read nếu graph thiếu. Tuân thủ mục tiết kiệm code/Ponytail trong AGENTS.md."
+- Sau mỗi task `DONE` + commit, chạy `npm run graphify:update` (hoặc `graphify update .`) để graph không cũ.
+- **Ponytail:** khi giao task, nhắc worker chọn giải pháp nhỏ nhất đủ AC, tái dùng code sẵn có, không thêm abstraction/dependency chưa duyệt; không cắt validation/quyền/security/a11y/test. Vẫn giữ QA gate, retry cap và định dạng báo cáo; yêu cầu 1 dòng "Đã bỏ qua/không kiểm tra" cuối báo cáo worker.
+- Không cần cài plugin Ponytail toàn cục hay lệnh `/ponytail`; quy tắc đã gọn trong `AGENTS.md` + `.opencode/agents/*.md` + skill `.opencode/skills/ponytail/SKILL.md`.
 
 ## Phong cách
 

@@ -330,6 +330,21 @@
   - [ ] lint/typecheck/test/build/test:e2e PASS; đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng; findings major/minor + verdict.
 - **Verify:** các lệnh trên.
 
+### T-707 — Agent dùng graphify + Ponytail tinh chỉnh để giảm token
+- **Owner:** boss (user cấp quyền sửa `.opencode/**`, `package.json`, `.gitignore` cho task này) + devops (tooling); QA review độc lập.
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Ghi chú QA (2026-12-26):** **PASS** — đủ 5 AC; lint sạch cho phần T-707 (plugin hết warning; còn 1 warning `getMediaUrl` unused tại `src/server/actions/admin-content.ts:14` thuộc Phase 7 đồng thời ngoài phạm vi), `npm run test` 16 file/114 test PASS, `typecheck` + `build` (27 trang) PASS sau khi Phase 7 đồng thời ổn định; `graphify def formatVND` + `graphify outline e2e/helpers/env.ts` PASS; `manifest.json` có `e2e/**`. QA không chạy được `node --check` do allowlist (boss đã chạy PASS trước đó) và không tự chạy `graphify:update` (đúng phân quyền). `.opencode/opencode.jsonc` đổi model/provider là của user, không nằm trong commit T-707.
+- **Mục tiêu:** buộc agent dùng graphify CLI/graph trước khi grep/Read code; thêm rule/permission cho toàn bộ agent; bổ sung Ponytail bản tinh chỉnh cho aimbot (không xung đột quy trình/QA gate/chất lượng); làm mới graph + báo cáo.
+- **Phạm vi/file:** `AGENTS.md`, `.opencode/agents/*.md`, `.opencode/plugins/graphify.js`, `.opencode/skills/ponytail/SKILL.md`, `package.json`, `.gitignore`, `graphify-out/**`, `docs/TASKS.md`, `docs/DECISIONS.md`.
+- **AC:**
+  - [ ] `AGENTS.md` + 6 agent (`boss/architect/backend/frontend/qa/devops`) có quy tắc graphify-first/fallback + tiết kiệm code; permission shell cho graphify đúng vai trò (`qa`/`architect` chỉ lệnh đọc-only); boss bắt buộc chèn dòng nhắc graphify + Ponytail vào prompt subagent.
+  - [ ] `.opencode/plugins/graphify.js` hết warning lint; reminder nhắc lệnh terse (`def/callers/...`), không chứa backtick/`$()`; `node --check` PASS.
+  - [ ] `.opencode/skills/ponytail/SKILL.md` có nguồn MIT commit `c018488`, thang giải pháp + giữ nguyên QA gate, retry cap, báo cáo tiếng Việt, dòng "Đã bỏ qua/không kiểm tra", không cắt validation/security/a11y/test.
+  - [ ] `npm run graphify:update` chạy được; `graphify-out/graph.json` + `GRAPH_REPORT.md` có `e2e/**`; file tạm/cache/backup được ignore; `graphify def/outline` trả kết quả.
+  - [ ] Không sửa code ứng dụng; `npm run lint` 0 lỗi/0 warning, `npm run test` PASS; ghi rõ nếu `typecheck`/`build` bị ảnh hưởng bởi thay đổi Phase 7 đồng thời ngoài phạm vi task.
+- **Verify:** `npm run lint`, `npm run test`, `npm run graphify:update`, `node --check .opencode/plugins/graphify.js`, `graphify def`/`outline`; QA review diff.
+
 ---
 
 > Ghi chú: mục "Quyết định/kỹ thuật boss đã ghi ở T-103" (D-022/D-023/D-024) đã chuyển vào `docs/TASKS_ARCHIVE.md`.

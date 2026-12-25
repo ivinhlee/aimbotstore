@@ -344,3 +344,16 @@
   3. **Voucher đã có redemption:** **disable-only** — không cho xóa cứng (action `deleteVoucher` trả `VOUCHER_IN_USE`).
   4. **Sửa voucher sau khi có redemption:** khóa các trường tài chính (`code`, `discount_percent`, `min_subtotal`, `max_discount`); chỉ cho bật/tắt `is_active`, sửa `starts_at`/`ends_at`, và tăng `usage_limit` (≥ `usage_count` hiện tại).
 - **Hệ quả:** Backend: migration mới (bảng `vouchers`, `voucher_redemptions`, cột `orders` mới + đổi CHECK `total`), thay RPC `create_order`, validators `voucherSchema`, action `previewCheckout`/`createOrder` mở rộng, admin actions; frontend: checkout UI. Chi tiết §3.15–§3.17, §5.8, §6.5–§6.7, §12 của `docs/ARCHITECTURE.md`.
+
+## D-035 — Giảm token agent: graphify CLI bắt buộc + Ponytail tinh chỉnh cho aimbot
+
+- **Ngày:** 2026-12-26
+- **Trạng thái:** Accepted — user yêu cầu: "cho ai agent dùng graphify, làm rule cho các agent... giảm nhiều input token nhất mà vẫn hoàn thành công việc với chất lượng hiện tại; tải Ponytail và tinh chỉnh cho phù hợp project để tránh xung đột".
+- **Quyết định:**
+  1. **Graphify qua CLI, không thêm MCP:** giữ graph đã có tại `graphify-out/`; không thêm graphify MCP server để tránh schema/tool description chiếm context mọi session (chỉ giữ `chrome-devtools` MCP hiện có). Thêm script `npm run graphify:update` (`graphify update .`).
+  2. **Rule + permission theo vai trò:** `AGENTS.md` mục 10 + mỗi `.opencode/agents/*.md` có quy tắc graphify-first (lệnh terse `def/callers/callees/chain/importers/tests/outline` hoặc `query`), chỉ đọc dòng được trỏ tới, không đọc toàn bộ `graph.json`/`GRAPH_REPORT.md`, fallback `rg`/Read khi graph thiếu/cũ/lỗi. `boss/backend/frontend/devops` được `graphify *` + `npm run graphify*`; `qa/architect` chỉ lệnh đọc-only. Boss bắt buộc chèn dòng nhắc graphify + tiết kiệm code vào mọi prompt subagent.
+  3. **Cập nhật graph sau task:** worker không tự chạy update; `boss` chạy `npm run graphify:update` sau khi task DONE/commit; `devops` được cập nhật khi cần regenerate/report. `graphify-out/graph.json`, `manifest.json`, `GRAPH_REPORT.md`, `cost.json` được commit; cache/backup/file tạm + `graph.html` được ignore để tránh churn repo.
+  4. **Plugin graphify:** sửa warning `import/no-anonymous-default-export`; reminder nhắc lệnh terse + không đọc whole graph (không backtick/`$()` để tránh lỗi shell).
+  5. **Ponytail bản địa hoá:** lấy từ `DietrichGebert/ponytail` (MIT, commit `c018488` 2026-12-14), rút gọn/tinh chỉnh tại `.opencode/skills/ponytail/SKILL.md` + tóm tắt trong `AGENTS.md` mục 11. Giữ thang giải pháp 6 bậc (bỏ code không cần, tái dùng code sẵn có, stdlib, dependency đã cài, 1 dòng, tối thiểu), nhưng **không** cài plugin/hook toàn cục, **không** dùng lệnh `/ponytail`, **không** bỏ QA gate/retry cap/định dạng báo cáo tiếng Việt. Bổ sung 1 dòng cuối báo cáo worker: "Đã bỏ qua/không kiểm tra: ..." + rủi ro.
+  6. **Không cắt chất lượng:** validation Zod trust boundary, quyền admin/RLS, xử lý lỗi/mất dữ liệu, security, accessibility, font/dấu tiếng Việt, design/AC, test/verification (`lint`, `typecheck`, `test`, `build`, `test:e2e` khi task yêu cầu) giữ nguyên.
+- **Hệ quả:** Agent khảo sát code dùng graphify trước khi grep/Read; worker chọn giải pháp nhỏ nhất đủ AC; `.opencode/**` + `graphify-out/**` thuộc phạm vi devops (sửa config/skill/plugin/graph); không thay đổi schema/hành vi ứng dụng.

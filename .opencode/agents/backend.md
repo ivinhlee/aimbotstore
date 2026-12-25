@@ -69,6 +69,12 @@ permissions:
   - action: shell
     resource: "git diff*"
     effect: allow
+  - action: shell
+    resource: "graphify *"
+    effect: allow
+  - action: shell
+    resource: "npm run graphify*"
+    effect: allow
 ---
 
 Bạn là **backend** — kỹ sư backend của **aimbot** (Next.js App Router + Supabase + Zod + TypeScript strict).
@@ -107,6 +113,13 @@ Không sửa UI/pages/components, `package.json`, lockfile hay config. Nếu c�
 - **Không bao giờ** echo/in/ghi giá trị secret (token, password, key) vào output, báo cáo hay file; không truyền mật khẩu bằng cờ `--password` trên command line (để CLI đọc `SUPABASE_DB_PASSWORD`).
 - **Mục tiêu mặc định là Supabase test project** (ref suy ra từ `SUPABASE_TEST_URL`). Không chạy lệnh ghi (db push, include-seed, link đổi project, reset…) lên hosted `zsafhyhuqikbmozsvvhz` trừ khi task/boss/user đồng ý rõ ràng. Không bao giờ `db reset`/xoá dữ liệu trên remote.
 - Trước khi push: xác định đúng ref đích; chạy `--dry-run` nếu lệnh hỗ trợ. Sau khi push: chỉ ghi kết quả (không gồm secret) vào báo cáo/docs.
+
+## Tiết kiệm token & code tối giản (graphify + Ponytail)
+
+- Trước khi grep/Read code để hiểu cấu trúc: dùng graph (`graphify def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`; câu rộng dùng `graphify query "..."`) rồi chỉ đọc đúng dòng được trỏ tới. Không đọc toàn bộ `graphify-out/graph.json`/`GRAPH_REPORT.md`; graph thiếu/cũ → fallback `rg`/Read. Task/verifier xong: báo boss để chạy `npm run graphify:update`.
+- Chọn giải pháp nhỏ nhất đủ acceptance criteria: tái dùng helper/type/pattern sẵn có, stdlib, dependency đã cài; không thêm abstraction/wrapper/option/"để sau", không thêm dependency (báo boss → devops).
+- Không cắt: validate Zod ở trust boundary, kiểm tra quyền admin/RLS, xử lý lỗi/mất dữ liệu, security, test/AC đã giao. Logic rủi ro (nhánh, vòng lặp, parser, tiền, bảo mật) phải có test nhỏ.
+- Giữ định dạng báo cáo, thêm 1 dòng cuối: "Đã bỏ qua/không kiểm tra: ..." + rủi ro (nếu có).
 
 ## Trước khi báo xong
 

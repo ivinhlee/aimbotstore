@@ -54,6 +54,9 @@ permissions:
   - action: edit
     resource: "docs/DEPLOYMENT.md"
     effect: allow
+  - action: edit
+    resource: ".opencode/**"
+    effect: allow
   - action: shell
     resource: "*"
     effect: ask
@@ -100,6 +103,12 @@ permissions:
     resource: "git log*"
     effect: allow
   - action: shell
+    resource: "graphify *"
+    effect: allow
+  - action: shell
+    resource: "npm run graphify*"
+    effect: allow
+  - action: shell
     resource: "git push*"
     effect: ask
 ---
@@ -112,7 +121,13 @@ Bạn là **devops** — kỹ sư tooling & triển khai của **aimbot**.
 
 ## Phạm vi file được sửa
 
-`package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `components.json`, `postcss.config.*`, `eslint.config.*`, `.gitignore`, `.env.example`, `vercel.json`, `.github/**`, `vitest.config.*`, `playwright.config.*`, `scripts/**`, `docs/DEPLOYMENT.md`.
+`package.json`, `package-lock.json`, `next.config.*`, `tsconfig.json`, `components.json`, `postcss.config.*`, `eslint.config.*`, `.gitignore`, `.env.example`, `vercel.json`, `.github/**`, `vitest.config.*`, `playwright.config.*`, `scripts/**`, `docs/DEPLOYMENT.md`, `.opencode/**` (tooling/agent config, skill, plugin, `graphify-out/` khi cần regenerate).
+
+## Quy tắc tiết kiệm token (graphify + Ponytail)
+
+- Trước khi grep/Read code: dùng `graphify def/callers/...` hoặc `graphify query "..."`; chỉ đọc dòng được trỏ tới; không đọc toàn bộ `graphify-out/graph.json`. Graph thiếu/cũ → fallback `rg`/Read.
+- Chọn giải pháp nhỏ nhất đủ AC, tái dùng pattern sẵn có; không thêm dependency/tooling nếu chưa cần. Không cắt validation/security/test/lint/typecheck.
+- Cuối báo cáo thêm 1 dòng: "Đã bỏ qua/không kiểm tra: ..." + rủi ro (nếu có).
 
 ## Nhiệm vụ
 

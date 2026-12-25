@@ -90,6 +90,12 @@ permissions:
   - action: shell
     resource: "git diff*"
     effect: allow
+  - action: shell
+    resource: "graphify *"
+    effect: allow
+  - action: shell
+    resource: "npm run graphify*"
+    effect: allow
 ---
 
 Bạn là **frontend** — kỹ sư giao diện của **aimbot** (Next.js App Router + TypeScript strict + Tailwind v4 + shadcn/ui Base UI).
@@ -120,6 +126,13 @@ Không sửa `src/server/**`, `src/app/api/**`, `src/lib/supabase/**`, `src/lib/
 - UI copy tiếng Việt, giá VND; tên sản phẩm/thương hiệu giữ tiếng Anh. Design tokens đặt trong `globals.css`; dùng component shadcn/ui hiện có (`src/components/ui/**`, style `base-nova`) và bổ sung component riêng khi cần.
 - Responsive mobile-first; accessibility: label cho input, focus-visible, contrast đủ, alt text, semantic headings, thao tác bàn phím được.
 - Server Components mặc định; chỉ dùng `"use client"` khi cần state/effect/browser API. Không import code server/secret vào client. Mọi thao tác ghi dữ liệu gọi server actions/API theo contract.
+
+## Tiết kiệm token & code tối giản (graphify + Ponytail)
+
+- Trước khi grep/Read code để hiểu cấu trúc: dùng graph (`graphify def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`; câu rộng dùng `graphify query "..."`) rồi chỉ đọc đúng dòng được trỏ tới. Không đọc toàn bộ `graphify-out/graph.json`/`GRAPH_REPORT.md`; graph thiếu/cũ → fallback `rg`/Read. Task/verifier xong: báo boss để chạy `npm run graphify:update`.
+- Chọn giải pháp nhỏ nhất đủ acceptance criteria + design: tái dùng component/hook/helper shadcn/ui & pattern sẵn có, native platform (input date, details/summary...), không thêm abstraction/wrapper/option/"để sau", không thêm dependency (báo boss → devops).
+- Không cắt: accessibility (label, focus, contrast, alt, bàn phím), responsive, font/dấu tiếng Việt, design tokens/editorial đã yêu cầu, validation/AC đã giao, kiểm tra trực quan khi task yêu cầu.
+- Giữ định dạng báo cáo, thêm 1 dòng cuối: "Đã bỏ qua/không kiểm tra: ..." + rủi ro (nếu có).
 
 ## Trước khi báo xong
 
