@@ -2,7 +2,7 @@
 
 Website thương mại điện tử **single-vendor** bán gaming gear cho thị trường Việt Nam. UI tiếng Việt, giá VND; phong cách editorial cao cấp, responsive. Đây là MVP cá nhân/học tập, chưa tích hợp cổng thanh toán thật.
 
-> **Trạng thái:** MVP hoàn tất Phase 0–5 và QA tổng PASS (T-505). Tài liệu triển khai đã hoàn tất (T-601); chưa deploy Vercel production. T-602 chờ user phê duyệt thao tác push/deploy.
+> **Trạng thái:** MVP hoàn tất Phase 0–5, QA tổng PASS (T-505), tài liệu triển khai hoàn tất (T-601) và đã deploy Vercel tại https://aimbotstore.vercel.app (T-602 đang REVIEW — còn chờ xác nhận smoke đăng nhập/admin/đơn thật).
 
 ## Tính năng
 
