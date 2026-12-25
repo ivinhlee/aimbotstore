@@ -259,7 +259,8 @@
 
 ### T-701 — Thiết kế Phase 7: schema, contract, page map, AC
 - **Owner:** architect
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
+- **Boss review (2026-12-26):** PASS — đã hậu kiểm ARCHITECTURE.md sau sự cố xóa (so nội dung với git, không mất mục gốc; các section Phase 7 đầy đủ, nhất quán với 4 rule voucher đã chốt). Commit `73c13e2` trên branch `fix/t604-runtime-prerender` (lưu ý: branch hiện tại của session — cần merge về `main` khi user duyệt push).
 - **attempts:** 0/2
 - **Ghi chú tiến độ (2026-12-26):** architect hoàn tất thiết kế + user chốt 4 rule voucher. `docs/ARCHITECTURE.md` v1.1: §3.11–3.16 (bảng `home_banners`, `featured_groups`, `featured_group_products`, `editorial_posts`, `vouchers`, `voucher_redemptions` + cột `orders` mới + CHECK total mới), §4.2/4.3 (RLS 6 bảng + prefix `banners/`, `editorial/`), §5.8 (RPC `create_order` mở rộng `p_voucher_code`, 6 mã lỗi `VOUCHER_*`, idempotency giữ nguyên), §5.9 (`admin_upsert_featured_group`), §6.5–6.7 (validators + actions `admin-content.ts`/`admin-vouchers.ts` + queries public), §7.5–7.6 (page map trang chủ + admin content + checkout voucher), §10 cache tags, §12 test plan, §13/§15 cập nhật. `docs/DECISIONS.md`: D-034 **Accepted** (guest global limit; hủy không hoàn lượt; disable-only; khóa trường tài chính), D-033 Proposed. `docs/PRD.md` v1.1 thêm mục 11 (US-P7-1..7). Lưu ý: ARCHITECTURE.md từng bị xóa nhầm trong phiên và viết lại — đã hậu kiểm, nội dung gốc giữ đủ. Boss review diff trước khi commit.
 - **Mục tiêu:** chốt thiết kế chi tiết cho homepage-content, content-admin, editorial, storefront-shell và **voucher giảm theo phần trăm áp dụng ở checkout**: schema/migration (banner, bài đăng, featured nhóm/thứ tự, ưu đãi header, voucher), RLS, query/action contract, page map (trang chủ + header/footer + `/admin` + checkout), mapping ảnh tham khảo → component, acceptance criteria và test plan; cập nhật `docs/ARCHITECTURE.md` + `docs/DECISIONS.md` + `docs/PRD.md` nếu cần.
