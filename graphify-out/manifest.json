@@ -811,9 +811,9 @@
     "semantic_hash": "438ac89183ffe4a7bf1103eccedff6db"
   },
   "src/server/actions/checkout.ts": {
-    "mtime": 1798222790.477126,
-    "seen": 1798223066.4995472,
-    "ast_hash": "8461b27c2cb8265dc15d91544f049efe",
+    "mtime": 1798224317.8894799,
+    "seen": 1798225169.8711464,
+    "ast_hash": "a27b47831e27004caec803348fe45850",
     "semantic_hash": ""
   },
   "src/server/actions/orders.ts": {
@@ -913,16 +913,16 @@
     "semantic_hash": ""
   },
   "src/server/queries/public.ts": {
-    "mtime": 1798222948.6463954,
-    "seen": 1798223066.4996004,
-    "ast_hash": "26a4f3e2d7c816d591135c4539f2150a",
+    "mtime": 1798224193.8762393,
+    "seen": 1798225169.8712149,
+    "ast_hash": "06109f59844026bd18ccb22b413ad424",
     "semantic_hash": ""
   },
   "src/types/database.types.ts": {
-    "mtime": 1798007349.8378174,
-    "seen": 1798124617.0653133,
-    "ast_hash": "5be49ecf80b36e8435ccd42506c0ccb0",
-    "semantic_hash": "5be49ecf80b36e8435ccd42506c0ccb0"
+    "mtime": 1798223360.4646463,
+    "seen": 1798225169.8712187,
+    "ast_hash": "4c58ad6edd5f0ede55b309609e0851e1",
+    "semantic_hash": ""
   },
   "src/types/domain.ts": {
     "mtime": 1798222719.7359452,
@@ -979,10 +979,10 @@
     "semantic_hash": "27e705d4e2919eda03b16319f7c5de0f"
   },
   "tests/integration/helpers.ts": {
-    "mtime": 1798102265.653503,
-    "seen": 1798124617.0687287,
-    "ast_hash": "7434e3bea2022cd5a8f1913933998e17",
-    "semantic_hash": "7434e3bea2022cd5a8f1913933998e17"
+    "mtime": 1798223428.2146654,
+    "seen": 1798225169.8712893,
+    "ast_hash": "2db4be1739f294de58017538923d50b3",
+    "semantic_hash": ""
   },
   "tests/unit/lib/filter-escape.test.ts": {
     "mtime": 1797932084.8731997,
@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1798223047.6852894,
-    "seen": 1798223066.4997425,
-    "ast_hash": "ebc436b9d91657ecc803c87f503a13af",
+    "mtime": 1798225154.8059187,
+    "seen": 1798225169.871417,
+    "ast_hash": "4e703cb76aeb764fc7fe3663ad030f55",
     "semantic_hash": ""
   },
   "docs/TASKS_ARCHIVE.md": {
@@ -1219,9 +1219,9 @@
     "semantic_hash": ""
   },
   "supabase/migrations/202612260001_phase7_content_vouchers.sql": {
-    "mtime": 1798222708.66948,
-    "seen": 1798222740.7825823,
-    "ast_hash": "a776be1492f4cbe9f429054130157031",
+    "mtime": 1798223491.8391376,
+    "seen": 1798225169.871258,
+    "ast_hash": "445fe314bb83d6ceaccc37b0333c36f2",
     "semantic_hash": ""
   },
   "tests/unit/e2e-fixtures.test.ts": {
@@ -1285,9 +1285,9 @@
     "semantic_hash": ""
   },
   "src/server/actions/admin-content.ts": {
-    "mtime": 1798222828.4453244,
-    "seen": 1798223066.499528,
-    "ast_hash": "b96effa1216a002a2cfc1d88d1be8158",
+    "mtime": 1798223305.742925,
+    "seen": 1798225169.8711195,
+    "ast_hash": "6303827c9ce6280008c628cddf5f6d77",
     "semantic_hash": ""
   },
   "src/server/actions/admin-vouchers.ts": {
@@ -1306,6 +1306,18 @@
     "mtime": 1798222996.007204,
     "seen": 1798223066.4996877,
     "ast_hash": "0fcb702b91e04cac206a620ffcd9e4ff",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/202612260002_create_order_discount_guard.sql": {
+    "mtime": 1798224252.3653193,
+    "seen": 1798225169.871263,
+    "ast_hash": "43564eaf0f7ea6bc4e6c144623125806",
+    "semantic_hash": ""
+  },
+  "tests/integration/create_order.voucher.rpc.test.ts": {
+    "mtime": 1798224193.8785162,
+    "seen": 1798225169.8712845,
+    "ast_hash": "3c9de7ce0c401250e0ca802d8b964310",
     "semantic_hash": ""
   },
   "package-lock.json": {
