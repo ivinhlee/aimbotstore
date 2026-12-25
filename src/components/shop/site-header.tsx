@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, Menu, ShoppingBag, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, ShoppingBag, X } from "lucide-react";
+import { getCategories, getSiteSettings } from "@/server/queries/public";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetClose,
@@ -12,14 +19,28 @@ import {
 import { CartCount } from "@/components/shop/cart-provider";
 
 const navigation = [
-  { href: "/shop", label: "Cửa hàng" },
   { href: "/track-order", label: "Tra cứu đơn hàng" },
   { href: "/account", label: "Tài khoản" },
 ] as const;
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const [categories, settings] = await Promise.all([
+    getCategories(),
+    getSiteSettings(),
+  ]);
+  const promoText = settings.promoNavText?.trim() ?? "";
+  const promoHref = settings.promoNavHref?.trim() ?? "";
+
   return (
     <header className="relative z-10 border-b border-border/80 bg-background">
+      {promoText && promoHref ? (
+        <Link
+          href={promoHref}
+          className="block bg-obsidian py-2 text-center text-xs tracking-[0.08em] text-ivory transition-colors hover:text-champagne focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-champagne"
+        >
+          {promoText}
+        </Link>
+      ) : null}
       <div className="mx-auto flex min-h-18 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
         <Link
           href="/"
@@ -33,6 +54,42 @@ export function SiteHeader() {
         </Link>
 
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-8 lg:flex">
+          {categories.length > 0 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className="inline-flex min-h-11 items-center gap-1 text-xs tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring data-popup-open:text-foreground"
+              >
+                Sản phẩm
+                <ChevronDown aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                {categories.map((category) => (
+                  <DropdownMenuItem
+                    key={category.id}
+                    render={
+                      <Link href={`/shop?category=${category.slug}`} className="cursor-pointer">
+                        {category.name}
+                      </Link>
+                    }
+                  />
+                ))}
+                <DropdownMenuItem
+                  render={
+                    <Link href="/shop" className="cursor-pointer font-medium">
+                      Tất cả sản phẩm
+                    </Link>
+                  }
+                />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Link
+              href="/shop"
+              className="min-h-11 content-center text-xs tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            >
+              Cửa hàng
+            </Link>
+          )}
           {navigation.map((item) => (
             <Link
               key={item.href}

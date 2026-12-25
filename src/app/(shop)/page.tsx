@@ -1,10 +1,20 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, PackageOpen } from "lucide-react";
+import { ArrowUpRight, PackageOpen } from "lucide-react";
 import { EmptyState } from "@/components/shop/empty-state";
+import { EditorialStrip } from "@/components/shop/editorial-strip";
+import { FeaturedTabs, type FeaturedTab } from "@/components/shop/featured-tabs";
+import { HeroBanner } from "@/components/shop/hero-banner";
 import { ProductGrid } from "@/components/shop/product-grid";
 import { SectionHeading } from "@/components/shop/section-heading";
-import { getHomeData } from "@/server/queries/public";
+import { TrustStrip } from "@/components/shop/trust-strip";
+import {
+  getActiveBanners,
+  getFeaturedGroups,
+  getHomeData,
+  getPublishedEditorialPosts,
+} from "@/server/queries/public";
 
 export const metadata: Metadata = {
   title: "Gaming gear tinh tuyển",
@@ -25,7 +35,6 @@ export const metadata: Metadata = {
 };
 
 const MAX_CATEGORY_SHORTCUTS = 8;
-const MAX_HOME_PRODUCTS = 8;
 
 const brandPillars = [
   {
@@ -49,74 +58,137 @@ const brandPillars = [
 ] as const;
 
 export default async function HomePage() {
-  const { featured, newest, categories } = await getHomeData();
+  return (
+    <div>
+      <Suspense fallback={<HeroFallback />}>
+        <HeroSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <FeaturedSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <EditorialSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <CollectionsSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AboutSection />
+      </Suspense>
+      <TrustStrip />
+    </div>
+  );
+}
 
+function HeroFallback() {
+  return (
+    <div
+      aria-hidden="true"
+      className="aspect-[4/5] w-full bg-obsidian sm:aspect-[16/10] md:aspect-[16/6]"
+    />
+  );
+}
+
+async function HeroSection() {
+  const banners = await getActiveBanners();
+  if (banners.length === 0) {
+    return (
+      <section
+        aria-labelledby="home-title"
+        className="relative isolate flex min-h-[min(74vh,48rem)] flex-col justify-center overflow-hidden border-b border-border bg-obsidian py-20 text-ivory sm:py-28"
+      >
+        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+          <p className="flex items-center gap-3 font-mono text-[0.65rem] tracking-[0.22em] text-champagne sm:text-xs">
+            <span aria-hidden="true" className="h-px w-8 bg-champagne" />
+            GAMING GEAR · TUYỂN CHỌN TINH TẾ
+          </p>
+          <h1
+            id="home-title"
+            className="mt-7 max-w-4xl font-display text-[clamp(3.2rem,12vw,7.5rem)] leading-[0.95] font-medium tracking-[-0.035em]"
+          >
+            Chính xác trong
+            <br />
+            từng chuyển động.
+          </h1>
+          <p className="mt-7 max-w-xl text-sm leading-7 text-ivory/75 sm:text-base sm:leading-8">
+            Khám phá gaming gear hiệu năng cao, được tuyển chọn cho những phiên
+            chơi tập trung và khác biệt.
+          </p>
+          <div className="mt-9 flex flex-col gap-3 min-[420px]:flex-row">
+            <Link
+              href="/shop"
+              className="inline-flex min-h-12 items-center justify-center gap-3 bg-ivory px-6 text-sm font-medium tracking-[0.04em] text-obsidian transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+            >
+              Khám phá cửa hàng
+              <ArrowUpRight aria-hidden="true" className="size-4" />
+            </Link>
+            <Link
+              href="/track-order"
+              className="inline-flex min-h-12 items-center justify-center gap-3 border border-ivory/30 px-6 text-sm font-medium tracking-[0.04em] text-ivory transition-colors hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+            >
+              Tra cứu đơn hàng
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  return <HeroBanner banners={banners} />;
+}
+
+async function FeaturedSection() {
+  const { groups, fallback } = await getFeaturedGroups();
+  const tabs: FeaturedTab[] =
+    groups.length > 0
+      ? groups.slice(0, 4).map((group) => ({
+          id: group.id,
+          name: group.name,
+          description: group.description,
+          products: group.products,
+        }))
+      : fallback.length > 0
+        ? [{ id: "featured", name: "Nổi bật", description: null, products: fallback }]
+        : [];
+  if (tabs.length === 0) return null;
+
+  return (
+    <section
+      aria-labelledby="home-featured-heading"
+      className="border-b border-border py-14 sm:py-20"
+    >
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+        <SectionHeading
+          id="home-featured-heading"
+          eyebrow="NỔI BẬT"
+          title="Sản phẩm nổi bật"
+          description="Những thiết bị được aimbot chọn lọc cho độ chính xác và cảm giác sử dụng vượt trội."
+          action={{ href: "/shop?sort=featured", label: "Xem tất cả" }}
+        />
+        <div className="mt-9 sm:mt-12">
+          <FeaturedTabs tabs={tabs} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+async function EditorialSection() {
+  const posts = await getPublishedEditorialPosts(3);
+  return (
+    <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+      <EditorialStrip posts={posts} />
+    </div>
+  );
+}
+
+async function CollectionsSection() {
+  const { newest, categories } = await getHomeData();
   const categoryShortcuts = categories.slice(0, MAX_CATEGORY_SHORTCUTS);
-  const featuredProducts = featured.slice(0, MAX_HOME_PRODUCTS);
-  const newestProducts = newest.slice(0, MAX_HOME_PRODUCTS);
-  const hasProducts = featuredProducts.length > 0 || newestProducts.length > 0;
+  const newestProducts = newest.slice(0, 8);
+  const isEmpty = categoryShortcuts.length === 0 && newestProducts.length === 0;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-      <section
-        aria-labelledby="home-title"
-        className="relative isolate flex min-h-[min(74vh,48rem)] flex-col justify-center overflow-hidden border-b border-border py-20 sm:py-28"
-      >
-        <div
-          aria-hidden="true"
-          className="absolute -top-20 right-[-8rem] -z-10 size-[min(75vw,42rem)] rounded-full border border-champagne/30 sm:right-[-5rem]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute top-[18%] right-[4%] -z-10 size-[min(55vw,30rem)] rounded-full border border-forest/20"
-        />
-
-        <p className="flex items-center gap-3 font-mono text-[0.65rem] tracking-[0.22em] text-primary sm:text-xs">
-          <span aria-hidden="true" className="h-px w-8 bg-champagne" />
-          GAMING GEAR · TUYỂN CHỌN TINH TẾ
-        </p>
-        <h1
-          id="home-title"
-          className="mt-7 max-w-4xl font-display text-[clamp(3.2rem,12vw,7.5rem)] leading-[0.95] font-medium tracking-[-0.035em] text-foreground"
-        >
-          Chính xác trong
-          <br />
-          từng chuyển động.
-        </h1>
-        <p className="mt-7 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base sm:leading-8">
-          Khám phá gaming gear hiệu năng cao, được tuyển chọn cho những phiên
-          chơi tập trung và khác biệt.
-        </p>
-        <div className="mt-9 flex flex-col gap-3 min-[420px]:flex-row">
-          <Link
-            href="/shop"
-            className="inline-flex min-h-12 items-center justify-center gap-3 bg-primary px-6 text-sm font-medium tracking-[0.04em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            Khám phá cửa hàng
-            <ArrowUpRight aria-hidden="true" className="size-4" />
-          </Link>
-          <Link
-            href="/track-order"
-            className="inline-flex min-h-12 items-center justify-center gap-3 border border-border px-6 text-sm font-medium tracking-[0.04em] text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            Tra cứu đơn hàng
-          </Link>
-        </div>
-
-        <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[0.65rem] tracking-[0.18em] text-muted-foreground sm:mt-20">
-          <span className="inline-flex items-center gap-2">
-            <ArrowDownRight aria-hidden="true" className="size-4 text-primary" />
-            BỘ SƯU TẬP BÊN DƯỚI
-          </span>
-          {categoryShortcuts.length > 0 ? (
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="h-px w-4 bg-border" />
-              {String(categoryShortcuts.length).padStart(2, "0")} DANH MỤC
-            </span>
-          ) : null}
-        </div>
-      </section>
-
       {categoryShortcuts.length > 0 ? (
         <section
           aria-labelledby="home-categories-heading"
@@ -169,22 +241,6 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {featuredProducts.length > 0 ? (
-        <section
-          aria-labelledby="home-featured-heading"
-          className="border-b border-border py-14 sm:py-20"
-        >
-          <SectionHeading
-            id="home-featured-heading"
-            eyebrow="NỔI BẬT"
-            title="Sản phẩm nổi bật"
-            description="Những thiết bị được aimbot chọn lọc cho độ chính xác và cảm giác sử dụng vượt trội."
-            action={{ href: "/shop?sort=featured", label: "Xem tất cả" }}
-          />
-          <ProductGrid products={featuredProducts} className="mt-9 sm:mt-12" />
-        </section>
-      ) : null}
-
       {newestProducts.length > 0 ? (
         <section
           aria-labelledby="home-newest-heading"
@@ -201,11 +257,8 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {!hasProducts ? (
-        <section
-          aria-label="Sản phẩm"
-          className="border-b border-border py-14 sm:py-20"
-        >
+      {isEmpty ? (
+        <section aria-label="Sản phẩm" className="border-b border-border py-14 sm:py-20">
           <EmptyState
             icon={PackageOpen}
             title="Sản phẩm đang được cập nhật"
@@ -222,11 +275,14 @@ export default async function HomePage() {
           />
         </section>
       ) : null}
+    </div>
+  );
+}
 
-      <section
-        aria-labelledby="home-about-heading"
-        className="py-14 sm:py-20"
-      >
+async function AboutSection() {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
+      <section aria-labelledby="home-about-heading">
         <div className="overflow-hidden bg-forest px-6 py-12 text-ivory sm:px-10 sm:py-16 lg:px-14">
           <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <div>

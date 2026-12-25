@@ -10,6 +10,8 @@ export const DEFAULT_SITE_SETTINGS = {
   bankQrUrl: null,
   shippingFee: 30_000,
   freeShippingThreshold: 500_000,
+  promoNavText: "",
+  promoNavHref: null,
 } as const satisfies SiteSettings;
 
 type ShippingSettings = Pick<SiteSettings, "shippingFee" | "freeShippingThreshold">;

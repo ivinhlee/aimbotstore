@@ -24,6 +24,8 @@ export const DEFAULT_SITE_SETTINGS = {
   bankQrUrl: null,
   shippingFee: 30_000,
   freeShippingThreshold: 500_000,
+  promoNavText: "",
+  promoNavHref: null,
 } as const;
 
 export const ORDER_CODE_REGEX = /^AB-\d{8}-[2-9A-HJ-NP-Z]{4}$/;

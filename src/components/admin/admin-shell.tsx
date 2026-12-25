@@ -6,11 +6,15 @@ import {
   Boxes,
   ChartNoAxesCombined,
   ClipboardList,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
+  Newspaper,
   Settings,
+  Star,
   Store,
   Tags,
+  TicketPercent,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -22,6 +26,10 @@ const adminLinks = [
   { href: "/admin/products", label: "Sản phẩm", icon: Boxes },
   { href: "/admin/categories", label: "Danh mục", icon: Tags },
   { href: "/admin/brands", label: "Thương hiệu", icon: Award },
+  { href: "/admin/banners", label: "Banner", icon: ImageIcon },
+  { href: "/admin/featured", label: "Nổi bật", icon: Star },
+  { href: "/admin/editorial", label: "Bài viết", icon: Newspaper },
+  { href: "/admin/vouchers", label: "Voucher", icon: TicketPercent },
   { href: "/admin/orders", label: "Đơn hàng", icon: ClipboardList },
   { href: "/admin/settings", label: "Cài đặt", icon: Settings },
 ] as const;

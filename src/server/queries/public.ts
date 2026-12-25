@@ -2,7 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-import { slugSchema } from "@/lib/validators/common";
+import { isSafeInternalPath, slugSchema } from "@/lib/validators/common";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEFAULT_SITE_SETTINGS, HOME_LIMITS, PAGINATION } from "@/server/constants";
 import { escapeIlike } from "@/server/lib/filter-escape";
@@ -61,6 +61,17 @@ const settingSchemas = {
   }).transform((value) => value || null).nullable(),
   shipping_fee: z.number().int().min(0).max(10_000_000),
   free_shipping_threshold: z.number().int().min(0).max(1_000_000_000),
+  promo_nav_text: z.string().trim().max(80),
+  promo_nav_href: z.string().trim().max(500).refine((value) => {
+    if (value === "") return true;
+    if (isSafeInternalPath(value)) return true;
+    try {
+      const url = new URL(value);
+      return url.protocol === "http:" || url.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }).transform((value) => value || null).nullable(),
 } satisfies Record<string, z.ZodType>;
 
 type SettingKey = keyof typeof settingSchemas;
@@ -242,6 +253,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         bank_qr_url: "bankQrUrl",
         shipping_fee: "shippingFee",
         free_shipping_threshold: "freeShippingThreshold",
+        promo_nav_text: "promoNavText",
+        promo_nav_href: "promoNavHref",
       } as const)[key]
     ] as z.output<(typeof settingSchemas)[Key]>;
   };
@@ -256,6 +269,8 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     bankQrUrl: readSetting("bank_qr_url"),
     shippingFee: readSetting("shipping_fee"),
     freeShippingThreshold: readSetting("free_shipping_threshold"),
+    promoNavText: readSetting("promo_nav_text"),
+    promoNavHref: readSetting("promo_nav_href"),
   };
 }
 

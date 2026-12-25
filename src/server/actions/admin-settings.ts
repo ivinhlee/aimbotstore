@@ -64,6 +64,8 @@ export async function updateSiteSettings(input: unknown): Promise<ActionResult<n
       { key: "bank_qr_url", value: settings.bankQrUrl || null },
       { key: "shipping_fee", value: settings.shippingFee },
       { key: "free_shipping_threshold", value: settings.freeShippingThreshold },
+      { key: "promo_nav_text", value: settings.promoNavText ?? "" },
+      { key: "promo_nav_href", value: settings.promoNavHref || null },
     ];
 
     const supabase = await createClient();

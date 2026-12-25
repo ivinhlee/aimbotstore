@@ -24,6 +24,8 @@ type FormState = {
   bankQrUrl: string;
   shippingFee: string;
   freeShippingThreshold: string;
+  promoNavText: string;
+  promoNavHref: string;
 };
 
 type FieldKey = keyof FormState;
@@ -51,6 +53,8 @@ function toFormState(settings: SiteSettings): FormState {
     bankQrUrl: settings.bankQrUrl ?? "",
     shippingFee: String(settings.shippingFee),
     freeShippingThreshold: String(settings.freeShippingThreshold),
+    promoNavText: settings.promoNavText ?? "",
+    promoNavHref: settings.promoNavHref ?? "",
   };
 }
 
@@ -114,6 +118,8 @@ function validateForm(form: FormState): {
     bankQrUrl: form.bankQrUrl,
     shippingFee,
     freeShippingThreshold,
+    promoNavText: form.promoNavText,
+    promoNavHref: form.promoNavHref,
   });
 
   if (!parsed.success) {
@@ -131,6 +137,8 @@ function validateForm(form: FormState): {
       bankQrUrl: parsed.data.bankQrUrl ?? null,
       shippingFee: parsed.data.shippingFee,
       freeShippingThreshold: parsed.data.freeShippingThreshold,
+      promoNavText: parsed.data.promoNavText ?? "",
+      promoNavHref: parsed.data.promoNavHref ?? null,
     },
     errors,
   };
@@ -611,6 +619,90 @@ export function SettingsForm({ settings }: SettingsFormProps) {
                   className="mt-1 text-xs text-destructive"
                 >
                   {fieldErrors.freeShippingThreshold[0]}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="settings-promo-heading"
+          className="border border-border bg-card"
+        >
+          <div className="border-b border-border px-5 py-4 sm:px-7 sm:py-5">
+            <p className="font-mono text-[0.62rem] tracking-[0.18em] text-muted-foreground">
+              04 / KHUYẾN MÃI
+            </p>
+            <h2
+              id="settings-promo-heading"
+              className="mt-1 font-display text-2xl font-medium sm:text-3xl"
+            >
+              Thanh thông báo khuyến mãi
+            </h2>
+            <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Thanh thông báo hiển thị trên cùng cửa hàng. Để trống nội dung để ẩn
+              thanh này.
+            </p>
+          </div>
+          <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-7 sm:py-6">
+            <div>
+              <label htmlFor="promoNavText" className={labelClassName}>
+                NỘI DUNG THÔNG BÁO
+              </label>
+              <Input
+                id="promoNavText"
+                name="promoNavText"
+                value={form.promoNavText ?? ""}
+                onChange={(event) => updateField("promoNavText", event.target.value)}
+                disabled={pending}
+                maxLength={80}
+                autoComplete="off"
+                placeholder="Ví dụ: Giảm 10% toàn bộ chuột gaming"
+                aria-invalid={Boolean(fieldErrors.promoNavText?.length)}
+                aria-describedby={
+                  fieldErrors.promoNavText?.length
+                    ? "promoNavText-hint promoNavText-error"
+                    : "promoNavText-hint"
+                }
+                className={inputClassName}
+              />
+              <p id="promoNavText-hint" className="mt-1 text-xs text-muted-foreground">
+                Tối đa 80 ký tự. Rỗng = ẩn thanh thông báo.
+              </p>
+              {fieldErrors.promoNavText?.[0] ? (
+                <p id="promoNavText-error" className="mt-1 text-xs text-destructive">
+                  {fieldErrors.promoNavText[0]}
+                </p>
+              ) : null}
+            </div>
+
+            <div>
+              <label htmlFor="promoNavHref" className={labelClassName}>
+                ĐƯỜNG DẪN THÔNG BÁO
+              </label>
+              <Input
+                id="promoNavHref"
+                name="promoNavHref"
+                value={form.promoNavHref}
+                onChange={(event) => updateField("promoNavHref", event.target.value)}
+                disabled={pending}
+                maxLength={500}
+                autoComplete="off"
+                placeholder="/shop hoặc https://…"
+                aria-invalid={Boolean(fieldErrors.promoNavHref?.length)}
+                aria-describedby={
+                  fieldErrors.promoNavHref?.length
+                    ? "promoNavHref-hint promoNavHref-error"
+                    : "promoNavHref-hint"
+                }
+                className={`${inputClassName} font-mono text-xs sm:text-sm`}
+              />
+              <p id="promoNavHref-hint" className="mt-1 text-xs text-muted-foreground">
+                Tùy chọn. Link nội bộ (/shop) hoặc URL HTTP(S), tối đa 500 ký tự.
+              </p>
+              {fieldErrors.promoNavHref?.[0] ? (
+                <p id="promoNavHref-error" className="mt-1 text-xs text-destructive">
+                  {fieldErrors.promoNavHref[0]}
                 </p>
               ) : null}
             </div>

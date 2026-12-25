@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emailSchema } from "@/lib/validators/common";
+import { emailSchema, isSafeInternalPath } from "@/lib/validators/common";
 
 const optionalShortText = (max: number, label: string) =>
   z
@@ -35,6 +35,25 @@ const bankQrUrlSchema = z
   }, "URL mã QR phải dùng HTTP hoặc HTTPS")
   .optional();
 
+const promoNavHrefSchema = z.preprocess(
+  (value: unknown) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z
+    .string()
+    .trim()
+    .max(500, "Đường dẫn promo không được vượt quá 500 ký tự")
+    .refine((value) => {
+      if (isSafeInternalPath(value)) return true;
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Đường dẫn promo phải là link nội bộ hoặc URL HTTP(S)")
+    .nullable()
+    .optional(),
+);
+
 export const siteSettingsSchema = z
   .object({
     siteName: z
@@ -55,5 +74,11 @@ export const siteSettingsSchema = z
     bankQrUrl: bankQrUrlSchema,
     shippingFee: z.number().int().min(0).max(10_000_000),
     freeShippingThreshold: z.number().int().min(0).max(1_000_000_000),
+    promoNavText: z
+      .string()
+      .trim()
+      .max(80, "Nội dung promo không được vượt quá 80 ký tự")
+      .optional(),
+    promoNavHref: promoNavHrefSchema,
   })
   .strict();

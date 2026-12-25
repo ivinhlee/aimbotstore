@@ -6,9 +6,9 @@ const COPYRIGHT_YEAR = 2026;
 
 const footerNavigation = [
   { href: "/shop", label: "Khám phá cửa hàng" },
+  { href: "/cart", label: "Giỏ hàng" },
   { href: "/track-order", label: "Theo dõi đơn hàng" },
   { href: "/account", label: "Tài khoản của tôi" },
-  { href: "/cart", label: "Giỏ hàng" },
 ] as const;
 
 export async function SiteFooter() {
@@ -18,7 +18,7 @@ export async function SiteFooter() {
   return (
     <footer className="bg-obsidian text-ivory">
       <div className="mx-auto w-full max-w-7xl px-5 pt-14 pb-7 sm:px-8 sm:pt-16 lg:px-10">
-        <div className="grid gap-12 border-b border-ivory/15 pb-12 md:grid-cols-[1.2fr_0.8fr_1fr] md:gap-10">
+        <div className="grid gap-12 border-b border-ivory/15 pb-12 md:grid-cols-[1.2fr_0.8fr_0.8fr_1fr] md:gap-10">
           <div className="max-w-sm">
             <Link
               href="/"
@@ -50,6 +50,26 @@ export async function SiteFooter() {
                 <ArrowUpRight aria-hidden="true" className="size-3.5" />
               </Link>
             ))}
+          </nav>
+
+          <nav aria-label="Hỗ trợ" className="flex flex-col items-start">
+            <h2 className="mb-4 font-mono text-[0.65rem] tracking-[0.2em] text-champagne">
+              HỖ TRỢ
+            </h2>
+            <Link
+              href="/track-order"
+              className="inline-flex min-h-10 items-center gap-2 text-sm text-ivory/75 transition-colors hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne"
+            >
+              Tra cứu đơn hàng
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
+            <Link
+              href="/account"
+              className="inline-flex min-h-10 items-center gap-2 text-sm text-ivory/75 transition-colors hover:text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne"
+            >
+              Tài khoản
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </Link>
           </nav>
 
           <div>

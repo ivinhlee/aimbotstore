@@ -86,6 +86,8 @@ export type SiteSettings = {
   bankQrUrl: string | null;
   shippingFee: number;
   freeShippingThreshold: number;
+  promoNavText: string;
+  promoNavHref: string | null;
 };
 
 export type ProductCard = {
@@ -286,6 +288,19 @@ export type BannerItem = {
   imageUrl: string | null;
   href: string | null;
   sortOrder: number;
+};
+
+export type AdminEditorialPost = {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  body: string;
+  coverPath: string | null;
+  coverUrl: string | null;
+  status: "draft" | "published";
+  publishedAt: string | null;
+  updatedAt: string;
 };
 
 export type FeaturedGroupCard = {

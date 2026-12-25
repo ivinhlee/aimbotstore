@@ -3,7 +3,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { uuidSchema } from "@/lib/validators/common";
+import { isSafeInternalPath, uuidSchema } from "@/lib/validators/common";
 import {
   adminOrderFiltersSchema,
   orderStatusSchema,
@@ -18,6 +18,7 @@ import { getMediaUrl } from "@/server/lib/media-url";
 import type {
   AdminBrandItem,
   AdminCategoryItem,
+  AdminEditorialPost,
   AdminOrderRow,
   AdminProductRow,
   DashboardStats,
@@ -25,6 +26,8 @@ import type {
   OrderSummary,
   ProductAdminForm,
   SiteSettings,
+  BannerItem,
+  VoucherAdminRow,
 } from "@/types/domain";
 
 const amountSchema = z.number().int().safe().nonnegative();
@@ -228,6 +231,23 @@ const settingSchemas = {
     .nullable(),
   shipping_fee: z.number().int().min(0).max(10_000_000),
   free_shipping_threshold: z.number().int().min(0).max(1_000_000_000),
+  promo_nav_text: z.string().trim().max(80),
+  promo_nav_href: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((value) => {
+      if (value === "") return true;
+      if (isSafeInternalPath(value)) return true;
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    })
+    .transform((value) => value || null)
+    .nullable(),
 } satisfies Record<string, z.ZodType>;
 
 type SettingKey = keyof typeof settingSchemas;
@@ -698,6 +718,8 @@ export async function getAdminSettings(): Promise<SiteSettings> {
         bank_qr_url: "bankQrUrl",
         shipping_fee: "shippingFee",
         free_shipping_threshold: "freeShippingThreshold",
+        promo_nav_text: "promoNavText",
+        promo_nav_href: "promoNavHref",
       } as const)[key]
     ] as z.output<(typeof settingSchemas)[Key]>;
   };
@@ -712,5 +734,249 @@ export async function getAdminSettings(): Promise<SiteSettings> {
     bankQrUrl: readSetting("bank_qr_url"),
     shippingFee: readSetting("shipping_fee"),
     freeShippingThreshold: readSetting("free_shipping_threshold"),
+    promoNavText: readSetting("promo_nav_text"),
+    promoNavHref: readSetting("promo_nav_href"),
   };
+}
+
+type AdminBannerRow = BannerItem & {
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  imagePath: string;
+};
+
+const adminBannerRowSchema = z.object({
+  id: uuidSchema,
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  image_path: z.string(),
+  href: z.string().nullable(),
+  sort_order: z.number().int().safe().nonnegative(),
+  is_active: z.boolean(),
+  starts_at: z.string().nullable(),
+  ends_at: z.string().nullable(),
+});
+
+export async function getAdminBanners(): Promise<AdminBannerRow[]> {
+  await ensureAdmin();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("home_banners")
+    .select("id, title, subtitle, image_path, href, sort_order, is_active, starts_at, ends_at")
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+  throwIfQueryError(error, "Failed to read admin banners.");
+
+  const parsedRows = z.array(adminBannerRowSchema).safeParse(data ?? []);
+  if (!parsedRows.success) {
+    throw new Error("Admin banners query returned an invalid row shape.");
+  }
+
+  return parsedRows.data.map((row) => ({
+    id: row.id,
+    title: row.title,
+    subtitle: row.subtitle,
+    imagePath: row.image_path,
+    imageUrl: safeMediaUrl(row.image_path),
+    href: row.href,
+    sortOrder: row.sort_order,
+    isActive: row.is_active,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+  }));
+}
+
+const adminFeaturedGroupRowSchema = z.object({
+  id: uuidSchema,
+  name: z.string(),
+  description: z.string().nullable(),
+  sort_order: z.number().int().safe().nonnegative(),
+  is_active: z.boolean(),
+  featured_group_products: z.array(
+    z.object({
+      product_id: uuidSchema,
+      sort_order: z.number().int().safe().nonnegative(),
+      products: z
+        .object({
+          name: z.string(),
+          slug: z.string(),
+          primary_image_path: z.string().nullable(),
+        })
+        .nullable(),
+    }),
+  ),
+});
+
+export async function getAdminFeaturedGroups(): Promise<
+  {
+    id: string;
+    name: string;
+    description: string | null;
+    sortOrder: number;
+    isActive: boolean;
+    products: { productId: string; name: string; slug: string; imageUrl: string | null; sortOrder: number }[];
+  }[]
+> {
+  await ensureAdmin();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("featured_groups")
+    .select(
+      "id, name, description, sort_order, is_active, featured_group_products(product_id, sort_order, products(name, slug, primary_image_path))",
+    )
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+  throwIfQueryError(error, "Failed to read admin featured groups.");
+
+  const parsedRows = z.array(adminFeaturedGroupRowSchema).safeParse(data ?? []);
+  if (!parsedRows.success) {
+    throw new Error("Admin featured groups query returned an invalid row shape.");
+  }
+
+  return parsedRows.data.map((row) => ({
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    sortOrder: row.sort_order,
+    isActive: row.is_active,
+    products: [...row.featured_group_products]
+      .sort((a, b) => a.sort_order - b.sort_order || a.product_id.localeCompare(b.product_id))
+      .flatMap((entry) =>
+        entry.products
+          ? [
+              {
+                productId: entry.product_id,
+                name: entry.products.name,
+                slug: entry.products.slug,
+                imageUrl: safeMediaUrl(entry.products.primary_image_path),
+                sortOrder: entry.sort_order,
+              },
+            ]
+          : [],
+      ),
+  }));
+}
+
+const adminEditorialRowSchema = z.object({
+  id: uuidSchema,
+  slug: z.string(),
+  title: z.string(),
+  excerpt: z.string().nullable(),
+  body: z.string(),
+  cover_path: z.string().nullable(),
+  status: z.enum(["draft", "published"]),
+  published_at: z.string().nullable(),
+  updated_at: z.string(),
+});
+
+function mapAdminEditorialPost(row: z.infer<typeof adminEditorialRowSchema>): AdminEditorialPost {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    body: row.body,
+    coverPath: row.cover_path,
+    coverUrl: safeMediaUrl(row.cover_path),
+    status: row.status,
+    publishedAt: row.published_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function getAdminEditorialPosts(): Promise<AdminEditorialPost[]> {
+  await ensureAdmin();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("editorial_posts")
+    .select(
+      "id, slug, title, excerpt, body, cover_path, status, published_at, updated_at",
+    )
+    .order("updated_at", { ascending: false })
+    .order("id", { ascending: false });
+  throwIfQueryError(error, "Failed to read admin editorial posts.");
+
+  const parsedRows = z.array(adminEditorialRowSchema).safeParse(data ?? []);
+  if (!parsedRows.success) {
+    throw new Error("Admin editorial posts query returned an invalid row shape.");
+  }
+
+  return parsedRows.data.map(mapAdminEditorialPost);
+}
+
+export async function getAdminEditorialPostById(id: unknown): Promise<AdminEditorialPost | null> {
+  await ensureAdmin();
+
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("editorial_posts")
+    .select("id, slug, title, excerpt, body, cover_path, status, published_at, updated_at")
+    .eq("id", parsedId.data)
+    .maybeSingle();
+  throwIfQueryError(error, "Failed to read admin editorial post.");
+
+  if (data === null) return null;
+
+  const parsed = adminEditorialRowSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error("Admin editorial post query returned an invalid row shape.");
+  }
+
+  return mapAdminEditorialPost(parsed.data);
+}
+
+const adminVoucherRowSchema = z.object({
+  id: uuidSchema,
+  code: z.string(),
+  discount_percent: z.number().int().min(1).max(100),
+  min_subtotal: amountSchema,
+  max_discount: amountSchema.nullable(),
+  usage_limit: z.number().int().safe().positive().nullable(),
+  usage_count: amountSchema,
+  is_active: z.boolean(),
+  starts_at: z.string().nullable(),
+  ends_at: z.string().nullable(),
+  updated_at: z.string(),
+  voucher_redemptions: z.array(z.object({ count: amountSchema })),
+});
+
+export async function getAdminVouchers(): Promise<VoucherAdminRow[]> {
+  await ensureAdmin();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vouchers")
+    .select(
+      "id, code, discount_percent, min_subtotal, max_discount, usage_limit, usage_count, is_active, starts_at, ends_at, updated_at, voucher_redemptions(count)",
+    )
+    .order("updated_at", { ascending: false })
+    .order("id", { ascending: false });
+  throwIfQueryError(error, "Failed to read admin vouchers.");
+
+  const parsedRows = z.array(adminVoucherRowSchema).safeParse(data ?? []);
+  if (!parsedRows.success) {
+    throw new Error("Admin vouchers query returned an invalid row shape.");
+  }
+
+  return parsedRows.data.map((row) => ({
+    id: row.id,
+    code: row.code,
+    discountPercent: row.discount_percent,
+    minSubtotal: row.min_subtotal,
+    maxDiscount: row.max_discount,
+    usageLimit: row.usage_limit,
+    usageCount: row.usage_count,
+    isActive: row.is_active,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    redemptionCount: row.voucher_redemptions.reduce((sum, entry) => sum + entry.count, 0),
+    updatedAt: row.updated_at,
+  }));
 }
