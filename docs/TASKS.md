@@ -275,8 +275,12 @@
 
 ### T-702 — Phase 7 backend: migration + RPC + validators + actions + queries
 - **Owner:** backend
-- **Trạng thái:** TODO
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Ghi chú DONE (2026-12-26, boss):** bằng chứng runtime đầy đủ — migration list test project **6/6 Local=Remote** (202612260001 + 202612260002 applied); file integration voucher chạy thật **10/10 pass, 0 skip** (`npm run test -- --run ...`). QA PASS. Commit `a5fc42c`. Hosted chưa push migration (chờ user duyệt ở bước deploy).
+- **Ghi chú QA re-check (2026-12-26):** **PASS** — 4 finding lần 1 đều đóng (preview anon client 6 cột an toàn + filter active/window; safeMediaUrl thêm banners|editorial; migration 002 chỉ khác guard discount ≤ 0 → VOUCHER_MIN_SUBTOTAL; test assert đúng 1 thành công). Regression PASS (FOR UPDATE, 6 mã VOUCHER_*, RLS, khóa tài chính, CHECK total). lint/typecheck/test (134/19 files)/build PASS. Rủi ro còn lại: không xác minh được output Vitest có skip integration âm thầm hay không (permission shell); backend xác nhận 10/10 case voucher chạy thật + migration 6/6 Local=Remote trên test project khi push.
+- **Ghi chú QA lần 1 (2026-12-26):** **FAIL** — 2 Major, 2 Minor; phần còn lại (RLS, RPC FOR UPDATE + 6 mã VOUCHER_*, admin actions khóa tài chính, cache tags, validators) PASS. **Major 1:** previewCheckout đọc `vouchers` bằng client user nhưng RLS chỉ admin được đọc → mọi customer/guest luôn nhận `VOUCHER_NOT_FOUND` (`checkout.ts:297-310`, migration RLS vouchers). **Major 2:** `safeMediaUrl` chỉ cho `products|categories|brands` → ảnh banner/editorial luôn null (`queries/public.ts:129-135,527,180`). **Minor 1:** subtotal tính giảm = 0 → insert redemption vi phạm CHECK `discount_amount > 0` → INTERNAL thay vì mã sạch (migration :659-663, :144). **Minor 2:** dead code điều kiện test `:342`. Lint/typecheck/test (134)/build PASS; QA không xác minh được integration chạy thật (permission). → Gửi lại backend 1 lần (attempts 1/2).
+- **Ghi chú sửa lần 1 (2026-12-26, hướng xử lý boss):** Major 1 — boss quyết định theo D-034: preview lookup voucher bằng **anon/public client chỉ chọn cột an toàn + lọc `is_active`/window** (không mở RLS cho customer đọc bảng vouchers — giữ "mã không công khai qua API"); sửa trong `previewCheckout` (server), không đổi schema. Major 2 — mở rộng `safeMediaUrl` thêm `banners|editorial`. Minor 1 — RPC chặn `v_discount <= 0` → trả `VOUCHER_MIN_SUBTOTAL`; guard phía preview trả lỗi tương tự. Minor 2 — bỏ dead code test.
 - **Phụ thuộc:** T-701 (REVIEW→DONE), user duyệt push migration lên test project
 - **Phạm vi/file:** `supabase/migrations/202612260001_phase7_content_vouchers.sql` (tên đúng theo docs), `src/types/**`, `src/lib/validators/{banner,featured-group,editorial,voucher}.ts`, `src/server/actions/{admin-content,admin-vouchers,checkout}.ts`, `src/server/queries/{public,content}.ts`, `tests/**`
 - **AC:**
