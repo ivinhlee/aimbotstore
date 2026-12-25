@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -90,6 +91,11 @@ export async function getOrderForConfirmation(code: unknown): Promise<OrderDetai
   const orderCode = parsedCode.data;
   const cookieStore = await cookies();
   const accessToken = cookieStore.get(ORDER_ACCESS_COOKIE)?.value;
+
+  // verifyOrderAccessToken defaults to new Date(), and the RLS fallback below calls
+  // auth.getClaims(); both read the clock. cookies() alone can resolve during runtime
+  // prerendering, so await io() before those helpers to keep them request-time only.
+  await io();
 
   if (accessToken && verifyOrderAccessToken(accessToken, orderCode)) {
     const adminClient = createAdminClient();

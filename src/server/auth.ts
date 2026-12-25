@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +31,9 @@ function isProfileRow(value: unknown): value is ProfileRow {
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
+  // Auth lib (getClaims/getSession) reads Date.now() internally. Awaiting io()
+  // keeps this helper out of prerender shells so the read happens per request.
+  await io();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
 

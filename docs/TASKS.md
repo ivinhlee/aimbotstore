@@ -211,17 +211,19 @@
 
 ### T-604 — Fix unstable current-time runtime logs
 - **Owner:** backend + frontend
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** REVIEW
 - **attempts:** 0/2
 - **Mục tiêu:** loại bỏ cảnh báo/error `Date.now()`/`new Date()` unstable while prerendering trên Vercel ở các route auth/admin/order mà không thay đổi luồng nghiệp vụ hoặc cơ chế bảo mật.
 - **Phạm vi/file:** `src/server/lib/order-access.ts`, `src/server/queries/orders.ts`, `src/app/admin/layout.tsx`, `src/app/(shop)/account/layout.tsx` và file route/layout cần thiết; không sửa package/config/env, không đọc `.env*`.
 - **Acceptance criteria:**
-  - [ ] `/account`, `/admin/**`, `/order/[code]` không còn lỗi unstable current-time khi build/request trên Next.js 16 Cache Components.
-  - [ ] Auth, HMAC order-access, phân quyền admin và UI hiện tại giữ nguyên.
-  - [ ] Không dùng `instant = false` rộng hơn phạm vi cần thiết nếu có thể đặt boundary request-time đúng chỗ.
-  - [ ] Lint, typecheck, test và build PASS.
+  - [ ] `/account`, `/admin/**`, `/order/[code]` không còn lỗi unstable current-time khi build/request trên Next.js 16 Cache Components (build PASS; runtime deployment mới chưa xác minh).
+  - [x] Auth, HMAC order-access, phân quyền admin và UI hiện tại giữ nguyên (QA review PASS).
+  - [x] Không dùng `instant = false` rộng hơn phạm vi cần thiết; `io()` đặt tại helper/layout phù hợp (QA review PASS).
+  - [x] Lint, typecheck, test và build PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review diff và log/build output.
-- **Ghi chú:** ảnh Vercel cho thấy env production đang hoạt động qua các request auth/admin/order; chưa thể kiểm tra trực tiếp Vercel vì session không có Vercel connector/CLI access. Next.js guide nằm ở `node_modules/next/dist/docs/messages/blocking-prerender-current-time.md`.
+- **Ghi chú QA (2026-12-25):** **Code QA PASS**, 0 Critical/Major/Minor. `npm run lint` PASS (0 lỗi; 1 warning pre-existing `.opencode/plugins/graphify.js:32`), `npm run typecheck` PASS, `npm run test` PASS (16 file/114 test), `npm run build` PASS (27 route, không có unstable-time error). Review xác nhận `io()` đúng guide, HMAC TTL/cookie/RLS/admin auth không đổi. **Chưa DONE:** cần deploy Preview từ branch fix và kiểm tra runtime logs các route AC; không đẩy Production trước khi user duyệt riêng.
+- **Ghi chú tiến độ (2026-12-25, boss):** backend xác nhận phần sửa hiện tại trong `src/server/auth.ts` và `src/server/queries/orders.ts`: thêm `await io()` trước Supabase Auth/HMAC clock reads, không đổi contract/auth/RLS/UI. Frontend review boundary: `getCurrentUser()` là helper dùng chung cho admin/account/login/register/checkout; guard vẫn nằm trong Suspense layouts và gọi helper này. Chờ Preview runtime validation; chưa commit/push/deploy code T-604.
+- **Ghi chú kiểm tra Vercel MCP (2026-12-25, boss):** project `aimbotstore` (`prj_cNt507So24ZrAf5ppiRJRa4wHbkR`, team `team_EAsg1dqDfqIaXT8JWuVRqKxe`), deployment production duy nhất `dpl_BCz6cfTRAHPMt2dYu6Tn2xQXjHDF` = commit `64aafaf` (chưa có code T-604). `get_runtime_errors(since=7d)`: **15 nhóm lỗi, tổng 141 lần, tất cả cùng một loại** `Next.js encountered the unstable value Date.now()/new Date() while prerendering` trên `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`, `/admin/brands`, `/admin/settings`, `/admin/orders`, `/admin/orders/[id]`, `/account`, `/account/orders`, `/checkout`, `/login`, `/register`, `/order/[code]`; lần cuối 2026-12-25T14:01:28Z. Stack: `createServerClient` → `onAuthStateChange` → `_emitInitialSession` → `__loadSession` (`Date.now()` trong `@supabase/auth-js`) cho các route auth; `/order/[code]` là `new Date()` từ `verifyOrderAccessToken`. Không có nhóm lỗi nào khác (không phải lỗi DB/500/secret). `get_runtime_logs` bị giới hạn retention Hobby (1h) nên không đọc được log cũ. Hiện working tree đã có thay đổi của T-604 ở đúng 4 file trong phạm vi (`auth.ts`, `orders.ts`, `admin/layout.tsx`, `account/layout.tsx` — thêm `await io()`), chưa commit/QA/deploy.
 
 ---
 
