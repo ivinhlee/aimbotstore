@@ -155,14 +155,15 @@
 - **Phạm vi/file:** `src/app/robots.ts`, `src/app/sitemap.ts`, metadata các page chính, `src/app/globals.css`, `src/components/**`, `src/app/**` (UI — chỉ frontend).
 - **AC:**
   - [x] `robots.ts` disallow `/admin`, `/account`, `/checkout`, `/cart` + trỏ sitemap; `sitemap.ts` gồm `/`, `/shop`, các `/product/[slug]` active; metadata/OG đầy đủ, noindex cho trang riêng tư.
-  - [x] Rà responsive 375px/768px/1280px (không tràn ngang), a11y (landmark, heading, label, aria-invalid/aria-describedby, focus-visible, bàn phím cho menu/dialog), font tiếng Việt đủ dấu trên heading/nút/placeholder/bảng mono. *(code-level PASS; chưa xác minh trực quan bằng browser — ghi nhận nợ nhỏ)*
+  - [x] Rà responsive 375px/768px/1280px (không tràn ngang), a11y (landmark, heading, label, aria-invalid/aria-describedby, focus-visible, bàn phím cho menu/dialog), font tiếng Việt đủ dấu trên heading/nút/placeholder/bảng mono. *(code-level PASS; kiểm tra trực quan browser 2026-12-25: `/`, `/shop`, `/product/razer-viper-v3-pro`, `/cart`, `/track-order`, `/login`, `/register`, `/checkout` ở 375px không tràn ngang; `/` + product ở 768/1280 không tràn; font `Cormorant Garamond`, `Be Vietnam Pro`, `JetBrains Mono` load; dấu tiếng Việt hiển thị đúng ở heading/nút/placeholder/bảng spec mono; user đã xác nhận tiếng Việt OK. Còn cảnh báo Next dev overlay `Date.now()` unstable value khi prerender — nợ nhỏ đã biết)*
   - [x] Sửa các lỗi UI phát sinh từ QA/E2E Phase 3–4.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review UI (có thể dùng browser tool/screenshot); kiểm font tiếng Việt.
 
 ### T-505 — QA tổng luồng MVP (success criteria PRD §8)
 - **Owner:** qa
-- **Trạng thái:** TODO
+- **Trạng thái:** IN_PROGRESS
 - **attempts:** 0/2
+- **Ghi chú bắt đầu (2026-12-25):** boss đã hoàn tất kiểm tra trực quan browser cho T-504 (375px toàn storefront chính, 768/1280 `/` + product; font tiếng Việt load đủ, user xác nhận OK) → chuyển sang T-505. Cần QA tổng đối chiếu PRD §8 + 15 user story; lưu ý cảnh báo Next dev overlay `Date.now()` unstable value khi prerender (`src/app/admin/layout.tsx:20` `AdminGuard`/`requireAdmin`), đã ghi nợ từ T-501/T-504.
 - **Phụ thuộc:** T-501, T-502, T-504
 - **Mục tiêu:** Kiểm tra độc lập toàn bộ MVP theo tiêu chí thành công PRD §8, không sửa file.
 - **AC:**
