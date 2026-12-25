@@ -3,17 +3,33 @@
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { z, type ZodError } from "zod";
+import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { cartItemsSchema, checkoutSchema } from "@/lib/validators/checkout";
 import { orderCodeSchema, uuidSchema } from "@/lib/validators/common";
+import { voucherCodeSchema } from "@/lib/validators/voucher";
 import { getMediaUrl } from "@/server/lib/media-url";
 import { ORDER_ACCESS_COOKIE, signOrderAccessToken } from "@/server/lib/order-access";
 import { computeShippingFee } from "@/server/lib/pricing";
 import { getSiteSettings } from "@/server/queries/public";
-import type { ActionResult, CheckoutLine, CheckoutSummary } from "@/types/domain";
+import type {
+  ActionResult,
+  CheckoutLine,
+  CheckoutSummary,
+  ErrorCode,
+} from "@/types/domain";
 
 const ORDER_ACCESS_MAX_AGE_SECONDS = 86_400;
-const SAFE_MEDIA_PATH = /^(products|categories|brands)\/[A-Za-z0-9._-]+$/;
+const SAFE_MEDIA_PATH = /^(products|categories|brands|banners|editorial)\/[A-Za-z0-9._-]+$/;
+
+const voucherRowSchema = z.object({
+  code: z.string().min(1),
+  discount_percent: z.number().int().min(1).max(100),
+  min_subtotal: z.number().int().safe().nonnegative(),
+  max_discount: z.number().int().safe().positive().nullable(),
+  starts_at: z.string().nullable(),
+  ends_at: z.string().nullable(),
+});
 
 const previewProductRowSchema = z.object({
   id: uuidSchema,
@@ -26,11 +42,17 @@ const previewProductRowSchema = z.object({
 });
 const previewProductRowsSchema = z.array(previewProductRowSchema);
 
+const optionalVoucherCodeSchema = z.preprocess(
+  (value: unknown) => (typeof value === "string" && value.trim() === "" ? null : value),
+  voucherCodeSchema.nullable().optional(),
+);
+
 const createOrderSuccessSchema = z.object({
   ok: z.literal(true),
   order_code: orderCodeSchema,
   order_id: uuidSchema.optional(),
   idempotent: z.boolean().optional(),
+  discount_amount: z.number().int().safe().nonnegative().optional(),
 });
 
 const createOrderFailureSchema = z.object({
@@ -77,6 +99,23 @@ function internalFailure(): ActionResult<never> {
     ok: false,
     code: "INTERNAL",
     error: "Đã có lỗi xảy ra, vui lòng thử lại.",
+  };
+}
+
+const VOUCHER_ERROR_MESSAGES: Record<string, string> = {
+  VOUCHER_NOT_FOUND: "Mã giảm giá không tồn tại.",
+  VOUCHER_INACTIVE: "Mã giảm giá đã bị tắt.",
+  VOUCHER_EXPIRED: "Mã giảm giá không trong thời hạn áp dụng.",
+  VOUCHER_MIN_SUBTOTAL: "Đơn hàng chưa đạt giá trị tối thiểu để dùng mã giảm giá.",
+  VOUCHER_EXHAUSTED: "Mã giảm giá đã hết lượt sử dụng.",
+  VOUCHER_ALREADY_USED: "Bạn đã sử dụng mã giảm giá này.",
+};
+
+function voucherFailure(code: string): ActionResult<never> {
+  return {
+    ok: false,
+    code: code as ErrorCode,
+    error: VOUCHER_ERROR_MESSAGES[code] ?? "Mã giảm giá không hợp lệ.",
   };
 }
 
@@ -162,6 +201,13 @@ function mapCreateOrderFailure(failure: CreateOrderFailure): ActionResult<never>
         code: "TOKEN_CONFLICT",
         error: "Phiên đặt hàng không hợp lệ, vui lòng tải lại trang và thử lại.",
       };
+    case "VOUCHER_NOT_FOUND":
+    case "VOUCHER_INACTIVE":
+    case "VOUCHER_EXPIRED":
+    case "VOUCHER_MIN_SUBTOTAL":
+    case "VOUCHER_EXHAUSTED":
+    case "VOUCHER_ALREADY_USED":
+      return voucherFailure(failure.code);
     case "INVALID_INPUT":
       return {
         ok: false,
@@ -248,10 +294,39 @@ function mapPreviewLine(
   };
 }
 
-export async function previewCheckout(items: unknown): Promise<ActionResult<CheckoutSummary>> {
+async function readVoucherForPreview(code: string) {
+  // D-034: RLS vouchers chỉ cho admin đọc; preview lookup dùng anon client,
+  // chỉ cột an toàn + lọc is_active/window ngay trong query (không cache).
+  const supabase = createPublicClient();
+  const nowIso = new Date().toISOString();
+  const { data, error } = await supabase
+    .from("vouchers")
+    .select("code, discount_percent, min_subtotal, max_discount, starts_at, ends_at")
+    .eq("code", code)
+    .eq("is_active", true)
+    .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
+    .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return voucherRowSchema.nullable().safeParse(data);
+}
+
+export async function previewCheckout(
+  items: unknown,
+  voucherCode?: unknown,
+): Promise<ActionResult<CheckoutSummary>> {
   const parsedItems = cartItemsSchema.safeParse(items);
   if (!parsedItems.success) {
     return validationFailure(parsedItems.error);
+  }
+
+  const parsedVoucher = optionalVoucherCodeSchema.safeParse(voucherCode);
+  if (!parsedVoucher.success) {
+    return voucherFailure("VOUCHER_NOT_FOUND");
   }
 
   try {
@@ -271,6 +346,33 @@ export async function previewCheckout(items: unknown): Promise<ActionResult<Chec
     const settings = await getSiteSettings();
     const shippingFee = computeShippingFee(subtotal, settings);
 
+    // Preview là tham khảo (D-034): không kiểm usage_limit/redemption ở đây.
+    let discountAmount = 0;
+    let voucher: CheckoutSummary["voucher"] = null;
+    if (parsedVoucher.data) {
+      const parsedRow = await readVoucherForPreview(parsedVoucher.data);
+      if (!parsedRow.success) {
+        return voucherFailure("VOUCHER_NOT_FOUND");
+      }
+      const row = parsedRow.data;
+      if (row === null) {
+        return voucherFailure("VOUCHER_NOT_FOUND");
+      }
+      if (subtotal < row.min_subtotal) {
+        return voucherFailure("VOUCHER_MIN_SUBTOTAL");
+      }
+
+      discountAmount = Math.min(
+        Math.floor((subtotal * row.discount_percent) / 100),
+        row.max_discount ?? subtotal,
+        subtotal,
+      );
+      if (discountAmount <= 0) {
+        return voucherFailure("VOUCHER_MIN_SUBTOTAL");
+      }
+      voucher = { code: row.code, discountPercent: row.discount_percent };
+    }
+
     return {
       ok: true,
       data: {
@@ -278,7 +380,9 @@ export async function previewCheckout(items: unknown): Promise<ActionResult<Chec
         subtotal,
         shippingFee,
         freeShippingThreshold: settings.freeShippingThreshold,
-        total: subtotal + shippingFee,
+        discountAmount,
+        voucher,
+        total: subtotal - discountAmount + shippingFee,
         hasInvalidLines,
       },
     };
@@ -319,6 +423,7 @@ export async function createOrder(
       p_note: data.note ?? null,
       p_payment_method: data.paymentMethod,
       p_client_token: data.clientToken,
+      p_voucher_code: data.voucherCode ?? null,
     });
 
     if (rpcError) {
@@ -344,6 +449,9 @@ export async function createOrder(
 
     // Stock changed: expire the cached catalog for read-your-own-writes.
     updateTag("products");
+    if (data.voucherCode) {
+      updateTag("vouchers");
+    }
 
     const token = signOrderAccessToken(orderCode);
     const cookieStore = await cookies();

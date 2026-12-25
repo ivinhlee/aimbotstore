@@ -33,7 +33,7 @@ const stockSchema = z.number().int().safe().nonnegative();
 const ORDER_SUMMARY_SELECT =
   "id, order_code, order_status, payment_method, payment_status, total, created_at, order_items(quantity)";
 const ORDER_DETAIL_SELECT =
-  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total)";
+  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total)";
 const ADMIN_PRODUCT_SELECT =
   "id, name, slug, primary_image_path, price, sale_price, stock, category_id, category_name, is_active, is_featured, updated_at";
 const ADMIN_PRODUCT_DETAIL_SELECT =
@@ -91,6 +91,9 @@ const orderDetailRowSchema = z.object({
   payment_status: paymentStatusSchema,
   order_status: orderStatusSchema,
   subtotal: amountSchema,
+  discount_amount: amountSchema,
+  voucher_code: z.string().nullable(),
+  voucher_discount_percent: z.number().int().nullable(),
   shipping_fee: amountSchema,
   total: amountSchema,
   created_at: z.string(),
@@ -293,6 +296,9 @@ function mapOrderDetail(value: unknown): OrderDetail | null {
     shippingAddress: row.shipping_address,
     note: row.note,
     subtotal: row.subtotal,
+    discountAmount: row.discount_amount,
+    voucherCode: row.voucher_code,
+    voucherDiscountPercent: row.voucher_discount_percent,
     shippingFee: row.shipping_fee,
     total: row.total,
     items: row.order_items.map((item) => ({

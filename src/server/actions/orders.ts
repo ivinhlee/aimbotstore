@@ -24,6 +24,9 @@ const orderLookupRowSchema = z.object({
   payment_status: paymentStatusSchema,
   order_status: orderStatusSchema,
   subtotal: amountSchema,
+  discount_amount: amountSchema,
+  voucher_code: z.string().nullable(),
+  voucher_discount_percent: z.number().int().nullable(),
   shipping_fee: amountSchema,
   total: amountSchema,
   created_at: z.string(),
@@ -78,7 +81,7 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
     const { data: orderData, error: orderError } = await adminClient
       .from("orders")
       .select(
-        "id, order_code, phone, email, customer_name, shipping_address, payment_method, payment_status, order_status, subtotal, shipping_fee, total, created_at",
+        "id, order_code, phone, email, customer_name, shipping_address, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at",
       )
       .eq("order_code", parsedInput.data.orderCode)
       .maybeSingle();
@@ -123,6 +126,9 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
           lineTotal: item.line_total,
         })),
         subtotal: order.subtotal,
+        discountAmount: order.discount_amount,
+        voucherCode: order.voucher_code,
+        voucherDiscountPercent: order.voucher_discount_percent,
         shippingFee: order.shipping_fee,
         total: order.total,
         createdAt: order.created_at,

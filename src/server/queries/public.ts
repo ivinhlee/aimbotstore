@@ -10,8 +10,12 @@ import { getMediaUrl } from "@/server/lib/media-url";
 import type {
   BrandItem,
   CategoryItem,
+  EditorialCard,
+  EditorialPost,
   ProductCard,
   ProductDetail,
+  FeaturedGroupCard,
+  BannerItem,
   ShopParams,
   SiteSettings,
 } from "@/types/domain";
@@ -123,7 +127,7 @@ function throwQueryError(error: { message: string } | null, operation: string): 
 }
 
 function safeMediaUrl(storagePath: string | null | undefined): string | null {
-  if (!storagePath || !/^(products|categories|brands)\/[A-Za-z0-9._-]+$/.test(storagePath)) {
+  if (!storagePath || !/^(products|categories|brands|banners|editorial)\/[A-Za-z0-9._-]+$/.test(storagePath)) {
     return null;
   }
 
@@ -156,6 +160,25 @@ function mapProductCard(
     imageUrl: safeMediaUrl(row.primary_image_path),
     imageAlt: imageAlt?.trim() || row.name,
     brandName: row.brand_name,
+  };
+}
+
+type EditorialRow = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  cover_path: string | null;
+  body?: string;
+  published_at: string;
+};
+
+function mapEditorialCard(row: EditorialRow): EditorialCard {
+  return {
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    coverUrl: safeMediaUrl(row.cover_path),
+    publishedAt: row.published_at,
   };
 }
 
@@ -473,4 +496,160 @@ export async function getRelatedProducts(
   const rows = (data ?? []) as unknown as CatalogProductRow[];
   const imageAlts = await getPrimaryImageAltMap(rows.map((row) => row.id));
   return rows.map((row) => mapProductCard(row, imageAlts.get(row.id)));
+}
+
+export async function getActiveBanners(): Promise<BannerItem[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("banners");
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("home_banners")
+    .select("id, title, subtitle, image_path, href, sort_order")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+
+  throwQueryError(error, "home banners");
+
+  return ((data ?? []) as unknown as {
+    id: string;
+    title: string;
+    subtitle: string | null;
+    image_path: string | null;
+    href: string | null;
+    sort_order: number;
+  }[]).map((row) => ({
+    id: row.id,
+    title: row.title,
+    subtitle: row.subtitle,
+    imageUrl: safeMediaUrl(row.image_path),
+    href: row.href,
+    sortOrder: row.sort_order,
+  }));
+}
+
+export async function getFeaturedGroups(): Promise<{
+  groups: FeaturedGroupCard[];
+  fallback: ProductCard[];
+}> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("featured", "products");
+
+  const supabase = createPublicClient();
+  const groupResult = await supabase
+    .from("featured_groups")
+    .select(
+      "id, name, description, sort_order, featured_group_products(product_id, sort_order, catalog_products(id, name, slug, price, sale_price, effective_price, stock, primary_image_path, brand_name, created_at, is_featured))",
+    )
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+
+  throwQueryError(groupResult.error, "featured groups");
+
+  const rows = (groupResult.data ?? []) as unknown as {
+    id: string;
+    name: string;
+    description: string | null;
+    featured_group_products: {
+      product_id: string;
+      sort_order: number;
+      catalog_products: CatalogProductRow | null;
+    }[];
+  }[];
+
+  if (rows.length === 0) {
+    // Fallback D-033: không có group → is_featured top 8.
+    const supabaseFallback = createPublicClient();
+    const fallbackResult = await supabaseFallback
+      .from("catalog_products")
+      .select("id, name, slug, price, sale_price, effective_price, stock, primary_image_path, brand_name, created_at, is_featured")
+      .eq("is_featured", true)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(HOME_LIMITS.featuredProducts);
+
+    throwQueryError(fallbackResult.error, "featured fallback products");
+    const fallbackRows = (fallbackResult.data ?? []) as unknown as CatalogProductRow[];
+    const imageAlts = await getPrimaryImageAltMap(fallbackRows.map((row) => row.id));
+
+    return {
+      groups: [],
+      fallback: fallbackRows.map((row) => mapProductCard(row, imageAlts.get(row.id))),
+    };
+  }
+
+  const groups: FeaturedGroupCard[] = [];
+  const allProductIds: string[] = [];
+  for (const row of rows) {
+    const entries = [...row.featured_group_products].sort(
+      (a, b) => a.sort_order - b.sort_order || a.product_id.localeCompare(b.product_id),
+    );
+    for (const entry of entries) {
+      if (entry.catalog_products) {
+        allProductIds.push(entry.catalog_products.id);
+      }
+    }
+  }
+  const imageAlts = await getPrimaryImageAltMap([...new Set(allProductIds)]);
+
+  for (const row of rows) {
+    const entries = [...row.featured_group_products].sort(
+      (a, b) => a.sort_order - b.sort_order || a.product_id.localeCompare(b.product_id),
+    );
+    const products = entries
+      .map((entry) =>
+        entry.catalog_products
+          ? mapProductCard(entry.catalog_products, imageAlts.get(entry.catalog_products.id))
+          : null,
+      )
+      .filter((product): product is ProductCard => product !== null);
+    groups.push({ id: row.id, name: row.name, description: row.description, products });
+  }
+
+  return { groups, fallback: [] };
+}
+
+export async function getPublishedEditorialPosts(limit = 3): Promise<EditorialCard[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("editorial");
+
+  const safeLimit = z.number().int().min(1).max(20).catch(3).parse(limit);
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("editorial_posts")
+    .select("slug, title, excerpt, cover_path, published_at")
+    .eq("status", "published")
+    .order("published_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(safeLimit);
+
+  throwQueryError(error, "editorial posts");
+  return ((data ?? []) as unknown as EditorialRow[]).map(mapEditorialCard);
+}
+
+export async function getEditorialPost(slug: string): Promise<EditorialPost | null> {
+  "use cache";
+  cacheLife("minutes");
+
+  const safeSlug = slugSchema.parse(slug);
+  cacheTag("editorial", `editorial:${safeSlug}`);
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("editorial_posts")
+    .select("slug, title, excerpt, cover_path, body, published_at")
+    .eq("slug", safeSlug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  throwQueryError(error, "editorial post detail");
+  if (!data) return null;
+
+  const row = data as unknown as EditorialRow;
+  return { ...mapEditorialCard(row), body: row.body ?? "" };
 }

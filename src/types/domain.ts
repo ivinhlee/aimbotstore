@@ -17,6 +17,15 @@ export type ErrorCode =
   | "EMAIL_TAKEN"
   | "FILE_TOO_LARGE"
   | "UNSUPPORTED_FILE_TYPE"
+  | "VOUCHER_NOT_FOUND"
+  | "VOUCHER_INACTIVE"
+  | "VOUCHER_EXPIRED"
+  | "VOUCHER_MIN_SUBTOTAL"
+  | "VOUCHER_EXHAUSTED"
+  | "VOUCHER_ALREADY_USED"
+  | "VOUCHER_IN_USE"
+  | "CODE_TAKEN"
+  | "PRODUCT_NOT_FOUND"
   | "INTERNAL";
 
 export type ActionResult<T> =
@@ -149,6 +158,8 @@ export type CheckoutSummary = {
   subtotal: number;
   shippingFee: number;
   freeShippingThreshold: number;
+  discountAmount: number;
+  voucher: { code: string; discountPercent: number } | null;
   total: number;
   hasInvalidLines: boolean;
 };
@@ -186,6 +197,9 @@ export type OrderDetail = {
   shippingAddress: string;
   note: string | null;
   subtotal: number;
+  discountAmount: number;
+  voucherCode: string | null;
+  voucherDiscountPercent: number | null;
   shippingFee: number;
   total: number;
   items: OrderItemSnapshot[];
@@ -263,4 +277,45 @@ export type DashboardStats = {
   revenue: number;
   totalProducts: number;
   activeProducts: number;
+};
+
+export type BannerItem = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  href: string | null;
+  sortOrder: number;
+};
+
+export type FeaturedGroupCard = {
+  id: string;
+  name: string;
+  description: string | null;
+  products: ProductCard[];
+};
+
+export type EditorialCard = {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  coverUrl: string | null;
+  publishedAt: string;
+};
+
+export type EditorialPost = EditorialCard & { body: string };
+
+export type VoucherAdminRow = {
+  id: string;
+  code: string;
+  discountPercent: number;
+  minSubtotal: number;
+  maxDiscount: number | null;
+  usageLimit: number | null;
+  usageCount: number;
+  isActive: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  redemptionCount: number;
+  updatedAt: string;
 };

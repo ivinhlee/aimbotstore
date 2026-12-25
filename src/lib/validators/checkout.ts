@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { voucherCodeSchema } from "@/lib/validators/voucher";
 import {
   emailSchema,
   fullNameSchema,
@@ -50,6 +51,11 @@ const optionalNoteSchema = z.preprocess(
   z.string().trim().max(500, "Ghi chú không được vượt quá 500 ký tự").nullable().optional(),
 );
 
+const optionalVoucherSchema = z.preprocess(
+  (value: unknown) => (typeof value === "string" && value.trim() === "" ? null : value),
+  voucherCodeSchema.nullable().optional(),
+);
+
 export const checkoutSchema = z
   .object({
     customerName: fullNameSchema,
@@ -64,6 +70,7 @@ export const checkoutSchema = z
     paymentMethod: z.enum(["cod", "bank_transfer", "mock_online"]),
     clientToken: uuidSchema,
     items: cartItemsSchema,
+    voucherCode: optionalVoucherSchema,
   })
   .strict();
 

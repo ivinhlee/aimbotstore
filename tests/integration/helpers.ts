@@ -336,6 +336,7 @@ export type CreateOrderArgs = {
   items: { productId: string; quantity: number }[];
   clientToken?: string | null;
   paymentMethod?: "cod" | "bank_transfer" | "mock_online";
+  voucherCode?: string | null;
   customerName?: string;
   phone?: string;
   email?: string | null;
@@ -356,11 +357,12 @@ export async function callCreateOrder(
     p_items: items,
     p_customer_name: args.customerName ?? "T503 Customer",
     p_phone: args.phone ?? "0901234567",
-    p_email: args.email ?? null,
+    p_email: args.email ?? undefined,
     p_shipping_address: args.shippingAddress ?? "123 Test Street, District 1",
-    p_note: args.note ?? null,
+    p_note: args.note ?? undefined,
     p_payment_method: args.paymentMethod ?? "cod",
-    p_client_token: args.clientToken ?? null,
+    p_client_token: args.clientToken ?? undefined,
+    p_voucher_code: args.voucherCode ?? undefined,
   });
 
   if (error) {
@@ -431,7 +433,7 @@ export async function restoreSettings(service: DbClient, snapshot: SettingSnapsh
     if (entry.exists) {
       const { error } = await service
         .from("site_settings")
-        .upsert({ key, value: entry.value }, { onConflict: "key" });
+        .upsert({ key, value: entry.value as NonNullable<Json> }, { onConflict: "key" });
       assertNoError(error, `restore site_settings ${key}`);
     } else {
       const { error } = await service.from("site_settings").delete().eq("key", key);
@@ -441,7 +443,9 @@ export async function restoreSettings(service: DbClient, snapshot: SettingSnapsh
 }
 
 export async function setSetting(service: DbClient, key: string, value: Json): Promise<void> {
-  const { error } = await service.from("site_settings").upsert({ key, value }, { onConflict: "key" });
+  const { error } = await service
+    .from("site_settings")
+    .upsert({ key, value: value as NonNullable<Json> }, { onConflict: "key" });
   assertNoError(error, `set site_settings ${key}`);
 }
 
