@@ -307,3 +307,40 @@
   3. **Biến môi trường mới (chỉ local/agent, không đưa lên Vercel):** `SUPABASE_ACCESS_TOKEN` (access token / scoped token của Supabase CLI), `SUPABASE_DB_PASSWORD` (mật khẩu DB của project đích — với T-404/T-503 là test project), tùy chọn `SUPABASE_YES=true`. Đã ghi tên + mô tả vào `.env.example`.
   4. **`vitest.config.ts`** nạp `.env.local` vào `process.env` và include `tests/integration/**/*.test.ts` để T-503 chạy/skip theo env test; **`playwright.config.ts`** nạp `.env.local` để `E2E_*` hoạt động ở T-501/T-502. `.gitignore` thêm `supabase/.temp/`. `devops` được quyền sửa `scripts/**`.
 - **Hệ quả:** User chỉ cần điền các biến vào `.env.local` (không gửi chat) và `/reload`; backend tự push migrations/seed lên test project rồi chạy integration test làm bằng chứng T-404. Không đổi code ứng dụng/schema.
+
+## D-033 — Storefront khối nội dung Phase 7: banner, featured groups, editorial, shell dùng chung
+
+- **Ngày:** 2026-12-25
+- **Trạng thái:** Proposed — `architect` đề xuất trong T-701; chờ `boss`/user review trước khi giao task triển khai (Phase 7).
+- **Bối cảnh:** Yêu cầu user 2026-12-25 làm mới trang chủ + header/footer dùng chung theo tinh thần ảnh tham khảo ATK (chỉ bố cục/tương tác, không sao chép nhận diện), quản lý nội dung trong `/admin`; giữ single-vendor, MVP, không thêm dịch vụ ngoài.
+- **Quyết định đề xuất:**
+  1. **Tận dụng bảng hiện có:** danh mục tiếp tục `categories`; `products.is_featured` + `products_active_featured_idx` giữ nguyên cho sort `featured` ở `/shop` và cho fallback khi chưa cấu hình curated groups. Không đổi schema bảng hiện có ngoài phần `orders` cho voucher (D-034).
+  2. **Bảng mới (additive migration nối tiếp `202612240001`):** `home_banners`, `featured_groups`, `featured_group_products`, `editorial_posts` (chi tiết §3.11–§3.14 của `docs/ARCHITECTURE.md`, gồm CHECK, FK, index, RLS). Timestamps UTC; tiền VND lưu `bigint`; trạng thái `text` + CHECK (D-020).
+  3. **Thứ tự & curated:** featured group sắp theo `featured_groups.sort_order, id`; sản phẩm trong nhóm sắp theo `featured_group_products.sort_order, product_id`; một sản phẩm chỉ xuất hiện một lần trong cùng nhóm (PK `(group_id, product_id)`); giới hạn mềm 12 sản phẩm/nhóm áp ở validator.
+  4. **Nội dung tĩnh:** cam kết dịch vụ/trust là nội dung tĩnh trong code (frontend), không bảng CMS; liên kết footer lấy `site_settings` hiện có + link nội bộ cố định; header promo (text + href) đọc từ 2 key mới `promo_nav_text`, `promo_nav_href` trong `site_settings`.
+  5. **Ảnh:** dùng bucket `media` hiện tại; prefix mới `banners/`, `editorial/`; `uploadMedia` mở rộng `kind` với 2 giá trị này; `getMediaUrl` giữ nguyên; nén/OG không thêm.
+  6. **Editorial body:** plain text + Markdown tối giản (đoạn, heading 2/3, in đậm/nghiêng, danh sách, link nội bộ, quote), render an toàn không dùng `dangerouslySetInnerHTML` từ input không kiểm soát; không hỗ trợ raw HTML; draft không lộ ra storefront (kể cả có slug đoán được).
+  7. **Cache/invalidation:** query public mới dùng `"use cache"` + `cacheLife('minutes')`; tag chi tiết theo §10 bổ sung; admin CRUD gọi `updateTag` sau khi ghi thành công.
+- **Phương án cân nhắc:** (a) bảng curated riêng cho featured — chọn vì hỗ trợ nhóm + thứ tự tường minh; (b) chỉ dùng `products.is_featured` + thêm cột `featured_sort` vào `products` — không chọn vì không nhóm được và phình bảng sản phẩm; (c) CMS ngoài (Sanity/Contentful) — không chọn vì thêm dịch vụ ngoài, trái ràng buộc MVP.
+- **Hệ quả:** Backend tạo migration + RLS + validator/action/query/types theo §3.11–§3.14, §6.5–§6.7, §10, §12; frontend tạo page map theo §7.5–§7.6. Không sửa migration đã áp dụng. Không tự ý đổi thứ tự hiển thị `/shop` hiện tại.
+
+## D-034 — Voucher giảm theo phần trăm tại checkout (đề xuất MVP)
+
+- **Ngày:** 2026-12-25
+- **Trạng thái:** Accepted — boss/user chốt 4 rule voucher ngày 2026-12-26 (chi tiết tại "Quyết định được chốt" cuối mục).
+- **Bối cảnh:** T-701 yêu cầu voucher giảm %, dùng tại checkout; rule cụ thể chưa được user chốt. Cần proposal đơn giản, an toàn, dễ kiểm thử.
+- **Quyết định đề xuất:**
+  1. **Giá trị giảm:** `discount_percent` là số nguyên `1..100`. `discount_amount = min(subtotal * discount_percent / 100 floored về đồng, max_discount nếu có)`; `discount_amount <= subtotal` (không âm, không vượt quá tiền hàng). Tiền tính bằng `numeric`/`bigint` trong DB, không dùng float JS để tính cuối cùng.
+  2. **Base tính giảm & phí ship:** áp dụng trên **subtotal** (tổng `COALESCE(sale_price, price) * quantity` của các dòng hợp lệ theo giá hiện tại trong DB), **trước** phí ship; không giảm phí ship. Công thức mới: `total = subtotal - discount_amount + shipping_fee`.
+  3. **Điều kiện áp dụng:** `min_subtotal >= 0` (mặc định 0); voucher phải `is_active = true` và `starts_at <= now() < ends_at`; `usage_limit` tổng là tùy chọn (`null` = không giới hạn), kiểm tra `usage_count < usage_limit`; `usage_count` tăng 1 trong cùng transaction tạo đơn; snapshot `voucher_id`, `voucher_code`, `voucher_discount_percent`, `discount_amount` vào `orders` (giữ được kể cả khi voucher bị xóa/disable sau này; FK `ON DELETE SET NULL`).
+  4. **Giới hạn theo khách:** tài khoản đã đăng nhập dùng tối đa 1 lần/voucher (bảng `voucher_redemptions` + partial unique `(voucher_id, user_id)`); **guest** chỉ chịu giới hạn tổng `usage_limit` — chưa có định danh ổn định, không lưu SĐT/hash ở MVP (đây là **điểm cần chốt** vì dễ lạm dụng). Một đơn chỉ nhận 1 voucher, không stacking.
+  5. **Nguyên tắc tin cậy:** `previewCheckout(items, voucherCode?)` và `createOrder` nhận **code** (không nhận số tiền/percent/total). Cả hai tính lại từ DB; `createOrder` gọi RPC `create_order` (mở rộng) transaction: khóa sản phẩm theo `product_id` → tính subtotal hiện tại → khóa voucher `FOR UPDATE` → kiểm tra active/window/min_subtotal/limit/tài khoản → tính discount → ghi order + items + `voucher_redemptions` + tăng `usage_count` + trừ kho. Bất kỳ lỗi nào rollback toàn bộ. Hủy đơn **không** hoàn lượt voucher trong MVP (điểm cần chốt).
+  6. **Preview cũng là tham khảo:** preview có thể thành công nhưng `createOrder` thất bại do tranh chấp lượt cuối; RPC trả mã lỗi rõ để UI báo lại. Idempotency `client_token` giữ nguyên: retry cùng token trả lại đơn cũ, không tăng lượt lần 2 (từng lỗi được rollback nên không tăng usage_count).
+  7. **Voucher admin CRUD:** bật/tắt `is_active`; xóa chỉ khi chưa có redemption, hoặc chuyển sang disable thay vì xóa cứng (điểm cần chốt; đề xuất disable-only nếu đã có đơn).
+  8. **UI hiển thị:** checkout nhập mã → áp dụng → hiển thị dòng giảm giá; thay đổi giỏ/bước checkout làm preview cũ hết hiệu lực và tự tính lại; `CheckoutSummary` bổ sung `discountAmount`, `voucher` (nullable) và `total` sau giảm; `OrderDetail` bổ sung voucher snapshot.
+- **Quyết định được chốt (boss/user, 2026-12-26):**
+  1. **Guest:** chỉ chịu global `usage_limit`; **không** giới hạn theo SĐT/email (không lưu định danh guest).
+  2. **Hủy đơn:** **không** hoàn lượt voucher trong MVP (`usage_count` không giảm, `voucher_redemptions` không xóa khi `cancelled`).
+  3. **Voucher đã có redemption:** **disable-only** — không cho xóa cứng (action `deleteVoucher` trả `VOUCHER_IN_USE`).
+  4. **Sửa voucher sau khi có redemption:** khóa các trường tài chính (`code`, `discount_percent`, `min_subtotal`, `max_discount`); chỉ cho bật/tắt `is_active`, sửa `starts_at`/`ends_at`, và tăng `usage_limit` (≥ `usage_count` hiện tại).
+- **Hệ quả:** Backend: migration mới (bảng `vouchers`, `voucher_redemptions`, cột `orders` mới + đổi CHECK `total`), thay RPC `create_order`, validators `voucherSchema`, action `previewCheckout`/`createOrder` mở rộng, admin actions; frontend: checkout UI. Chi tiết §3.15–§3.17, §5.8, §6.5–§6.7, §12 của `docs/ARCHITECTURE.md`.

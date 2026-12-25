@@ -211,7 +211,7 @@
 
 ### T-604 — Fix unstable current-time runtime logs
 - **Owner:** backend + frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** BLOCKED
 - **attempts:** 0/2
 - **Mục tiêu:** loại bỏ cảnh báo/error `Date.now()`/`new Date()` unstable while prerendering trên Vercel ở các route auth/admin/order mà không thay đổi luồng nghiệp vụ hoặc cơ chế bảo mật.
 - **Phạm vi/file:** `src/server/lib/order-access.ts`, `src/server/queries/orders.ts`, `src/app/admin/layout.tsx`, `src/app/(shop)/account/layout.tsx` và file route/layout cần thiết; không sửa package/config/env, không đọc `.env*`.
@@ -221,9 +221,9 @@
   - [x] Không dùng `instant = false` rộng hơn phạm vi cần thiết; `io()` đặt tại helper/layout phù hợp (QA review PASS).
   - [x] Lint, typecheck, test và build PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review diff và log/build output.
-- **Ghi chú QA (2026-12-25):** **Code QA PASS**, 0 Critical/Major/Minor. `npm run lint` PASS (0 lỗi; 1 warning pre-existing `.opencode/plugins/graphify.js:32`), `npm run typecheck` PASS, `npm run test` PASS (16 file/114 test), `npm run build` PASS (27 route, không có unstable-time error). Review xác nhận `io()` đúng guide, HMAC TTL/cookie/RLS/admin auth không đổi. **Chưa DONE:** cần deploy Preview từ branch fix và kiểm tra runtime logs các route AC; không đẩy Production trước khi user duyệt riêng.
-- **Ghi chú tiến độ (2026-12-25, boss):** backend xác nhận phần sửa hiện tại trong `src/server/auth.ts` và `src/server/queries/orders.ts`: thêm `await io()` trước Supabase Auth/HMAC clock reads, không đổi contract/auth/RLS/UI. Frontend review boundary: `getCurrentUser()` là helper dùng chung cho admin/account/login/register/checkout; guard vẫn nằm trong Suspense layouts và gọi helper này. Chờ Preview runtime validation; chưa commit/push/deploy code T-604.
-- **Ghi chú kiểm tra Vercel MCP (2026-12-25, boss):** project `aimbotstore` (`prj_cNt507So24ZrAf5ppiRJRa4wHbkR`, team `team_EAsg1dqDfqIaXT8JWuVRqKxe`), deployment production duy nhất `dpl_BCz6cfTRAHPMt2dYu6Tn2xQXjHDF` = commit `64aafaf` (chưa có code T-604). `get_runtime_errors(since=7d)`: **15 nhóm lỗi, tổng 141 lần, tất cả cùng một loại** `Next.js encountered the unstable value Date.now()/new Date() while prerendering` trên `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`, `/admin/brands`, `/admin/settings`, `/admin/orders`, `/admin/orders/[id]`, `/account`, `/account/orders`, `/checkout`, `/login`, `/register`, `/order/[code]`; lần cuối 2026-12-25T14:01:28Z. Stack: `createServerClient` → `onAuthStateChange` → `_emitInitialSession` → `__loadSession` (`Date.now()` trong `@supabase/auth-js`) cho các route auth; `/order/[code]` là `new Date()` từ `verifyOrderAccessToken`. Không có nhóm lỗi nào khác (không phải lỗi DB/500/secret). `get_runtime_logs` bị giới hạn retention Hobby (1h) nên không đọc được log cũ. Hiện working tree đã có thay đổi của T-604 ở đúng 4 file trong phạm vi (`auth.ts`, `orders.ts`, `admin/layout.tsx`, `account/layout.tsx` — thêm `await io()`), chưa commit/QA/deploy.
+- **Ghi chú QA (2026-12-25):** **Code QA PASS**, không có finding. `npm run lint` PASS (0 lỗi; 1 warning có sẵn `.opencode/plugins/graphify.js:32`), `npm run typecheck` PASS, `npm run test` PASS (16 file/114 test), `npm run build` PASS (27 route; không có unstable-time error). Review xác nhận `io()` đặt đúng trước auth/HMAC/time reads; auth, admin authorization, HMAC/service-role và fallback RLS giữ nguyên. Runtime chưa xác minh: Preview deployment `dpl_5AsxsGDjaKGZyU9gUkYFbRV3Bfdd` từ commit `2c0a36b` bị build fail do URL không hợp lệ tại `src/app/layout.tsx:35`. User báo đã sửa cấu hình; Vercel env metadata cho thấy biến Preview vừa được cập nhật, nhưng deployment mới nhất của branch vẫn là deployment ERROR cũ (chưa thấy Preview redeploy sau chỉnh sửa). T-604 **BLOCKED**, attempts `0/2`, chờ redeploy Preview rồi kiểm tra Runtime Errors. Không deploy Production.
+- **Ghi chú tiến độ (2026-12-25, boss):** code T-604 đã commit `2c0a36b` (`fix(next): avoid unstable auth time during prerender`) trên branch `fix/t604-runtime-prerender` và push thành công; chỉ gồm `src/server/auth.ts`, `src/server/queries/orders.ts`, `docs/TASKS.md`. Vercel Preview build đang bị chặn bởi `SITE_URL` không hợp lệ (dấu `]` dư); chờ user sửa qua Dashboard trước khi xác minh runtime.
+- **Ghi chú kiểm tra Vercel MCP (2026-12-25, boss):** project `aimbotstore` (`prj_cNt507So24ZrAf5ppiRJRa4wHbkR`, team `team_EAsg1dqDfqIaXT8JWuVRqKxe`), deployment production duy nhất `dpl_BCz6cfTRAHPMt2dYu6Tn2xQXjHDF` = commit `64aafaf` (chưa có code T-604). `get_runtime_errors(since=7d)`: **15 nhóm lỗi, tổng 141 lần, tất cả cùng một loại** `Next.js encountered the unstable value Date.now()/new Date() while prerendering` trên `/admin`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`, `/admin/brands`, `/admin/settings`, `/admin/orders`, `/admin/orders/[id]`, `/account`, `/account/orders`, `/checkout`, `/login`, `/register`, `/order/[code]`; lần cuối 2026-12-25T14:01:28Z. Stack: `createServerClient` → `onAuthStateChange` → `_emitInitialSession` → `__loadSession` (`Date.now()` trong `@supabase/auth-js`) cho các route auth; `/order/[code]` là `new Date()` từ `verifyOrderAccessToken`. Không có nhóm lỗi nào khác (không phải lỗi DB/500/secret). `get_runtime_logs` bị giới hạn retention Hobby (1h) nên không đọc được log cũ. Hiện working tree đã có thay đổi của T-604 ở `src/server/auth.ts` và `src/server/queries/orders.ts` (thêm `await io()` tại helper chung; hai layout không cần thay đổi), chưa commit/push/deploy.
 
 ---
 
@@ -250,6 +250,84 @@
   - [x] README hoàn chỉnh: giới thiệu, tính năng, stack, yêu cầu, cài đặt nhanh, biến môi trường, link `docs/DEPLOYMENT.md`, tài khoản/demo, cấu trúc thư mục, lệnh kiểm tra.
   - [x] `docs/TASKS.md` cập nhật trạng thái cuối; báo cáo tổng kết tiếng Việt cho user.
 - **Verify:** boss review; QA không cần (docs).
+
+---
+
+## Phase 7 — Storefront redesign (banner, featured, editorial, shell)
+
+> Yêu cầu user 2026-12-25: làm mới **trang chủ + header/footer dùng chung** theo tinh thần ảnh tham khảo ATK (bố cục/tương tác, không sao chép nhận diện), quản lý nội dung trong `/admin`. Thứ tự: **thiết kế/contract → backend → frontend → QA**; không `git push`/deploy/migration hosted nếu user chưa duyệt. Capability map + giả định đã được user xác nhận 2026-12-25.
+
+### T-701 — Thiết kế Phase 7: schema, contract, page map, AC
+- **Owner:** architect
+- **Trạng thái:** REVIEW
+- **attempts:** 0/2
+- **Ghi chú tiến độ (2026-12-26):** architect hoàn tất thiết kế + user chốt 4 rule voucher. `docs/ARCHITECTURE.md` v1.1: §3.11–3.16 (bảng `home_banners`, `featured_groups`, `featured_group_products`, `editorial_posts`, `vouchers`, `voucher_redemptions` + cột `orders` mới + CHECK total mới), §4.2/4.3 (RLS 6 bảng + prefix `banners/`, `editorial/`), §5.8 (RPC `create_order` mở rộng `p_voucher_code`, 6 mã lỗi `VOUCHER_*`, idempotency giữ nguyên), §5.9 (`admin_upsert_featured_group`), §6.5–6.7 (validators + actions `admin-content.ts`/`admin-vouchers.ts` + queries public), §7.5–7.6 (page map trang chủ + admin content + checkout voucher), §10 cache tags, §12 test plan, §13/§15 cập nhật. `docs/DECISIONS.md`: D-034 **Accepted** (guest global limit; hủy không hoàn lượt; disable-only; khóa trường tài chính), D-033 Proposed. `docs/PRD.md` v1.1 thêm mục 11 (US-P7-1..7). Lưu ý: ARCHITECTURE.md từng bị xóa nhầm trong phiên và viết lại — đã hậu kiểm, nội dung gốc giữ đủ. Boss review diff trước khi commit.
+- **Mục tiêu:** chốt thiết kế chi tiết cho homepage-content, content-admin, editorial, storefront-shell và **voucher giảm theo phần trăm áp dụng ở checkout**: schema/migration (banner, bài đăng, featured nhóm/thứ tự, ưu đãi header, voucher), RLS, query/action contract, page map (trang chủ + header/footer + `/admin` + checkout), mapping ảnh tham khảo → component, acceptance criteria và test plan; cập nhật `docs/ARCHITECTURE.md` + `docs/DECISIONS.md` + `docs/PRD.md` nếu cần.
+- **Phạm vi/file:** `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/PRD.md` (chỉ docs; không sửa code).
+- **Giả định đã chốt với user:** banner có link sản phẩm/URL + lịch bắt đầu/kết thúc; sản phẩm nổi bật chọn được + thứ tự/nhóm; cam kết nội dung tĩnh MVP; bài đăng quản lý trong admin; header/footer áp dụng toàn storefront. Voucher giảm theo %, dùng được tại checkout; các rule cụ thể (ngưỡng đơn tối thiểu, trần giảm, giới hạn lượt, thời hạn, cách tính/ghi nhận giảm giá) cần chốt trước khi thiết kế contract.
+- **Acceptance criteria:**
+  - [ ] Thiết kế tối thiểu đủ MVP, tận dụng bảng hiện có (`products.is_featured`, `categories`, `site_settings`) khi hợp lý; nêu rõ migration mới, RLS, cache tag, invalidation; voucher discount được validate và áp dụng nhất quán ở preview + transaction tạo đơn, không tin số tiền do client gửi.
+  - [ ] Contract đủ chi tiết cho backend/frontend chạy song song không trùng file: types, validators, server actions admin (Zod + check admin), server queries (cache tags), upload ảnh (bucket `media` prefix mới nếu cần), validate/preview voucher + snapshot voucher/discount vào order.
+  - [ ] Page map + mapping từng ảnh tham khảo → section/component, tương tác banner (auto-rotate, pause, swipe/peek), chuyển tab sản phẩm nổi bật (animation theo chiều, hiển thị đúng thông tin), header dropdown theo danh mục + ưu đãi, footer, nhập voucher ở checkout.
+  - [ ] Danh sách task triển khai đề xuất (ID, owner, phạm vi file, AC, phụ thuộc) + rủi ro/nợ.
+- **Verify:** boss review docs; QA review khi cần.
+
+### T-702 — Phase 7 backend: migration + RPC + validators + actions + queries
+- **Owner:** backend
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-701 (REVIEW→DONE), user duyệt push migration lên test project
+- **Phạm vi/file:** `supabase/migrations/202612260001_phase7_content_vouchers.sql` (tên đúng theo docs), `src/types/**`, `src/lib/validators/{banner,featured-group,editorial,voucher}.ts`, `src/server/actions/{admin-content,admin-vouchers,checkout}.ts`, `src/server/queries/{public,content}.ts`, `tests/**`
+- **AC:**
+  - [ ] Migration additive đúng §3.11–3.17 + RLS §4.2 + prefix Storage §4.3; không sửa migration cũ.
+  - [ ] RPC `create_order` mở rộng đúng §5.8 (6 mã `VOUCHER_*`, transaction, idempotency không tăng lượt) + `admin_upsert_featured_group` §5.9.
+  - [ ] Validators + admin actions + queries đúng §6.5–6.7 (admin check, Zod, `updateTag` đúng tag; voucher khóa trường tài chính khi có redemption, `VOUCHER_IN_USE`).
+  - [ ] Unit + integration test mới theo §12 (voucher happy/min_subtotal/limit/đã dùng/concurrency lượt cuối).
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
+
+### T-703 — Phase 7 frontend: trang chủ + header/footer
+- **Owner:** frontend
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-702 (queries sẵn sàng; có thể bắt đầu UI với mock sau khi contract chốt)
+- **Phạm vi/file:** `src/app/(shop)/page.tsx`, `src/components/shop/{hero-banner,featured-tabs,editorial-strip,site-header,site-footer}.tsx` (tên theo §7.5–7.6), `src/app/(shop)/editorial/[slug]/page.tsx`
+- **AC:**
+  - [ ] Trang chủ đúng bố cục + tương tác §7.5: hero auto-rotate 6s pause hover/focus, dots/arrow, mobile swipe/peek; featured tabs animation theo chiều, fallback `is_featured`; editorial strip 3 bài; trust block tĩnh.
+  - [ ] Header dropdown theo danh mục + promo bar theo `site_settings`; footer mới; tinh thần ATK, không copy nhận diện; responsive 375/768/1280, đủ dấu tiếng Việt.
+  - [ ] `/shop` + luồng hiện tại không đổi hành vi.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; kiểm tra trực quan browser.
+
+### T-704 — Phase 7 frontend: admin quản lý nội dung + voucher
+- **Owner:** frontend
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-702
+- **Phạm vi/file:** `src/app/admin/{banners,featured,editorial,vouchers}/page.tsx` + form components, `src/app/admin/settings` (2 key promo)
+- **AC:**
+  - [ ] CRUD banners/featured/editorial đúng contract §6.6 (upload ảnh prefix mới, validate, hiển thị lỗi tiếng Việt).
+  - [ ] Vouchers: tạo/sửa (khóa trường tài chính khi đã có redemption — disable input + giải thích), bật/tắt, `VOUCHER_IN_USE`; guard admin như các trang admin hiện có.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review.
+
+### T-705 — Phase 7 checkout voucher (backend + frontend)
+- **Owner:** backend + frontend
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-702, T-704
+- **Phạm vi/file:** `src/components/shop/checkout-form.tsx` (input voucher + summary discount), `src/server/actions/checkout.ts` (nếu còn thiếu), `src/app/(shop)/order/[code]/page.tsx` (snapshot hiển thị)
+- **AC:**
+  - [ ] Nhập mã → `previewCheckout` hiển thị `discountAmount` + total sau giảm; lỗi `VOUCHER_*` tiếng Việt cạnh input; đổi giỏ → tính lại.
+  - [ ] Đặt đơn thành công → đơn ghi snapshot voucher + discount; OrderDetail hiển thị; E2E đặt đơn có voucher PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`.
+
+### T-706 — QA Phase 7
+- **Owner:** qa
+- **Trạng thái:** TODO
+- **attempts:** 0/2
+- **Phụ thuộc:** T-703, T-704, T-705
+- **Mục tiêu:** QA tổng Phase 7 đối chiếu PRD mục 11 + AC từng task; không sửa file.
+- **AC:**
+  - [ ] lint/typecheck/test/build/test:e2e PASS; đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng; findings major/minor + verdict.
+- **Verify:** các lệnh trên.
 
 ---
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.0 — Final cho MVP |
-| **Ngày** | 2026-12-22 |
+| **Phiên bản** | 1.1 — Final MVP + Phase 7 (D-033/D-034) |
+| **Ngày** | 2026-12-26 |
 | **Owner** | `architect` (đề xuất) → `boss` chốt |
 | **Trạng thái** | Final MVP — các quyết định đã ghi trong `docs/DECISIONS.md` (D-001 → D-019) |
 
@@ -32,7 +32,7 @@
 - Nhiều người bán (multi-vendor), sàn marketplace (D-001).
 - Cổng thanh toán thật (VNPay, MoMo, Stripe…), hoàn tiền tự động (D-003).
 - Biến thể sản phẩm (màu/switch/phiên bản) — để sau MVP.
-- Đánh giá sản phẩm, mã giảm giá, danh sách yêu thích, blog/bài viết, đa ngôn ngữ, mobile app.
+- Đánh giá sản phẩm, danh sách yêu thích, đa ngôn ngữ, mobile app. *(Mã giảm giá voucher % và bài đăng editorial — trước đây loại trừ — được bổ sung ở Phase 7, xem mục 11.)*
 - Quản lý tồn kho nâng cao (lịch sử nhập/xuất kho, nhiều kho), đặt trước/backorder.
 - Vận chuyển tích hợp đơn vị giao hàng, tính phí theo tỉnh/thành, theo dõi vận đơn.
 - Tìm kiếm không dấu tiếng Việt / full-text search (D-018), gợi ý sản phẩm bằng AI.
@@ -401,6 +401,29 @@ Quy ước chung: mọi form validate bằng Zod ở client để phản hồi n
 | `site_settings` | Lưu DB (key-value jsonb), admin sửa ở `/admin/settings`; env chỉ cho hạ tầng/secret | D-019 |
 
 ## 10. Câu hỏi cần user chốt
+
+*(Không có câu hỏi mở — MVP đã chốt; Phase 7 đã chốt theo D-033/D-034.)*
+
+## 11. Phase 7 — Làm mới trang chủ + storefront shell + voucher (2026-12-25, D-033/D-034)
+
+> Yêu cầu user: làm mới trang chủ + header/footer theo tinh thần ảnh tham khảo ATK (bố cục/tương tác, không sao chép nhận diện), quản lý nội dung trong `/admin`; thêm voucher giảm % tại checkout. Chi tiết kỹ thuật (schema, contract, page map) ở `docs/ARCHITECTURE.md` §3.11–3.17, §5.8–5.9, §6.5–6.7, §7.5–7.6.
+
+### 11.1. Nội dung trang chủ (admin quản lý)
+
+| User story | AC |
+|---|---|
+| US-P7-1 Banner | Admin tạo/sửa/ẩn banner (ảnh, tiêu đề, phụ đề, link sản phẩm/URL nội bộ/URL ngoài an toàn, lịch `starts_at`/`ends_at`, thứ tự). Trang chủ hiển thị hero auto-rotate ~6s, pause khi hover/focus, dots + arrow, mobile swipe + peek; không banner → hero tĩnh. |
+| US-P7-2 Sản phẩm nổi bật | Admin tạo nhóm nổi bật (tên, thứ tự, bật/tắt) chọn tối đa 12 sản phẩm + thứ tự. Trang chủ hiển thị tabs nhóm (tối đa 4), chuyển tab có animation theo chiều; chưa có nhóm → fallback sản phẩm `is_featured`. |
+| US-P7-3 Editorial | Admin viết bài (slug, tiêu đề, tóm tắt, body Markdown tối giản, ảnh cover, draft/published + `published_at`). Trang chủ hiển thị strip 3 bài mới nhất; draft không lộ ở storefront. |
+| US-P7-4 Header promo + footer | Admin cấu hình `promo_nav_text`/`promo_nav_href` trong site settings → thanh ưu đãi trên header; header có dropdown theo danh mục; footer dùng `site_settings` + link nội bộ cố định. |
+
+### 11.2. Voucher giảm theo phần trăm (D-034 — Accepted 2026-12-26)
+
+| User story | AC |
+|---|---|
+| US-P7-5 Dùng voucher | Guest/customer nhập mã ở checkout → preview hiển thị dòng giảm giá; tổng = subtotal − discount + phí ship (giảm trên subtotal, trước phí ship, không giảm phí ship). Lỗi `VOUCHER_*` hiển thị tiếng Việt cạnh input. |
+| US-P7-6 Rule voucher | `discount_percent` 1..100; điều kiện: active, trong window, `min_subtotal`, `usage_limit` tổng (guest chỉ chịu global limit), mỗi tài khoản tối đa 1 lần/voucher; 1 đơn — 1 voucher; snapshot voucher + `discount_amount` vào đơn; hủy đơn không hoàn lượt. |
+| US-P7-7 Quản trị voucher | Admin CRUD voucher tại `/admin/vouchers`: tạo/sửa (khóa trường tài chính khi đã có lượt dùng — chỉ bật/tắt, sửa thời hạn, tăng `usage_limit`), bật/tắt nhanh; đã có lượt dùng → disable-only (`VOUCHER_IN_USE`). |
 
 **Không có câu hỏi blocking.** Mọi câu hỏi mở ở bản 0.1 đã được chốt bằng phương án đơn giản nhất đáp ứng MVP (D-010 → D-019).
 
