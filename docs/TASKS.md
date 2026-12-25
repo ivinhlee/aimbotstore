@@ -4,13 +4,13 @@
 
 ## Handoff cho session mới
 
-*Cập nhật: 2026-12-24.*
+*Cập nhật: 2026-12-25.*
 
-- **Trạng thái tóm tắt:** Phase 0–4 DONE; T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE** (commit T-504); **T-501 E2E luồng mua hàng DONE** (4/4 E2E PASS trên test project; `playwright.config.ts` override env test, guard hosted, cần port 3000 trống khi chạy E2E); **T-502 E2E auth/account/admin DONE** (commit `2dc6082`; QA re-check PASS — `npm run test:e2e` 13/13 PASS 3 lần liên tiếp; lint/typecheck/test 114/build 27 trang PASS); Phase 5 còn **T-505 QA tổng**; Phase 6 TODO.
-- **Việc kế tiếp (theo thứ tự user chọn):**
-  1. Phase 5: **T-505** QA tổng MVP (PRD §8 + 15 user story) — qa, không sửa file.
-  2. Phase 6: **T-601/T-602/T-603** (chỉ `git push`/deploy khi user duyệt).
+- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready theo QA, chưa deploy production**); T-404/T-506 DONE (**migration fix `202612240001` đã push lên hosted `zsafhyhuqikbmozsvvhz` 2026-12-24** — admin thêm/sửa sản phẩm trên site thật hết lỗi INTERNAL); T-503 DONE; **T-504 SEO/polish DONE**; **T-501 E2E luồng mua hàng DONE** (4/4 PASS); **T-502 E2E auth/account/admin DONE** (13/13 PASS 3 lần liên tiếp); T-601 deploy guide + security review DONE. Phase 6 còn **T-602** (chờ user duyệt push/deploy) và **T-603 README/tổng kết**.
+- **Việc kế tiếp:** T-603 có thể hoàn tất không cần deploy; T-602 chỉ khi user duyệt rõ push/deploy.
 - **Blocker chờ user:**
+  - T-602: chờ user đồng ý push/deploy preview → production; chưa push/deploy.
+
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
   - ~~(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user duyệt → **T-506** đã push đúng 1 migration lên hosted (4/4 migration Local=Remote; không seed/khác) → admin upsert hết INTERNAL.
