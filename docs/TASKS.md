@@ -292,8 +292,9 @@
 
 ### T-703 — Phase 7 frontend: trang chủ + header/footer
 - **Owner:** frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (2026-12-26):** PASS — security (AdminGuard toàn /admin, không dangerouslySetInnerHTML, draft không lộ, href chặn javascript:), Next 16 (preload, Suspense, cache tags), a11y code-level PASS. 3 Minor đã sửa (promo hợp nhất qua getSiteSettings; aria-label "Về trang chủ"); Minor 4 (tabs thiếu Home/End) chấp nhận. Lint/typecheck/test (135)/build (34 route) PASS. Chưa xác minh trực quan browser — ghi nợ, sẽ kiểm ở T-705/T-706.
 - **Ghi chú tiến độ (2026-12-26, frontend):** trang chủ viết lại theo §7.5 (hero Suspense riêng + featured tabs fallback is_featured + editorial strip + trust block tĩnh, giữ section danh mục/sản phẩm mới); mới `hero-banner.tsx` (auto-rotate 6s pause hover/focus, dots/arrow, mobile swipe scroll-snap peek, preload không priority), `featured-tabs.tsx` (aria tablist + roving tabindex, trượt CSS transform, tái dùng ProductGrid/Card), `editorial-strip.tsx`, `trust-strip.tsx`, `/editorial/[slug]` (Markdown tối giản không dangerouslySetInnerHTML, draft → notFound, generateMetadata); header thêm promo bar (2 key site_settings) + dropdown danh mục; footer thêm cột Hỗ trợ. lint/typecheck PASS, build PASS 28 route (`/` static, editorial partial prerender). Lưu ý: header đọc 2 key promo bằng hàm cache riêng (backend bổ sung `getSiteSettings` sau đó — QA rà nhất quán); chưa xem trực quan browser.
 - **Phụ thuộc:** T-702 (queries sẵn sàng; có thể bắt đầu UI với mock sau khi contract chốt)
 - **Phạm vi/file:** `src/app/(shop)/page.tsx`, `src/components/shop/{hero-banner,featured-tabs,editorial-strip,site-header,site-footer}.tsx` (tên theo §7.5–7.6), `src/app/(shop)/editorial/[slug]/page.tsx`
@@ -305,8 +306,9 @@
 
 ### T-704 — Phase 7 frontend: admin quản lý nội dung + voucher
 - **Owner:** frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
+- **Ghi chú QA (2026-12-26):** PASS — admin queries ensureAdmin, voucher khóa 4 trường tài chính + VOUCHER_IN_USE đúng, form a11y PASS. Minor 2 (lockNote) đã sửa. lint/typecheck/test (135)/build (34 route) PASS. Chưa xác minh trực quan browser — ghi nợ T-706.
 - **Ghi chú tiến độ (2026-12-26):** vòng 1 BLOCKED vì thiếu contract (5 admin queries + 2 key promo) → backend bổ sung xong (135 tests PASS) → frontend hoàn tất: 4 trang admin banners/featured/editorial/vouchers + loading.tsx, 4 manager component (banner: upload kind banners + datetime nullable; featured: search + ≤12 SP + fieldErrors.products; editorial: slug auto + SLUG_TAKEN; voucher: khóa 4 trường tài chính khi redemptionCount > 0 + VOUCHER_IN_USE toast), admin-shell +4 nav, settings-form section Khuyến mãi 2 field. `domain.ts` chốt promoNavText/promoNavHref required. lint/typecheck PASS, build PASS 34 route. Chưa runtime/browser.
 - **Phụ thuộc:** T-702
 - **Phạm vi/file:** `src/app/admin/{banners,featured,editorial,vouchers}/page.tsx` + form components, `src/app/admin/settings` (2 key promo)
