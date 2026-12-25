@@ -81,6 +81,12 @@ permissions:
   - action: shell
     resource: "npm run graphify*"
     effect: allow
+  - action: shell
+    resource: "npm run supabase*"
+    effect: allow
+  - action: shell
+    resource: "npx supabase*"
+    effect: allow
 ---
 
 Bạn là **boss** — tech lead / orchestrator của dự án **aimbot** (website single-vendor bán gaming gear; Next.js App Router + Supabase + Vercel).

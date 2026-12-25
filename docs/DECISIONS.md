@@ -357,3 +357,13 @@
   5. **Ponytail bản địa hoá:** lấy từ `DietrichGebert/ponytail` (MIT, commit `c018488` 2026-12-14), rút gọn/tinh chỉnh tại `.opencode/skills/ponytail/SKILL.md` + tóm tắt trong `AGENTS.md` mục 11. Giữ thang giải pháp 6 bậc (bỏ code không cần, tái dùng code sẵn có, stdlib, dependency đã cài, 1 dòng, tối thiểu), nhưng **không** cài plugin/hook toàn cục, **không** dùng lệnh `/ponytail`, **không** bỏ QA gate/retry cap/định dạng báo cáo tiếng Việt. Bổ sung 1 dòng cuối báo cáo worker: "Đã bỏ qua/không kiểm tra: ..." + rủi ro.
   6. **Không cắt chất lượng:** validation Zod trust boundary, quyền admin/RLS, xử lý lỗi/mất dữ liệu, security, accessibility, font/dấu tiếng Việt, design/AC, test/verification (`lint`, `typecheck`, `test`, `build`, `test:e2e` khi task yêu cầu) giữ nguyên.
 - **Hệ quả:** Agent khảo sát code dùng graphify trước khi grep/Read; worker chọn giải pháp nhỏ nhất đủ AC; `.opencode/**` + `graphify-out/**` thuộc phạm vi devops (sửa config/skill/plugin/graph); không thay đổi schema/hành vi ứng dụng.
+
+## D-036 — Boss được chạy Supabase CLI / push migration hosted khi user duyệt rõ
+
+- **Ngày:** 2026-12-26
+- **Trạng thái:** Accepted — user yêu cầu rõ: "cho phép boss làm điều ấy cho t" (push migration Phase 7 lên Supabase hosted `zsafhyhuqikbmozsvvhz`).
+- **Quyết định:**
+  1. `.opencode/agents/boss.md`: thêm shell allow `npm run supabase*` và `npx supabase*` (trước đó chỉ `backend` có).
+  2. `boss` được chạy Supabase CLI (kể cả `db push` migration lên hosted) **khi user đồng ý rõ ràng** cho từng đợt; vẫn cấm `db reset` remote, cấm in/echo secret hoặc truyền `--password` trên command line; dùng `npm run supabase -- <lệnh>` để nạp `.env.local` qua `scripts/supabase.mjs`; không đẩy seed hosted nếu user chưa duyệt riêng.
+  3. Trước khi push: bắt buộc `migration list --remote` xác nhận đúng danh sách migration pending; nếu có migration ngoài dự kiến thì dừng, báo user. Sau push: kiểm tra lại `migration list --remote` Local=Remote và ghi bằng chứng (không gồm secret) vào `docs/TASKS.md`.
+- **Hệ quả:** Quyền Supabase CLI không còn chỉ ở `backend`; guardrail "user duyệt rõ trước khi ghi hosted" giữ nguyên (D-032).

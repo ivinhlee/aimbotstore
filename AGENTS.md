@@ -61,6 +61,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Quyền thực thi nằm trong `.opencode/agents/*.md`; đây là guardrail, không phải hộp cát bảo mật tuyệt đối.
 - Không agent nào được `git push`, deploy production hoặc đọc `.env*` khi chưa có user đồng ý.
 - File dùng chung (`package.json`, lockfile, config) **chỉ `devops` sửa**; dependency/tooling mới → giao `devops`.
+- Supabase CLI: `backend` sở hữu mặc định (chỉ test project). `boss` được chạy `npm run supabase*` / `npx supabase*` khi user duyệt rõ (D-036), kể cả push migration hosted nếu user yêu cầu; không `db reset` remote, không in secret/không truyền `--password` trên command line, không push seed hosted nếu chưa duyệt.
 
 ## 5. Quy trình làm việc (bắt buộc)
 
