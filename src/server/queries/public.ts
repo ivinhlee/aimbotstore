@@ -519,10 +519,12 @@ export async function getActiveBanners(): Promise<BannerItem[]> {
   cacheTag("banners");
 
   const supabase = createPublicClient();
+  const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("home_banners")
     .select("id, title, subtitle, image_path, href, sort_order")
     .eq("is_active", true)
+    .or(bannerWindowFilter(now))
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
 
@@ -543,6 +545,10 @@ export async function getActiveBanners(): Promise<BannerItem[]> {
     href: row.href,
     sortOrder: row.sort_order,
   }));
+}
+
+export function bannerWindowFilter(now: string): string {
+  return `and(or(starts_at.is.null,starts_at.lte.${now}),or(ends_at.is.null,ends_at.gt.${now}))`;
 }
 
 export async function getFeaturedGroups(): Promise<{
