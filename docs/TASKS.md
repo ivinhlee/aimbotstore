@@ -7,7 +7,7 @@
 *Cập nhật: 2026-12-27.*
 
 - **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7: T-705 voucher DONE (QA PASS), T-707 fix featured REVIEW (chưa production deploy), T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree), **T-711 banner schedule DONE (QA PASS 2026-12-27)**; T-706 QA tổng BLOCKED (chờ E2E sạch + Preview smoke auth). Production đang ở commit `c99eed9` (`https://aimbotstore.vercel.app`); Preview cũ `hqx6t04pv` chưa có mega-menu mới.
-- **Việc kế tiếp:** T-705/T-711 đã commit + push, Preview mới `de9984f` READY tại `https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`; E2E 14/14 PASS; menu mobile Preview mới đã có danh mục. Còn chờ user đăng nhập tab Preview mới để smoke `/admin`, `/admin/featured`, `/account`, `/account/orders`, rồi giao QA T-706. Không push main/deploy production nếu chưa được user duyệt.
+- **Việc kế tiếp:** T-705/T-711 đã commit + push, Preview mới `de9984f` READY tại `https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`; E2E 14/14 PASS; browser smoke Preview (menu mobile, auth `/admin`, `/admin/featured`, `/admin/banners`, `/admin/vouchers`, `/account`, `/account/orders`) PASS, 0 console error. Đã giao QA T-706 chốt Phase 7; chờ verdict. Không push main/deploy production nếu chưa được user duyệt.
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
@@ -406,8 +406,8 @@
 
 ### T-706 — QA Phase 7
 - **Owner:** qa
-- **Trạng thái:** BLOCKED
-- **attempts:** 1/2
+- **Trạng thái:** REVIEW
+- **attempts:** 2/2 (vòng chốt sau khi blocker T-711/E2E/Preview auth được xử lý)
 - **Phụ thuộc:** T-703, T-704, T-705
 - **Mục tiêu:** QA tổng Phase 7 đối chiếu PRD mục 11 + AC từng task; không sửa file.
 - **AC:**
@@ -418,6 +418,12 @@
 - **Cập nhật boss (2026-12-27):** sau T-711 QA cuối BLOCKED, chạy lại gate local: `lint`/`typecheck` lệnh kết thúc không báo lỗi; `npm run test` PASS 22 files/140 tests; `npm run build` PASS 34 routes. E2E không chạy được do shell permission denied. Browser OpenCode mở Preview home thành công, fonts loaded + 0 console errors; truy cập `/admin` chuyển về `/login?next=/admin`, nên session app chưa authenticated. Không dùng credentials.
 - **Cập nhật boss (2026-12-27, sau T-711):** T-711 DONE (QA PASS). Phát hiện thêm trên Preview cũ: menu mobile thiếu danh mục (Preview đang ở `c99eed9`, trước T-709); local HEAD cũng có T-709. Đã được user duyệt commit + push branch để deploy Preview mới rồi kiểm tra lại. T-706 vẫn BLOCKED chờ: (1) xác nhận menu mobile trên Preview mới, (2) E2E trên cổng sạch, (3) user đăng nhập tab Preview mới để smoke `/admin` + `/account`.
 - **Cập nhật boss (2026-12-27, sau push/E2E):** Devops push `fix/t604-runtime-prerender` (`c99eed9..de9984f`, không push main/production); Vercel Preview `dpl_F52johULVdaFokXxzLgwgbNhkAor` READY từ `de9984f`. Browser OpenCode xác nhận trên Preview mới: menu mobile có đủ danh mục Mouse/Keyboard/Headset/Mousepad/Accessories, accordion Mouse mở sản phẩm, 0 console error, không tràn ngang (~765 px). Devops dừng cây dev server cũ (PID 16796/18288) rồi chạy `npm run test:e2e`: **14 passed (1.0m), 0 failed, 0 skipped**. Còn chờ user đăng nhập tab `/login?next=/admin` trên Preview mới để smoke `/admin`, `/admin/featured`, `/account`, `/account/orders`.
+- **Bằng chứng boss cho QA chốt (2026-12-27):**
+  - T-711 DONE (QA PASS); US-P7-1 finding lịch banner đã fix + integration test thật.
+  - Preview mới `de9984f` READY; user đã đăng nhập bằng tài khoản admin trên Browser OpenCode (session hợp lệ, không dùng credential).
+  - Smoke Preview bằng Browser OpenCode (viewport ~765 px, không tràn ngang: `scrollWidth` 750 ≤ `innerWidth` 765): `/admin` Dashboard render (12 sản phẩm hoạt động, 0 đơn); `/admin/featured` render empty state bình thường, **không còn error boundary “Không thể tải nội dung”** (T-707); `/admin/banners`, `/admin/vouchers`, `/account`, `/account/orders` render đủ; 0 console error ở tất cả trang; font Be Vietnam Pro + Cormorant Garamond `loaded`.
+  - E2E 14/14 PASS (devops chạy sau khi dừng stale dev server); lint/typecheck/test 23 files/141 tests/build 34 routes PASS (QA T-711 + các lượt trước).
+  - Lưu ý môi trường: dữ liệu hosted hiện 0 orders/banners/vouchers/featured groups nên smoke chưa tạo/sửa dữ liệu thật trên production (không ghi production); create/update được cover bởi integration/E2E trên test project. Chưa chụp lại desktop ≥1024 trên Preview (E2E desktop pass; code T-709/Qa trước đã audit). Page title `/account`, `/account/orders` hiện là “aimbot — Gaming gear tinh tuyển” (minor, không chặn AC).
 
 ### T-711 — Lọc banner theo lịch hiển thị
 - **Owner:** backend
