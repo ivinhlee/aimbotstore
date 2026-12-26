@@ -3,7 +3,7 @@
 import { updateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { z, type ZodError } from "zod";
-import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { cartItemsSchema, checkoutSchema } from "@/lib/validators/checkout";
 import { orderCodeSchema, uuidSchema } from "@/lib/validators/common";
@@ -24,6 +24,7 @@ const SAFE_MEDIA_PATH = /^(products|categories|brands|banners|editorial)\/[A-Za-
 
 const voucherRowSchema = z.object({
   code: z.string().min(1),
+  is_active: z.boolean(),
   discount_percent: z.number().int().min(1).max(100),
   min_subtotal: z.number().int().safe().nonnegative(),
   max_discount: z.number().int().safe().positive().nullable(),
@@ -295,17 +296,13 @@ function mapPreviewLine(
 }
 
 async function readVoucherForPreview(code: string) {
-  // D-034: RLS vouchers chỉ cho admin đọc; preview lookup dùng anon client,
-  // chỉ cột an toàn + lọc is_active/window ngay trong query (không cache).
-  const supabase = createPublicClient();
-  const nowIso = new Date().toISOString();
+  // Vouchers are admin-only under RLS. Keep this exact-code, read-only lookup server-side;
+  // the submitted code is validated before reaching this function.
+  const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("vouchers")
-    .select("code, discount_percent, min_subtotal, max_discount, starts_at, ends_at")
+    .select("code, is_active, discount_percent, min_subtotal, max_discount, starts_at, ends_at")
     .eq("code", code)
-    .eq("is_active", true)
-    .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
-    .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
     .maybeSingle();
 
   if (error) {
@@ -357,6 +354,16 @@ export async function previewCheckout(
       const row = parsedRow.data;
       if (row === null) {
         return voucherFailure("VOUCHER_NOT_FOUND");
+      }
+      if (!row.is_active) {
+        return voucherFailure("VOUCHER_INACTIVE");
+      }
+      const now = Date.now();
+      if (
+        (row.starts_at !== null && Date.parse(row.starts_at) > now) ||
+        (row.ends_at !== null && Date.parse(row.ends_at) <= now)
+      ) {
+        return voucherFailure("VOUCHER_EXPIRED");
       }
       if (subtotal < row.min_subtotal) {
         return voucherFailure("VOUCHER_MIN_SUBTOTAL");

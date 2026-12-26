@@ -54,7 +54,7 @@ type PreviewItem = {
 
 type PreviewResult =
   | { key: string; ok: true; summary: CheckoutSummary }
-  | { key: string; ok: false; message: string };
+  | { key: string; ok: false; message: string; code?: string };
 
 type PreviewState =
   | { status: "idle" }
@@ -68,6 +68,19 @@ const FORM_FIELDS = ["customerName", "phone", "email", "shippingAddress", "note"
 type FormField = (typeof FORM_FIELDS)[number];
 type FormValues = Record<FormField, string>;
 type FormErrors = Partial<Record<FormField, string>>;
+
+const VOUCHER_ERRORS: Record<string, string> = {
+  VOUCHER_NOT_FOUND: "Mã giảm giá không tồn tại.",
+  VOUCHER_INACTIVE: "Mã giảm giá hiện không còn hiệu lực.",
+  VOUCHER_EXPIRED: "Mã giảm giá đã hết hạn hoặc chưa đến thời gian áp dụng.",
+  VOUCHER_MIN_SUBTOTAL: "Đơn hàng chưa đạt giá trị tối thiểu để dùng mã giảm giá.",
+  VOUCHER_EXHAUSTED: "Mã giảm giá đã hết lượt sử dụng.",
+  VOUCHER_ALREADY_USED: "Tài khoản của bạn đã sử dụng mã giảm giá này.",
+};
+
+function voucherError(code: string | undefined, fallback: string): string {
+  return (code && VOUCHER_ERRORS[code]) || fallback;
+}
 
 const FIELD_IDS: Record<FormField, string> = {
   customerName: "checkout-customer-name",
@@ -295,6 +308,9 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [previewResult, setPreviewResult] = useState<PreviewResult | null>(null);
   const [previewNonce, setPreviewNonce] = useState(0);
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherCode, setVoucherCode] = useState<string | null>(null);
+  const [voucherErrorMessage, setVoucherErrorMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const submitLockRef = useRef(false);
@@ -304,7 +320,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
   // Khóa giỏ (productId:quantity) — ổn định qua các lần render khi giỏ không đổi.
   const cartSignature = items.map((item) => `${item.productId}:${item.quantity}`).join("|");
   const previewItems = useMemo(() => parseCartSignature(cartSignature), [cartSignature]);
-  const requestKey = `${cartSignature}#${previewNonce}`;
+  const requestKey = `${cartSignature}#${previewNonce}#${voucherCode ?? ""}`;
 
   // Sinh clientToken một lần trên client (tránh hydration mismatch) và đổi khi giỏ thay đổi.
   useEffect(() => {
@@ -318,13 +334,16 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
     if (!hydrated || previewItems.length === 0) return;
 
     let cancelled = false;
-    previewCheckout(previewItems)
+    previewCheckout(previewItems, voucherCode)
       .then((result) => {
         if (cancelled) return;
         if (result.ok) {
           setPreviewResult({ key: requestKey, ok: true, summary: result.data });
         } else {
-          setPreviewResult({ key: requestKey, ok: false, message: result.error });
+          setPreviewResult({ key: requestKey, ok: false, message: result.error, code: result.code });
+          if (result.code?.startsWith("VOUCHER_")) {
+            setVoucherErrorMessage(voucherError(result.code, result.error));
+          }
         }
       })
       .catch(() => {
@@ -336,7 +355,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
     return () => {
       cancelled = true;
     };
-  }, [hydrated, previewItems, requestKey]);
+  }, [hydrated, previewItems, requestKey, voucherCode]);
 
   // Trạng thái preview suy ra từ kết quả khớp với yêu cầu hiện tại (không setState trong effect).
   const previewState: PreviewState =
@@ -411,7 +430,12 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
     }
 
     setErrors(nextErrors);
-    setSubmitError(formatOrderErrorMessage(failure));
+    if (failure.code?.startsWith("VOUCHER_")) {
+      setVoucherErrorMessage(voucherError(failure.code, failure.error));
+      setSubmitError(null);
+    } else {
+      setSubmitError(formatOrderErrorMessage(failure));
+    }
     setCanRefreshCart(
       failure.code === "OUT_OF_STOCK" || failure.code === "PRODUCT_UNAVAILABLE",
     );
@@ -425,6 +449,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
     if (submitLockRef.current || isPending || orderPlaced) return;
 
     setSubmitError(null);
+    setVoucherErrorMessage(null);
     setCanRefreshCart(false);
 
     if (!hydrated) return;
@@ -460,6 +485,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
       paymentMethod,
       clientToken,
       items: previewItems,
+      voucherCode: voucherCode ?? undefined,
     });
 
     if (!parsed.success) {
@@ -781,8 +807,29 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
             </div>
           ) : null}
 
-          {summary ? (
+          {summary || voucherCode ? (
             <>
+              <div className="mt-5 border-y border-border py-4">
+                <label htmlFor="checkout-voucher" className="text-sm font-medium">Mã giảm giá</label>
+                <div className="mt-2 flex gap-2">
+                  <input id="checkout-voucher" value={voucherInput} maxLength={20}
+                    onChange={(event) => { setVoucherInput(event.currentTarget.value); setVoucherErrorMessage(null); }}
+                    disabled={isSubmitting} placeholder="Nhập mã giảm giá"
+                    aria-invalid={Boolean(voucherErrorMessage)} aria-describedby={voucherErrorMessage ? "checkout-voucher-error" : undefined}
+                    className="min-h-11 min-w-0 flex-1 border border-input bg-background px-3 font-mono text-sm uppercase focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60" />
+                  <button type="button" disabled={isSubmitting || (previewState.status !== "ready" && voucherCode === null)}
+                    onClick={() => {
+                      const code = voucherInput.trim().toUpperCase();
+                      setVoucherErrorMessage(null);
+                      if (!code) { setVoucherCode(null); return; }
+                      setVoucherCode(code);
+                    }}
+                    className="min-h-11 border border-foreground px-4 text-xs font-medium tracking-wide focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50">Áp dụng</button>
+                </div>
+                {voucherErrorMessage ? <FieldError id="checkout-voucher-error" message={voucherErrorMessage} /> : null}
+                {summary?.voucher ? <p className="mt-2 text-xs text-forest">Đã áp dụng {summary.voucher.code} · giảm {summary.voucher.discountPercent}%</p> : null}
+              </div>
+              {summary ? <>
               <ul aria-label="Sản phẩm trong đơn hàng" className="mt-5 divide-y divide-border">
                 {summary.lines.map((line) => (
                   <CheckoutLineRow key={line.productId} line={line} />
@@ -798,6 +845,10 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
                   <dt className="text-muted-foreground">Phí vận chuyển</dt>
                   <dd className="font-mono tabular-nums">{formatVND(summary.shippingFee)}</dd>
                 </div>
+                {summary.discountAmount > 0 ? <div className="flex items-baseline justify-between gap-4 text-forest">
+                  <dt>Giảm giá {summary.voucher?.code ? `(${summary.voucher.code})` : ""}</dt>
+                  <dd className="font-mono tabular-nums">−{formatVND(summary.discountAmount)}</dd>
+                </div> : null}
                 <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3.5">
                   <dt className="font-medium">Tổng cộng</dt>
                   <dd className="font-mono text-lg font-semibold tabular-nums text-forest">
@@ -814,6 +865,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
                   : "Cửa hàng hiện không áp dụng miễn phí vận chuyển; phí vận chuyển cố định được cộng vào tổng cộng."}
                 {summary.hasInvalidLines ? " Ngưỡng được tính trên các sản phẩm hợp lệ." : ""}
               </p>
+              </> : null}
             </>
           ) : null}
 

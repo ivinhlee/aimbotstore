@@ -4,6 +4,7 @@ import { ArrowRight, Landmark } from "lucide-react";
 import { OrderSummary } from "@/components/shop/order-summary";
 import { OrderStatusBadge } from "@/components/shop/order-status-badge";
 import { toOrderView } from "@/lib/format/order-view";
+import { formatVND } from "@/lib/format/money";
 import { orderCodeSchema } from "@/lib/validators/common";
 import { getOrderForConfirmation } from "@/server/queries/orders";
 import { getSiteSettings } from "@/server/queries/public";
@@ -143,6 +144,12 @@ export default async function OrderPage({ params }: OrderPageProps) {
       ) : null}
 
       <OrderSummary order={view} />
+      {order.discountAmount > 0 ? (
+        <p className="mt-4 border-l-2 border-champagne pl-4 text-sm text-muted-foreground">
+          Mã giảm giá <span className="font-mono font-medium text-foreground">{order.voucherCode}</span>
+          {order.voucherDiscountPercent ? ` · giảm ${order.voucherDiscountPercent}%` : ""} — đã giảm {formatVND(order.discountAmount)}.
+        </p>
+      ) : null}
       <p className="mt-6 text-sm leading-7 text-muted-foreground">
         Muốn xem lại đơn sau này? Hãy dùng mã đơn và số điện thoại đặt hàng tại{" "}
         <Link

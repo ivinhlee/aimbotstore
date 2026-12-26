@@ -130,13 +130,16 @@ export type OrderRecord = {
   paymentStatus: string;
   orderStatus: string;
   subtotal: number;
+  discountAmount: number;
+  voucherCode: string | null;
+  voucherDiscountPercent: number | null;
   shippingFee: number;
   total: number;
   items: OrderItemRecord[];
 };
 
 const ORDER_COLUMNS =
-  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, shipping_fee, total" as const;
+  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total" as const;
 
 async function loadOrderItems(
   service: E2EServiceClient,
@@ -186,6 +189,9 @@ export async function getOrderByCode(
     paymentStatus: data.payment_status,
     orderStatus: data.order_status,
     subtotal: data.subtotal,
+    discountAmount: data.discount_amount,
+    voucherCode: data.voucher_code,
+    voucherDiscountPercent: data.voucher_discount_percent,
     shippingFee: data.shipping_fee,
     total: data.total,
     items: await loadOrderItems(service, data.id),
