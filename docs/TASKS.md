@@ -7,7 +7,7 @@
 *Cập nhật: 2026-12-27.*
 
 - **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7: T-705 voucher DONE (QA PASS), T-707 fix featured REVIEW (chưa production deploy), T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree), **T-711 banner schedule DONE (QA PASS 2026-12-27)**; T-706 QA tổng BLOCKED (chờ E2E sạch + Preview smoke auth). Production đang ở commit `c99eed9` (`https://aimbotstore.vercel.app`); Preview cũ `hqx6t04pv` chưa có mega-menu mới.
-- **Việc kế tiếp:** T-705/T-711 đã commit + push, Preview mới `de9984f` READY tại `https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`; E2E 14/14 PASS; browser smoke Preview (menu mobile, auth `/admin`, `/admin/featured`, `/admin/banners`, `/admin/vouchers`, `/account`, `/account/orders`) PASS, 0 console error. Đã giao QA T-706 chốt Phase 7; chờ verdict. Không push main/deploy production nếu chưa được user duyệt.
+- **Việc kế tiếp:** QA T-706 vòng chốt **FAIL** (gate kỹ thuật pass nhưng 2 Major admin content: M1 upload kind banner/editorial; M2 editorial `publishedAt`/lưu xuất bản) → T-706 **BLOCKED** (attempts 2/2). Đề xuất T-712 + T-713 (TODO, chờ user duyệt) rồi QA vòng mới. **Chưa deploy production.** Preview mới hiện tại: `de9984f` (`https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`), có T-705/T-711/T-707/T-709 + menu mobile; production vẫn ở `c99eed9`.
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
@@ -406,8 +406,8 @@
 
 ### T-706 — QA Phase 7
 - **Owner:** qa
-- **Trạng thái:** REVIEW
-- **attempts:** 2/2 (vòng chốt sau khi blocker T-711/E2E/Preview auth được xử lý)
+- **Trạng thái:** BLOCKED
+- **attempts:** 2/2 (đã chạm retry cap — chờ user quyết định hướng tiếp)
 - **Phụ thuộc:** T-703, T-704, T-705
 - **Mục tiêu:** QA tổng Phase 7 đối chiếu PRD mục 11 + AC từng task; không sửa file.
 - **AC:**
@@ -424,6 +424,35 @@
   - Smoke Preview bằng Browser OpenCode (viewport ~765 px, không tràn ngang: `scrollWidth` 750 ≤ `innerWidth` 765): `/admin` Dashboard render (12 sản phẩm hoạt động, 0 đơn); `/admin/featured` render empty state bình thường, **không còn error boundary “Không thể tải nội dung”** (T-707); `/admin/banners`, `/admin/vouchers`, `/account`, `/account/orders` render đủ; 0 console error ở tất cả trang; font Be Vietnam Pro + Cormorant Garamond `loaded`.
   - E2E 14/14 PASS (devops chạy sau khi dừng stale dev server); lint/typecheck/test 23 files/141 tests/build 34 routes PASS (QA T-711 + các lượt trước).
   - Lưu ý môi trường: dữ liệu hosted hiện 0 orders/banners/vouchers/featured groups nên smoke chưa tạo/sửa dữ liệu thật trên production (không ghi production); create/update được cover bởi integration/E2E trên test project. Chưa chụp lại desktop ≥1024 trên Preview (E2E desktop pass; code T-709/Qa trước đã audit). Page title `/account`, `/account/orders` hiện là “aimbot — Gaming gear tinh tuyển” (minor, không chặn AC).
+- **Ghi chú QA vòng chốt (2026-12-27): FAIL — BLOCKED theo retry cap (attempts 2/2).** Gate kỹ thuật PASS: `npm run lint`, `npm run typecheck`, `npm run test` (23 files/141 tests), `npm run build` (34 routes), `npm run test:e2e` (14 passed, 55.6s). Đối chiếu US-P7: P7-2, P7-4, P7-5, P7-6, P7-7 PASS; **P7-1 FAIL**, **P7-3 FAIL** do 2 Major ở admin content (lọt gate vì chưa thao tác CRUD thật trên browser/test):
+  - **M1 — Upload ảnh banner/editorial bị từ chối:** `src/server/actions/upload.ts:23` enum `kind` chỉ có `products|categories|brands`, thiếu `"banners"`/`"editorial"` dù UI gửi các kind này (`banner-manager.tsx:101`, `editorial-form.tsx:65`) và contract ARCHITECTURE §3.11/§6.7 yêu cầu. Hệ quả: `VALIDATION_ERROR` khi upload; banner có `imagePath` bắt buộc + nút submit disabled khi thiếu ảnh → **không tạo được banner mới**, không thay được ảnh banner; editorial không upload được ảnh cover.
+  - **M2 — Editorial không lưu/xuất bản được + mất `published_at` khi sửa:** `optionalIso` ở `src/lib/validators/content.ts:4-7` dùng preprocess + `z.coerce.date().nullable()` (không optional) nên key `publishedAt` vắng mặt → Invalid Date; `editorial-form.tsx:86-100` không gửi `publishedAt` → `safeParse` fail, `setFieldErrors` không render field này, không toast, không gọi server → bấm "Lưu bản nháp"/"Xuất bản" im lặng. Ngoài ra `admin-content.ts:293-323` set `published_at = null` khi sửa bài published mà input không có `publishedAt` (vi phạm CHECK constraint nếu chỉ sửa validator).
+  - Minor: m1 `OrderSummary`/`OrderView` chưa hiện dòng giảm voucher ở `/account/orders/[id]`/track-order (chỉ trang confirmation có note); m2 parser editorial không hỗ trợ `*in nghiêng*` dù hint có; m3 `admin-content.ts:143,298,364` bỏ qua `error` khi select `existing`; m4 nhóm featured rỗng hiện tab (chấp nhận); m5 thiếu test cho `uploadMedia`/`upsertBanner`/`upsertEditorialPost`/`upsertVoucher` và test schema khi thiếu key optional.
+  - Kết luận: **chưa đủ điều kiện deploy production.** Đề xuất user duyệt mở T-712 + T-713 (bên dưới) rồi cho QA vòng mới.
+
+### T-712 — Fix upload ảnh banner/editorial (Major M1)
+- **Owner:** backend
+- **Trạng thái:** TODO (đề xuất — chờ user duyệt)
+- **attempts:** 0/2
+- **Mục tiêu:** `uploadMedia` chấp nhận `kind` `"banners"` và `"editorial"` theo contract ARCHITECTURE; giữ nguyên validate size/type/admin guard/path prefix.
+- **Phạm vi/file:** `src/server/actions/upload.ts`, tests liên quan trong `tests/**`; không sửa UI/schema/RLS/config.
+- **AC:**
+  - [ ] Enum `kind` đủ `products|categories|brands|banners|editorial`; prefix storage path khớp kind; quyền admin và validate file giữ nguyên.
+  - [ ] Unit test cho các kind hợp lệ + kind invalid; có bằng chứng upload banner/editorial hoạt động (test hoặc browser smoke nếu có session).
+  - [ ] `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
+
+### T-713 — Fix editorial `publishedAt` + lưu/xuất bản (Major M2)
+- **Owner:** backend (+ frontend nếu cần chỉnh form)
+- **Trạng thái:** TODO (đề xuất — chờ user duyệt)
+- **attempts:** 0/2
+- **Mục tiêu:** `editorialPostInputSchema` chấp nhận `publishedAt` vắng mặt (→ null); server giữ `published_at` hiện có khi sửa bài published, set `now()` khi publish lần đầu; form lưu/xuất bản gửi request và hiển thị lỗi rõ ràng, không fail im lặng.
+- **Phạm vi/file:** `src/lib/validators/content.ts`, `src/server/actions/admin-content.ts`, `src/components/admin/editorial-form.tsx` (nếu cần), `tests/**`.
+- **AC:**
+  - [ ] Schema pass khi thiếu `publishedAt` (và `startsAt`/`endsAt` ở banner); không phá validate hiện có.
+  - [ ] Tạo draft, publish, sửa bài published giữ nguyên `published_at` (regression/integration test trên test project nếu khả thi, guard D-032 + cleanup); nên xử lý luôn m3 (`existing` select error → internal thay vì NOT_FOUND).
+  - [ ] Form báo lỗi/toast khi validation fail thay vì im lặng; `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
+- **Verify:** các lệnh trên; QA review.
 
 ### T-711 — Lọc banner theo lịch hiển thị
 - **Owner:** backend
