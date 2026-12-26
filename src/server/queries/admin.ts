@@ -802,7 +802,12 @@ const adminFeaturedGroupRowSchema = z.object({
         .object({
           name: z.string(),
           slug: z.string(),
-          primary_image_path: z.string().nullable(),
+          product_images: z.array(
+            z.object({
+              storage_path: z.string(),
+              sort_order: z.number().int().safe().nonnegative(),
+            }),
+          ),
         })
         .nullable(),
     }),
@@ -825,7 +830,7 @@ export async function getAdminFeaturedGroups(): Promise<
   const { data, error } = await supabase
     .from("featured_groups")
     .select(
-      "id, name, description, sort_order, is_active, featured_group_products(product_id, sort_order, products(name, slug, primary_image_path))",
+      "id, name, description, sort_order, is_active, featured_group_products(product_id, sort_order, products(name, slug, product_images(storage_path, sort_order)))",
     )
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
@@ -851,7 +856,10 @@ export async function getAdminFeaturedGroups(): Promise<
                 productId: entry.product_id,
                 name: entry.products.name,
                 slug: entry.products.slug,
-                imageUrl: safeMediaUrl(entry.products.primary_image_path),
+                imageUrl: safeMediaUrl(
+                  [...entry.products.product_images].sort((a, b) => a.sort_order - b.sort_order)[0]
+                    ?.storage_path,
+                ),
                 sortOrder: entry.sort_order,
               },
             ]
