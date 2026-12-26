@@ -6,8 +6,8 @@
 
 *Cập nhật: 2026-12-27.*
 
-- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7: T-705 voucher DONE (QA PASS), T-707 fix featured REVIEW (chưa production deploy), T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree), **T-711 banner schedule DONE (QA PASS 2026-12-27)**; T-706 QA tổng BLOCKED (chờ E2E sạch + Preview smoke auth). Production đang ở commit `c99eed9` (`https://aimbotstore.vercel.app`); Preview cũ `hqx6t04pv` chưa có mega-menu mới.
-- **Việc kế tiếp:** QA T-706 vòng chốt **FAIL** (gate kỹ thuật pass nhưng 2 Major admin content: M1 upload kind banner/editorial; M2 editorial `publishedAt`/lưu xuất bản) → T-706 **BLOCKED** (attempts 2/2). Đề xuất T-712 + T-713 (TODO, chờ user duyệt) rồi QA vòng mới. **Chưa deploy production.** Preview mới hiện tại: `de9984f` (`https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`), có T-705/T-711/T-707/T-709 + menu mobile; production vẫn ở `c99eed9`.
+- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7: T-705 voucher DONE (QA PASS), T-707 fix featured REVIEW (chưa production deploy), T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree), T-711 banner schedule DONE (QA PASS), **T-712 upload kind + T-713 editorial dates DONE (QA PASS)**; T-714 quyền QA read-only DONE (QA smoke PASS); T-715 E2E homepage content CRUD DONE (QA PASS, full E2E 15/15). T-706 QA tổng đang chạy vòng mới sau các fix. Production đang ở commit `c99eed9` (`https://aimbotstore.vercel.app`); Preview `de9984f` có Phase 7 + menu mobile.
+- **Việc kế tiếp:** chạy **QA tổng T-706 vòng mới** (lint/typecheck/test/build/E2E + source review độc lập US-P7-1..7 + findings/verdict); nếu PASS → đóng Phase 7 và báo user, không push/deploy production khi chưa duyệt. `docs/.tmp-test` là file tạm, không commit. Preview: `de9984f` (`https://aimbotstore-9hqdacywn-ivinhlees-projects.vercel.app`), production vẫn `c99eed9`.
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
@@ -406,12 +406,13 @@
 
 ### T-706 — QA Phase 7
 - **Owner:** qa
-- **Trạng thái:** BLOCKED
-- **attempts:** 2/2 (đã chạm retry cap — chờ user quyết định hướng tiếp)
+- **Trạng thái:** IN_PROGRESS — vòng QA mới được user duyệt sau T-712/T-713/T-714/T-715 (2026-12-27)
+- **attempts:** 2/2 (đã chạm retry cap ở các vòng trước; vòng này được user duyệt rõ sau khi xử lý blocker)
 - **Phụ thuộc:** T-703, T-704, T-705
 - **Mục tiêu:** QA tổng Phase 7 đối chiếu PRD mục 11 + AC từng task; không sửa file.
 - **AC:**
-  - [ ] lint/typecheck/test/build/test:e2e PASS; đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng; findings major/minor + verdict.
+  - [x] lint/typecheck/test/build/test:e2e PASS (QA vòng mới: 25 files/152 tests; build 34 routes; E2E 14/14, 0 skipped).
+  - [ ] Đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng source/runtime; findings + verdict tổng (chưa đạt do QA không đọc được source/docs).
 - **Verify:** các lệnh trên.
 - **Ghi chú QA vòng 1 (2026-12-27): FAIL/incomplete.** Lint/typecheck/test (21 files/139)/build (34 pages) PASS. E2E không khởi chạy do port 3002 occupied; không có run mới. US-P7-1..7 implementation evidence chưa audit đủ; visual mobile/font và Preview auth blocked (no legitimate app session). First retry: run E2E on a fresh explicit port; code-review every US with graphify pointers and existing tests; use browser if runtime is responsive. Không vượt auth/Deployment Protection. Preview smoke remains user-session dependent.
 - **Ghi chú QA retry (2026-12-27): FAIL/incomplete.** Code-level US-P7-2..7 PASS, US-P7-1 FAIL do banner schedule query (T-711); E2E vẫn bị dev-server lock dù thử port 3004; browser timeout; Preview auth không có session hợp lệ. Tạm BLOCKED phụ thuộc T-711 + môi trường browser/E2E + app session. Không bypass auth/deployment protection; tiếp tục chỉ khi blocker được xử lý.
@@ -429,30 +430,71 @@
   - **M2 — Editorial không lưu/xuất bản được + mất `published_at` khi sửa:** `optionalIso` ở `src/lib/validators/content.ts:4-7` dùng preprocess + `z.coerce.date().nullable()` (không optional) nên key `publishedAt` vắng mặt → Invalid Date; `editorial-form.tsx:86-100` không gửi `publishedAt` → `safeParse` fail, `setFieldErrors` không render field này, không toast, không gọi server → bấm "Lưu bản nháp"/"Xuất bản" im lặng. Ngoài ra `admin-content.ts:293-323` set `published_at = null` khi sửa bài published mà input không có `publishedAt` (vi phạm CHECK constraint nếu chỉ sửa validator).
   - Minor: m1 `OrderSummary`/`OrderView` chưa hiện dòng giảm voucher ở `/account/orders/[id]`/track-order (chỉ trang confirmation có note); m2 parser editorial không hỗ trợ `*in nghiêng*` dù hint có; m3 `admin-content.ts:143,298,364` bỏ qua `error` khi select `existing`; m4 nhóm featured rỗng hiện tab (chấp nhận); m5 thiếu test cho `uploadMedia`/`upsertBanner`/`upsertEditorialPost`/`upsertVoucher` và test schema khi thiếu key optional.
   - Kết luận: **chưa đủ điều kiện deploy production.** Đề xuất user duyệt mở T-712 + T-713 (bên dưới) rồi cho QA vòng mới.
+- **Ghi chú QA vòng mới được user duyệt (2026-12-27): FAIL/incomplete.** `lint`, `typecheck`, `test` (25 files/152), `build` (34 routes) và `test:e2e` (14/14, 0 skipped) PASS. QA không thể chạy graphify hoặc đọc PRD/TASKS/ARCHITECTURE/source do quyền/tool error, nên US-P7-1..7 và T-712/T-713 không được audit source độc lập trong phiên này. Không có finding code mới; đây là thiếu bằng chứng, không phải kết luận lỗi code. T-712 và T-713 đã có QA độc lập riêng PASS. Chưa đủ cơ sở đóng T-706; cần QA source review bằng phiên có quyền Read/graphify hoặc user chỉ định boss review thay QA nếu muốn đổi gate.
+
+### T-714 — Khôi phục quyền/tool QA source review
+- **Owner:** devops
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Mục tiêu:** xác định vì sao subagent `qa` nhận `Permission denied: shell`/lỗi tool khi đọc tài liệu và graphify, rồi khôi phục quyền an toàn để QA đọc source/docs + chạy lệnh kiểm tra đã cho phép.
+- **Phạm vi/file:** `.opencode/agents/qa.md`, `.opencode/opencode.jsonc`/permission config nếu cần; không sửa app code, không đọc `.env*`, không đổi quality gates/AC, không push/deploy.
+- **Acceptance criteria:**
+  - [x] QA subagent chạy được lệnh graphify đọc-only và đọc `docs/TASKS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, cùng source trong phạm vi review.
+  - [x] QA subagent chạy được lint/typecheck/test/build/test:e2e theo quyền AGENTS.md; không cấp quyền ghi/sửa cho QA.
+  - [x] Không nới bảo mật ngoài quyền cần thiết; verify bằng smoke có thể lặp lại, ghi cấu hình/lệnh đã thử.
+- **Verify:** QA smoke kiểm tra graphify + read + `npm run typecheck`; sau đó T-706 QA chạy đầy đủ gate.
+- **Ghi chú:** task này chỉ sửa blocker công cụ, không thay verdict T-706 hay bỏ qua QA độc lập.
+- **Ghi chú devops (2026-12-27):** tìm thấy `shell * = deny` đứng trước allow rules trong `.opencode/agents/qa.md`, khiến lệnh read-only ngoài allowlist (rg/graphify outline) bị chặn. Đã cho phép khảo sát/read-only + `rg *`, giữ `edit * = deny`, `subagent * = deny`; kiểm tra config + `graphify outline src/app/page.tsx` và `git status` PASS. Chưa chạy `typecheck` hoặc thử trong QA worker session; cần smoke thực tế.
+- **Ghi chú QA smoke (2026-12-27): FAIL.** Read/graphify/typecheck chạy được, nhưng `.opencode/agents/qa.md` có `shell * = allow` (dòng 12–14), cho phép shell tùy ý; không đạt AC least privilege. Yêu cầu devops xóa wildcard allow, giữ deny catch-all + allowlist cụ thể, rồi QA re-check.
+- **Ghi chú devops retry (2026-12-27):** khôi phục `shell "*" = deny` ở đầu block + giữ allowlist read-only (`npm run lint/typecheck/test/test:e2e/build`, `npx tsc --noEmit`, `git status/diff/log/show`, `rg *`, graphify đọc-only); giữ `edit "*"`/`subagent "*"` deny, không allow push/deploy. Kiểm tra diff + `rg`/`graphify outline`/`git status` PASS.
+- **Ghi chú QA smoke cuối (2026-12-27): PASS.** Runtime QA session: `graphify query/def/callers/outline`, `rg`, Read docs/source, `npm run typecheck`/`npx tsc --noEmit` PASS; lệnh ngoài allowlist (`echo ...`) bị chặn. Static: `shell "*"` deny, allowlist chỉ lệnh đọc/kiểm tra, không allow push/deploy, `edit`/`subagent` deny. Minor: 1 lần `graphify outline` bị deny tạm thời ở batch đầu, retry 2/2 PASS (chưa rõ nguyên nhân, không tái hiện); guardrail không phải sandbox OS (`rg *` có `--pre`, `git diff*` có `--output` — QA tự nguyện không dùng). Chưa chạy runtime lint/test/build/e2e trong smoke này (thuộc T-706).
+
+### T-715 — E2E admin homepage content CRUD
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** bổ sung E2E `home-content.spec.ts` còn thiếu so với ARCHITECTURE §12.4, tạo bằng chứng runtime an toàn cho US-P7-1..3 và homepage render.
+- **Phạm vi/file:** `e2e/home-content.spec.ts`, `e2e/helpers/**` chỉ khi thật sự cần; không sửa app code, package/config, migration hoặc dữ liệu hosted/production.
+- **Acceptance criteria:**
+  - [x] Trên test project qua Playwright admin session: tạo banner (upload fixture PNG, xác nhận đúng prefix/path), featured group với sản phẩm test, và editorial draft + published; xác nhận published/editorial và featured/banner xuất hiện đúng trên homepage, draft không lộ.
+  - [x] Tắt banner → hero fallback; test dữ liệu dùng marker riêng, cleanup chính xác trong finally/fixture cleanup, không xóa seed hoặc dữ liệu khác; không dùng production.
+  - [x] `npm run test:e2e` PASS (không skip spec mới); lint/typecheck/test/build PASS; QA PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`.
+- **Ghi chú phát hiện gap (2026-12-27):** `docs/ARCHITECTURE.md` §12.4 định nghĩa `home-content.spec.ts` nhưng `e2e/*.spec.ts` hiện không có file này; full E2E 14/14 không bao gồm CRUD banner/featured/editorial. Đây là thiếu regression/runtime evidence, không phải finding code đã tái hiện. T-706 chờ T-714 + T-715 rồi QA tổng.
+- **Ghi chú worker (2026-12-27):** tạo mới `e2e/home-content.spec.ts` (serial): sản phẩm test riêng qua helper T-502 (`scope t502-t715-`), editorial draft + published (upload cover PNG, kiểm tra DB/Storage prefix `editorial/`), featured group với sản phẩm test, banner upload PNG (prefix `banners/`), homepage hiển thị đúng, draft ẩn + UI 404, tắt banner → hero fallback; cleanup exact marker trong `finally` + `afterAll` (xác nhận DB/Storage sạch). Chỉ sửa `e2e/home-content.spec.ts`. Verify: `npm run lint`, `typecheck`, `test` (25 files/152), `build` (34 routes), E2E focused 1/1, full `npm run test:e2e` **15/15 PASS** (1.2m). Chờ QA độc lập. Lưu ý test giả định test project không có banner/featured group active khác lúc chạy.
+- **Ghi chú QA độc lập (2026-12-27): PASS** — không Critical/Major. QA chạy lại `lint`, `typecheck`, `test` (25 files/152), `build` (34 routes), `test:e2e` **15/15 PASS** (58.8s, `home-content.spec.ts` 37.9s, 0 skipped). Review bảo mật: `requireE2EEnv` + Playwright config chặn hosted, không log secret, cleanup prefix-only an toàn. Minor (không chặn): (1) `beforeAll`/`afterAll` chưa nâng timeout khỏi mặc định khi mạng chậm; (2) có thể orphan Storage object nếu capture preview path throw sau upload; (3) spec giả định test project không có banner/featured active khác. Lưu ý commit: T-715 phụ thuộc T-712 (upload kind) nên commit T-712 trước/cùng; không commit `docs/.tmp-test`.
 
 ### T-712 — Fix upload ảnh banner/editorial (Major M1)
 - **Owner:** backend
-- **Trạng thái:** TODO (đề xuất — chờ user duyệt)
-- **attempts:** 0/2
+- **Trạng thái:** DONE
+- **attempts:** 1/2
 - **Mục tiêu:** `uploadMedia` chấp nhận `kind` `"banners"` và `"editorial"` theo contract ARCHITECTURE; giữ nguyên validate size/type/admin guard/path prefix.
 - **Phạm vi/file:** `src/server/actions/upload.ts`, tests liên quan trong `tests/**`; không sửa UI/schema/RLS/config.
 - **AC:**
-  - [ ] Enum `kind` đủ `products|categories|brands|banners|editorial`; prefix storage path khớp kind; quyền admin và validate file giữ nguyên.
-  - [ ] Unit test cho các kind hợp lệ + kind invalid; có bằng chứng upload banner/editorial hoạt động (test hoặc browser smoke nếu có session).
-  - [ ] `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
+  - [x] Enum `kind` đủ `products|categories|brands|banners|editorial`; prefix storage path khớp kind; quyền admin và validate file giữ nguyên.
+  - [x] Unit test cho các kind hợp lệ + kind invalid; có bằng chứng upload banner/editorial hoạt động qua action test + Storage mock.
+  - [x] `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; QA review.
+- **Ghi chú worker vòng 1 (2026-12-27):** enum Zod đã mở rộng thêm `banners`/`editorial`, path vẫn `${kind}/...`; chưa có test và chưa chạy verify do shell permission denied. Chưa đạt AC.
+- **Ghi chú gửi lại (2026-12-27):** worker không thể đọc tài liệu, cập nhật attempts, thêm test hoặc chạy verify vì shell/edit bị từ chối quyền. Không có thay đổi bổ sung; attempts ghi 1/2 cho lần gửi lại đã thử. Boss tiếp tục tại phiên chính sau khi user cho phép chạy lại.
+- **Ghi chú hoàn tất code (2026-12-27):** boss thêm `tests/unit/server/upload.test.ts`; test 5 kind hợp lệ kiểm tra upload prefix thật qua mock Storage, kind invalid không upload. Lệnh test riêng 6/6, full test 24 files/147 tests PASS, build 34 routes PASS; lint và typecheck đã chạy, không thấy lỗi. Chờ QA độc lập.
+- **Ghi chú QA + boss review (2026-12-27): PASS** — không finding. QA xác nhận diff chỉ mở rộng enum, path prefix theo kind, admin guard/validation không đổi; test action thật qua mock Storage kiểm tra đủ 5 kind + invalid. QA không thể chạy shell/checks độc lập do quyền bị chặn; dựa trên kết quả boss: targeted 6/6, full test 24 files/147, lint/typecheck/build 34 routes PASS. Không kiểm tra E2E/remote/Storage thật.
 
 ### T-713 — Fix editorial `publishedAt` + lưu/xuất bản (Major M2)
 - **Owner:** backend (+ frontend nếu cần chỉnh form)
-- **Trạng thái:** TODO (đề xuất — chờ user duyệt)
+- **Trạng thái:** DONE
 - **attempts:** 0/2
 - **Mục tiêu:** `editorialPostInputSchema` chấp nhận `publishedAt` vắng mặt (→ null); server giữ `published_at` hiện có khi sửa bài published, set `now()` khi publish lần đầu; form lưu/xuất bản gửi request và hiển thị lỗi rõ ràng, không fail im lặng.
 - **Phạm vi/file:** `src/lib/validators/content.ts`, `src/server/actions/admin-content.ts`, `src/components/admin/editorial-form.tsx` (nếu cần), `tests/**`.
 - **AC:**
-  - [ ] Schema pass khi thiếu `publishedAt` (và `startsAt`/`endsAt` ở banner); không phá validate hiện có.
-  - [ ] Tạo draft, publish, sửa bài published giữ nguyên `published_at` (regression/integration test trên test project nếu khả thi, guard D-032 + cleanup); nên xử lý luôn m3 (`existing` select error → internal thay vì NOT_FOUND).
-  - [ ] Form báo lỗi/toast khi validation fail thay vì im lặng; `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
+  - [x] Schema pass khi thiếu `publishedAt` (và `startsAt`/`endsAt` ở banner); không phá validate hiện có.
+  - [x] Tạo draft, publish, sửa bài published giữ nguyên `published_at` (unit regression tests); xử lý m3 (`existing` select error → internal thay vì NOT_FOUND).
+  - [x] Form báo lỗi/toast khi validation fail thay vì im lặng; `lint`/`typecheck`/`test`/`build` PASS; QA PASS.
 - **Verify:** các lệnh trên; QA review.
+- **Ghi chú worker (2026-12-27):** backend worker bị chặn shell trước khi sửa, không có thay đổi; boss tiếp tục tại phiên chính.
+- **Ghi chú code + verify (2026-12-27):** `optionalIso` map key vắng mặt/blank thành null; `upsertEditorialPost` giữ `published_at` khi sửa bài đã published, set thời điểm hiện tại khi publish lần đầu, và trả INTERNAL nếu lookup lỗi; form toast khi validation fail. Tests schema banner/editorial + action (preserve date, first publish, lookup error) đã thêm; focused 11/11 PASS; full test 25 files/152 PASS; lint/typecheck/build (34 routes) PASS.
+- **Cập nhật TDD (2026-12-27):** regression tests cho startsAt/endsAt và publishedAt thiếu ban đầu FAIL 2/8; sau sửa focused validator/action suite PASS 11/11.
+- **Ghi chú QA + boss review (2026-12-27): PASS** — không Critical/Major/Minor. QA độc lập chạy lại lint, typecheck, full test 25/152, build 34 routes PASS; xác nhận optional date defaults, timestamp preservation/first publish, lookup error→INTERNAL, form field errors + toast và admin guard. Không chạy E2E/browser visual (ngoài AC trực tiếp T-713).
 
 ### T-711 — Lọc banner theo lịch hiển thị
 - **Owner:** backend
