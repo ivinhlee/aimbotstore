@@ -222,7 +222,7 @@ test.describe("T-502 — admin tạo danh mục/thương hiệu/sản phẩm, ch
     // Hiện trên /shop qua bộ lọc tìm kiếm.
     await page.goto("/shop");
     await expect(page.getByRole("heading", { level: 1, name: "Cửa hàng" })).toBeVisible();
-    await page.locator("#shop-q").fill(state.productName);
+    await page.locator("#shop-q:visible").fill(state.productName);
     await page.getByRole("button", { name: /^Áp dụng$/ }).click();
     await page.waitForURL(
       (url) => url.pathname === "/shop" && url.searchParams.get("q") === state.productName,

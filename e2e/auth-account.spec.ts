@@ -282,7 +282,7 @@ test.describe("T-502 — auth-account: user B không xem được đơn của us
     await expect(
       page.getByRole("heading", { level: 1, name: product.name, exact: true }),
     ).toBeVisible();
-    const addForm = page.locator(`form[aria-label="Thêm ${product.name} vào giỏ hàng"]`);
+    const addForm = page.locator(`form[aria-label="Thêm ${product.name} vào giỏ hàng"]:visible`);
     await expect(addForm).toBeVisible();
     await addForm.getByRole("button", { name: "Thêm vào giỏ hàng", exact: true }).click();
     const cartLink = addForm.getByRole("link", { name: /Xem giỏ hàng/ });
