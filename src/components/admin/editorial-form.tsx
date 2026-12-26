@@ -96,6 +96,7 @@ export function EditorialForm({ post }: { post?: AdminEditorialPost }) {
 
     if (!parsed.success) {
       setFieldErrors(getFieldErrors(parsed.error));
+      toast.error("Vui lòng kiểm tra lại thông tin bài viết.");
       return;
     }
 

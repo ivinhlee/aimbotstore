@@ -26,6 +26,20 @@ describe("bannerInputSchema", () => {
     ).toBe(true);
   });
 
+  it("defaults omitted schedule boundaries to null", () => {
+    const parsed = bannerInputSchema.safeParse({
+      title: "Sale cuối năm",
+      imagePath: "banners/abc-123.png",
+      isActive: true,
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.startsAt).toBeNull();
+      expect(parsed.data.endsAt).toBeNull();
+    }
+  });
+
   it("rejects javascript: href, bad image path, endsAt <= startsAt", () => {
     expect(bannerInputSchema.safeParse({ ...banner, href: "javascript:alert(1)" }).success).toBe(
       false,
@@ -93,6 +107,15 @@ describe("editorialPostInputSchema", () => {
 
   it("accepts plain markdown and valid slug", () => {
     expect(editorialPostInputSchema.safeParse(post).success).toBe(true);
+  });
+
+  it("defaults an omitted publishedAt to null", () => {
+    const { publishedAt, ...withoutPublishedAt } = post;
+    expect(publishedAt).toBe("2026-01-01T00:00:00Z");
+    const parsed = editorialPostInputSchema.safeParse(withoutPublishedAt);
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.publishedAt).toBeNull();
   });
 
   it("rejects raw HTML and invalid slug", () => {

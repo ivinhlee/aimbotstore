@@ -2,7 +2,8 @@ import { z } from "zod";
 import { isSafeInternalPath, slugSchema, uuidSchema } from "@/lib/validators/common";
 
 const optionalIso = z.preprocess(
-  (value: unknown) => (typeof value === "string" && value.trim() === "" ? null : value),
+  (value: unknown) =>
+    value === undefined || (typeof value === "string" && value.trim() === "") ? null : value,
   z.coerce.date().nullable(),
 );
 

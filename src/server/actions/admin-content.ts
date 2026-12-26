@@ -295,18 +295,24 @@ export async function upsertEditorialPost(
 
     const supabase = await createClient();
     if (data.id) {
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from("editorial_posts")
         .select("slug, status, published_at")
         .eq("id", data.id)
         .maybeSingle();
+      if (existingError) {
+        logUnexpectedError("upsertEditorialPost.lookup", existingError);
+        return internalFailure();
+      }
       if (existing === null) {
         return failure("NOT_FOUND", "Không tìm thấy bài viết.");
       }
       previousSlug = existing.slug as unknown as string;
-      // draft → published lần đầu: set published_at = now() nếu chưa có (§6.6).
-      if (existing.status === "draft" && data.status === "published" && publishedAt === null) {
-        publishedAt = new Date();
+      if (data.status === "published" && publishedAt === null) {
+        // Preserve the original publication date when editing an already published post.
+        publishedAt = existing.status === "published" && existing.published_at
+          ? new Date(existing.published_at as unknown as string)
+          : new Date();
       }
     } else if (data.status === "published" && publishedAt === null) {
       publishedAt = new Date();
