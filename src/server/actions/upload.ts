@@ -20,7 +20,7 @@ const MEDIA_BUCKET = "media";
 const MEDIA_CACHE_CONTROL_SECONDS = "31536000";
 
 const uploadMetaSchema = z.object({
-  kind: z.enum(["products", "categories", "brands"], "Loại tệp tải lên không hợp lệ."),
+  kind: z.enum(["products", "categories", "brands", "banners", "editorial"], "Loại tệp tải lên không hợp lệ."),
 });
 
 function validationFailure(error: ZodError): ActionResult<never> {
