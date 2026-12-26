@@ -1,12 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Menu, ShoppingBag, X } from "lucide-react";
-import { getCategories, getSiteSettings } from "@/server/queries/public";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ArrowUpRight, Menu, ShoppingBag, X } from "lucide-react";
+import { getCategories, getShopProducts, getSiteSettings } from "@/server/queries/public";
 import {
   Sheet,
   SheetClose,
@@ -17,6 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { CartCount } from "@/components/shop/cart-provider";
+import { CategoryMegaMenu } from "@/components/shop/category-mega-menu";
 
 const navigation = [
   { href: "/track-order", label: "Tra cứu đơn hàng" },
@@ -30,6 +25,10 @@ export async function SiteHeader() {
   ]);
   const promoText = settings.promoNavText?.trim() ?? "";
   const promoHref = settings.promoNavHref?.trim() ?? "";
+  const categoryMenus = await Promise.all(categories.map(async (category) => ({
+    category,
+    products: (await getShopProducts({ q: "", category: category.slug, brand: null, min: null, max: null, sort: "featured", page: 1 })).items,
+  })));
 
   return (
     <header className="relative z-10 border-b border-border/80 bg-background">
@@ -55,33 +54,7 @@ export async function SiteHeader() {
 
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-8 lg:flex">
           {categories.length > 0 ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className="inline-flex min-h-11 items-center gap-1 text-xs tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring data-popup-open:text-foreground"
-              >
-                Sản phẩm
-                <ChevronDown aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
-                {categories.map((category) => (
-                  <DropdownMenuItem
-                    key={category.id}
-                    render={
-                      <Link href={`/shop?category=${category.slug}`} className="cursor-pointer">
-                        {category.name}
-                      </Link>
-                    }
-                  />
-                ))}
-                <DropdownMenuItem
-                  render={
-                    <Link href="/shop" className="cursor-pointer font-medium">
-                      Tất cả sản phẩm
-                    </Link>
-                  }
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <CategoryMegaMenu menus={categoryMenus} />
           ) : (
             <Link
               href="/shop"
@@ -138,6 +111,7 @@ export async function SiteHeader() {
                 <span className="sr-only">Đóng menu</span>
               </SheetClose>
               <nav aria-label="Điều hướng trên thiết bị di động" className="px-6 py-3">
+                {categoryMenus.length > 0 ? <div className="border-b border-border/80 py-2"><CategoryMegaMenu menus={categoryMenus} mobile /></div> : <SheetClose render={<Link href="/shop" className="flex min-h-12 items-center border-b border-border/80 text-sm">Cửa hàng</Link>} />}
                 {navigation.map((item, index) => (
                   <SheetClose
                     key={item.href}
