@@ -1,18 +1,18 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "boss",
-  "model": "beeknoee/bee-tok/deepseek-v4.1-flash-1214",
+  "model": "beeknoee/bee/gpt-6-luna",
   "provider": {
     "beeknoee": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Beeknoee",
       "options": {
         "baseURL": "https://platform.beeknoee.com/v1",
-        "apiKey": "{env:BEEKNOEE_API_KEY}"
+        "timeout": 600000
       },
       "models": {
-        "bee-tok/deepseek-v4.1-flash-1214": {
-          "name": "DeepSeek V4.1 Flash (Free)"
+        "bee/gpt-6-luna": {
+          "name": "GPT-6 Luna (Bee - Rẻ)"
         }
       }
     }

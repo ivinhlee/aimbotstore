@@ -1,17 +1,17 @@
 # Graph Report - project  (2026-12-26)
 
 ## Corpus Check
-- 234 files · ~172,359 words
+- 236 files · ~174,821 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .example 1, .jsonc 1)
 
 ## Summary
-- 1669 nodes · 4126 edges · 111 communities (84 shown, 27 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.94)
+- 1665 nodes · 4140 edges · 101 communities (76 shown, 25 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 48 edges (avg confidence: 0.93)
 - Token cost: 117,618 input · 7,065 output
 
 ## Graph Freshness
-- Built from commit: `e55b049a`
+- Built from commit: `bbb3718f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,10 +24,10 @@
 - brand-manager.tsx
 - admin-products.ts
 - queries/public.ts
-- src_lib_utils_cn
+- shop/page.tsx
 - common.ts
 - new/page.tsx
-- public.orders
+- admin-orders.ts
 - Button
 - domain.ts
 - createClient
@@ -38,48 +38,44 @@
 - components.json
 - package.json
 - account.ts
-- src/proxy.ts
+- next
 - admin/page.tsx
 - actions/checkout.ts
 - compilerOptions
 - dependencies
 - admin/orders/page.tsx
 - next
-- shop/page.tsx
+- shop.ts
 - vitest
 - order-status-actions.tsx
 - CheckoutForm
 - dropdown-menu.tsx
 - Admin Catalog Actions
-- global-error.tsx
+- checkout-form.tsx
 - react
 - actions/auth.ts
 - helpers/orders.ts
-- sonner.tsx
+- account/orders/page.tsx
 - category-manager.tsx
 - site-header.tsx
 - formatVND
-- getSiteSettings
+- @supabase/ssr
 - helpers/auth.ts
 - auth-account.spec.ts
 - payment-method-selector.tsx
-- cart-provider.tsx
+- toDatetimeLocal
 - scripts
 - shop-filters.tsx
 - safeMediaUrl
 - select.tsx
-- 202612260001_phase7_content_vouchers.sql
 - AddToCartForm
-- public.admin_upsert_product
 - utils.ts
 - Boss Agent
 - settings-form.tsx
 - eslint.config.mjs
 - checkout/page.tsx
-- public.create_order
 - content.ts
 - validators/checkout.ts
-- voucher-manager.tsx
 - domain.ts
 - order-access.ts
 - T-404 — Admin product actions
@@ -101,19 +97,13 @@
 - upload.ts
 - sanitizeSearchQuery
 - badge.tsx
-- public.profiles
 - Skeleton
-- opengraph-image.tsx
-- CartContextValue
-- queries/orders.ts
-- app/error.tsx
-- (shop)/error.tsx
 
 ## God Nodes (most connected - your core abstractions)
-1. `next` - 89 edges
-2. `react` - 67 edges
-3. `createClient()` - 57 edges
-4. `lucide-react` - 57 edges
+1. `next` - 90 edges
+2. `react` - 68 edges
+3. `lucide-react` - 58 edges
+4. `createClient()` - 57 edges
 5. `Button()` - 40 edges
 6. `formatVND()` - 35 edges
 7. `getCurrentUser()` - 32 edges
@@ -124,14 +114,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Backend Agent` --references--> `supabase/migrations/`  [INFERRED]
   .opencode/agents/backend.md → docs/ARCHITECTURE.md
-- `handleDelete()` --calls--> `deleteBanner()`  [EXTRACTED]
-  src/components/admin/banner-manager.tsx → src/server/actions/admin-content.ts
+- `handleAction()` --calls--> `updateOrderStatus()`  [EXTRACTED]
+  src/components/admin/order-status-actions.tsx → src/server/actions/admin-orders.ts
+- `handleSubmit()` --calls--> `updatePaymentStatus()`  [EXTRACTED]
+  src/components/admin/payment-status-select.tsx → src/server/actions/admin-orders.ts
+- `handleUpload()` --calls--> `uploadMedia()`  [EXTRACTED]
+  src/components/admin/category-manager.tsx → src/server/actions/upload.ts
 - `handleUpload()` --calls--> `uploadMedia()`  [EXTRACTED]
   src/components/admin/editorial-form.tsx → src/server/actions/upload.ts
-- `handleDelete()` --calls--> `deleteEditorialPost()`  [EXTRACTED]
-  src/components/admin/editorial-form.tsx → src/server/actions/admin-content.ts
-- `handleDelete()` --calls--> `deleteFeaturedGroup()`  [EXTRACTED]
-  src/components/admin/featured-group-manager.tsx → src/server/actions/admin-content.ts
 
 ## Import Cycles
 - None detected.
@@ -143,23 +133,23 @@
 - **Agent Orchestration Flow** — opencode_agents_boss, opencode_agents_architect, opencode_agents_backend, opencode_agents_frontend, opencode_agents_qa, opencode_agents_devops [INFERRED 1.00]
 - **Supabase Integration & Testing Flow** — docs_decisions_d032, docs_tasks_t404, docs_tasks_t503, docs_tasks_t506 [INFERRED 1.00]
 
-## Communities (111 total, 27 thin omitted)
+## Communities (101 total, 25 thin omitted)
 
 ### Community 0 - "use-cart.ts"
-Cohesion: 0.22
-Nodes (19): AddCartItem, addItem(), applySnapshot(), clearCart(), commitCart(), getCurrentCart(), getServerSnapshot(), isCartLine() (+11 more)
+Cohesion: 0.08
+Nodes (39): CartPage(), metadata, CartLineItem(), adjustQuantity(), getStockLimitMessage(), updateFromInput(), CartLineItemProps, CartProviderProps (+31 more)
 
 ### Community 1 - "queries/admin.ts"
-Cohesion: 0.06
-Nodes (31): AdminBannerRow, adminBannerRowSchema, adminBrandRowSchema, adminBrandsSchema, adminCategoriesSchema, adminCategoryRowSchema, adminEditorialRowSchema, adminFeaturedGroupRowSchema (+23 more)
+Cohesion: 0.07
+Nodes (28): AdminBannerRow, adminBannerRowSchema, adminBrandRowSchema, adminBrandsSchema, adminCategoriesSchema, adminCategoryRowSchema, adminEditorialRowSchema, adminFeaturedGroupRowSchema (+20 more)
 
 ### Community 2 - "202612220001_schema.sql"
-Cohesion: 0.21
-Nodes (20): brands_name_idx, brands_set_updated_at, categories_set_updated_at, categories_sort_order_idx, orders_set_updated_at, product_images_product_idx, products_active_created_idx, products_active_featured_idx (+12 more)
+Cohesion: 0.06
+Nodes (59): brands_name_idx, brands_set_updated_at, categories_set_updated_at, categories_sort_order_idx, on_auth_user_created, order_items_order_id_idx, order_items_product_id_idx, orders_client_token_key (+51 more)
 
 ### Community 3 - "helpers.ts"
 Cohesion: 0.07
-Nodes (54): vitest, CompositeTypes, Constants, Database, DatabaseWithoutInternals, DefaultSchema, Enums, Json (+46 more)
+Nodes (55): vitest, CompositeTypes, Constants, Database, DatabaseWithoutInternals, DefaultSchema, Enums, Json (+47 more)
 
 ### Community 4 - "upload.ts"
 Cohesion: 0.11
@@ -167,7 +157,7 @@ Nodes (22): detectImageType(), getFileExtension(), IMAGE_TYPE_BY_EXTENSION, IMAG
 
 ### Community 5 - "brand-manager.tsx"
 Cohesion: 0.10
-Nodes (33): sonner, AdminBanner, BannerManager(), handleDelete(), handleSubmit(), openForm(), FieldErrors, getFieldErrors() (+25 more)
+Nodes (36): sonner, AdminBanner, BannerManager(), handleSubmit(), FieldErrors, getFieldErrors(), BrandLogo(), BrandManager() (+28 more)
 
 ### Community 6 - "admin-products.ts"
 Cohesion: 0.07
@@ -175,51 +165,51 @@ Nodes (54): AdminProductsContent(), AdminProductSearchParams, AdminProductsPage(
 
 ### Community 7 - "queries/public.ts"
 Cohesion: 0.11
-Nodes (34): server-only, createPublicClient(), DEFAULT_SITE_SETTINGS, HOME_LIMITS, ORDER_CODE_REGEX, PAGINATION, BrandRow, CatalogProductRow (+26 more)
+Nodes (35): createPublicClient(), DEFAULT_SITE_SETTINGS, HOME_LIMITS, ORDER_CODE_REGEX, PAGINATION, getMediaUrl(), BrandRow, CatalogProductRow (+27 more)
 
-### Community 8 - "src_lib_utils_cn"
-Cohesion: 0.13
-Nodes (18): FeaturedTab, FeaturedTabs(), focusTab(), onKeyNav(), currentPriceSizeClasses, originalPriceSizeClasses, Price(), PriceProps (+10 more)
+### Community 8 - "shop/page.tsx"
+Cohesion: 0.10
+Nodes (27): filtersKey(), hasActiveFilterValues(), ShopPage(), ShopPageProps, ShopResults(), ShopResultsSkeleton(), stripEmptySearchParams(), EmptyState() (+19 more)
 
 ### Community 9 - "common.ts"
-Cohesion: 0.24
-Nodes (12): zod, passwordSchema, optionalLogoPathSchema, emptyStringToNull(), optionalNullableText(), emailSchema, fullNameSchema, normalizePhone() (+4 more)
+Cohesion: 0.22
+Nodes (14): zod, passwordSchema, optionalLogoPathSchema, emptyStringToNull(), optionalNullableText(), emailSchema, fullNameSchema, normalizePhone() (+6 more)
 
 ### Community 10 - "new/page.tsx"
 Cohesion: 0.29
 Nodes (9): AdminBrandsContent(), AdminBrandsPage(), BrandsLoading(), metadata, AdminNewProductContent(), AdminNewProductPage(), metadata, NewProductLoading() (+1 more)
 
-### Community 11 - "public.orders"
-Cohesion: 0.11
-Nodes (13): order_items_order_id_idx, order_items_product_id_idx, orders_client_token_key, orders_created_idx, orders_payment_status_idx, orders_status_created_idx, orders_user_id_created_idx, public.order_items (+5 more)
+### Community 11 - "admin-orders.ts"
+Cohesion: 0.26
+Nodes (16): adminOrderStatusResponseSchema, adminPaymentStatusResponseSchema, forbiddenFailure(), getAdminActionResult(), internalFailure(), invalidStatusFailure(), invalidTransitionFailure(), logUnexpectedError() (+8 more)
 
 ### Community 12 - "Button"
-Cohesion: 0.09
-Nodes (12): @base-ui/react, cn, MAX_SPEC_ROWS, SpecRowsValidation, SpecsEditorProps, AlertDialogAction(), AlertDialogCancel(), AlertDialogContent() (+4 more)
+Cohesion: 0.12
+Nodes (9): @base-ui/react, cn, AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogOverlay(), AlertDialogPortal(), Button() (+1 more)
 
 ### Community 13 - "domain.ts"
-Cohesion: 0.14
-Nodes (18): AdminOrderDetailContent(), AdminOrderDetailPage(), AdminOrderDetailPageProps, metadata, OrderDetailLoading(), PaymentStatusBadge(), paymentStatusStyles, PAYMENT_STATUS_OPTIONS (+10 more)
+Cohesion: 0.16
+Nodes (16): AdminOrderDetailContent(), AdminOrderDetailPage(), AdminOrderDetailPageProps, metadata, OrderDetailLoading(), PaymentStatusBadge(), paymentStatusStyles, PAYMENT_STATUS_OPTIONS (+8 more)
 
 ### Community 14 - "createClient"
 Cohesion: 0.07
-Nodes (73): AccountPage(), FieldError(), ProfileForm(), handleSubmit(), handleDelete(), handleDelete(), handleSubmit(), createClient() (+65 more)
+Nodes (74): AccountPage(), FieldError(), ProfileForm(), handleSubmit(), handleDelete(), handleDelete(), handleDelete(), handleDelete() (+66 more)
 
 ### Community 15 - "product-form.tsx"
-Cohesion: 0.12
-Nodes (25): createInitialImages(), createInitialSpecRows(), createInitialState(), FIELD_ELEMENT_IDS, FIELD_ORDER, FieldError(), FieldErrors, parseIntegerInput() (+17 more)
+Cohesion: 0.10
+Nodes (28): createInitialImages(), createInitialSpecRows(), createInitialState(), FIELD_ELEMENT_IDS, FIELD_ORDER, FieldError(), FieldErrors, parseIntegerInput() (+20 more)
 
 ### Community 16 - "lookup-order-form.tsx"
-Cohesion: 0.11
-Nodes (23): AccountOrderPage(), AccountOrderPageProps, metadata, OrderPage(), OrderPageProps, LookupOrderFallback(), LookupOrderSection(), TrackOrderPage() (+15 more)
+Cohesion: 0.13
+Nodes (16): AccountOrderPage(), AccountOrderPageProps, LookupOrderFallback(), LookupOrderSection(), TrackOrderPage(), TrackOrderPageProps, FieldErrors, LookupField (+8 more)
 
 ### Community 17 - "[slug]/page.tsx"
-Cohesion: 0.16
-Nodes (21): buildProductDescription(), generateMetadata(), getDiscountPercent(), MISSING_PRODUCT_METADATA, parseProductSlug(), ProductPage(), ProductPageProps, truncateText() (+13 more)
+Cohesion: 0.14
+Nodes (22): buildProductDescription(), generateMetadata(), getDiscountPercent(), MISSING_PRODUCT_METADATA, parseProductSlug(), ProductPage(), ProductPageProps, truncateText() (+14 more)
 
 ### Community 18 - "actions/orders.ts"
-Cohesion: 0.26
-Nodes (10): createAdminClient(), amountSchema, logUnexpectedError(), lookupOrder(), notFound(), orderItemRowSchema, orderLookupRowSchema, validationFailure() (+2 more)
+Cohesion: 0.24
+Nodes (11): createAdminClient(), amountSchema, logUnexpectedError(), lookupOrder(), notFound(), orderItemRowSchema, orderLookupRowSchema, validationFailure() (+3 more)
 
 ### Community 19 - "components.json"
 Cohesion: 0.09
@@ -230,40 +220,40 @@ Cohesion: 0.13
 Nodes (20): devDependencies, @playwright/test@^1.66.1, supabase@^3.7.0, tailwindcss@4.3.3, @tailwindcss/turbopack@4.3.3, @types/node@^22.20.8, @types/react@^19, @types/react-dom@^19 (+12 more)
 
 ### Community 21 - "account.ts"
-Cohesion: 0.16
-Nodes (16): AccountOrdersPage(), OrdersPageProps, pageSchema, uuidSchema, adminOrderFiltersSchema, orderStatusSchema, paymentMethodSchema, paymentStatusSchema (+8 more)
+Cohesion: 0.14
+Nodes (18): server-only, adminOrderFiltersSchema, orderStatusSchema, paymentMethodSchema, paymentStatusSchema, updateOrderStatusSchema, updatePaymentStatusSchema, amountSchema (+10 more)
 
-### Community 22 - "src/proxy.ts"
-Cohesion: 0.22
-Nodes (6): @supabase/ssr@^0.12.7, @supabase/ssr, CACHE_HEADERS, updateSession(), config, proxy()
+### Community 22 - "next"
+Cohesion: 0.07
+Nodes (12): nextConfig, next, metadata, ErrorBoundaryProps, ShopErrorProps, alt, contentType, size (+4 more)
 
 ### Community 23 - "admin/page.tsx"
 Cohesion: 0.21
 Nodes (15): AdminFeaturedContent(), AdminFeaturedPage(), FeaturedLoading(), metadata, ensureAdmin(), getAdminFeaturedGroups(), getAdminOrderById(), getAdminOrders() (+7 more)
 
 ### Community 24 - "actions/checkout.ts"
-Cohesion: 0.13
-Nodes (24): configurationFailure(), createOrder(), CreateOrderFailure, createOrderFailureSchema, createOrderResponseSchema, createOrderSuccessSchema, internalFailure(), logUnexpectedError() (+16 more)
+Cohesion: 0.14
+Nodes (23): configurationFailure(), createOrder(), CreateOrderFailure, createOrderFailureSchema, createOrderResponseSchema, createOrderSuccessSchema, internalFailure(), logUnexpectedError() (+15 more)
 
 ### Community 25 - "compilerOptions"
 Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
 ### Community 26 - "dependencies"
-Cohesion: 0.12
-Nodes (17): dependencies, @base-ui/react@^1.10.0, cn@^0.5.2, lucide-react@^1.94.0, next@16.5.3, react@19.3.1, react-dom@19.3.1, server-only@^0.0.1 (+9 more)
+Cohesion: 0.11
+Nodes (19): dependencies, @base-ui/react@^1.10.0, cn@^0.5.2, lucide-react@^1.94.0, next@16.5.3, next-themes@^0.4.6, react@19.3.1, react-dom@19.3.1 (+11 more)
 
 ### Community 27 - "admin/orders/page.tsx"
 Cohesion: 0.12
 Nodes (20): AdminOrderQuery, AdminOrdersContent(), AdminOrderSearchParams, AdminOrdersPage(), firstString(), metadata, OrdersLoading(), Pagination() (+12 more)
 
 ### Community 28 - "next"
-Cohesion: 0.11
-Nodes (21): nextConfig, lucide-react, next, AboutSection(), brandPillars, CollectionsSection(), EditorialSection(), FeaturedSection() (+13 more)
+Cohesion: 0.14
+Nodes (20): AboutSection(), brandPillars, CollectionsSection(), EditorialSection(), FeaturedSection(), HeroFallback(), HeroSection(), HomePage() (+12 more)
 
-### Community 29 - "shop/page.tsx"
-Cohesion: 0.16
-Nodes (18): filtersKey(), hasActiveFilterValues(), ShopPage(), ShopPageProps, ShopResults(), ShopResultsSkeleton(), stripEmptySearchParams(), buildShopHref() (+10 more)
+### Community 29 - "shop.ts"
+Cohesion: 0.46
+Nodes (6): firstValue(), parseNonNegativeInteger(), parsePositiveInteger(), parseShopParams(), parseSlug(), SORT_OPTIONS
 
 ### Community 30 - "vitest"
 Cohesion: 0.09
@@ -274,20 +264,20 @@ Cohesion: 0.24
 Nodes (11): ACTION_LABELS, ActionIcon(), OrderStatusActions(), handleAction(), OrderStatusActionsProps, canTransition(), getNextStatuses(), ORDER_STATUS_TRANSITIONS (+3 more)
 
 ### Community 32 - "CheckoutForm"
-Cohesion: 0.10
-Nodes (30): CheckoutBodySkeleton(), CheckoutForm(), applyOrderFailure(), clearSubmitError(), focusField(), handleMockOutcomeChange(), handlePaymentMethodChange(), handleRetryPreview() (+22 more)
+Cohesion: 0.19
+Nodes (16): CheckoutBodySkeleton(), CheckoutForm(), applyOrderFailure(), clearSubmitError(), focusField(), handleMockOutcomeChange(), handlePaymentMethodChange(), handleRetryPreview() (+8 more)
 
 ### Community 34 - "Admin Catalog Actions"
 Cohesion: 0.13
 Nodes (14): Admin Brands Page, Admin Categories Page, Admin Orders Page, Admin Dashboard Page, New Product Page, Admin Products Page, Admin Settings Page, Brand Validator (+6 more)
 
-### Community 35 - "global-error.tsx"
-Cohesion: 0.22
-Nodes (4): display, GlobalErrorProps, mono, sans
+### Community 35 - "checkout-form.tsx"
+Cohesion: 0.14
+Nodes (14): CheckoutFormProps, CheckoutLineRow(), FIELD_IDS, FORM_FIELDS, FormErrors, FormField, FormValues, getInvalidLineMessage() (+6 more)
 
 ### Community 36 - "react"
-Cohesion: 0.12
-Nodes (13): react, metadata, FilterBar(), ACCEPTED_TYPES, ImageUploaderProps, MAX_PRODUCT_IMAGES, ProductImageItem, ProductFilters() (+5 more)
+Cohesion: 0.15
+Nodes (9): lucide-react, react, FilterBar(), ProductFilters(), ProductFiltersProps, ProductStatus, AddToCartFormProps, Feedback (+1 more)
 
 ### Community 37 - "actions/auth.ts"
 Cohesion: 0.07
@@ -297,21 +287,21 @@ Nodes (45): AdminGuard(), AdminLayout(), metadata, LoginContent(), LoginFallback
 Cohesion: 0.11
 Nodes (29): getOrderStatus(), expect, assertNoError(), buildTestCustomer(), CleanupSummary, cleanupTestOrders(), COD_MARKER, COD_PHONE (+21 more)
 
+### Community 39 - "account/orders/page.tsx"
+Cohesion: 0.50
+Nodes (4): AccountOrdersPage(), OrdersPageProps, getMyOrders(), mapOrderSummary()
+
 ### Community 40 - "category-manager.tsx"
-Cohesion: 0.11
-Nodes (23): AdminEditorialNewPage(), metadata, handleNameChange(), CategoryImage(), CategoryManager(), handleNameChange(), handleSubmit(), handleUpload() (+15 more)
+Cohesion: 0.12
+Nodes (21): AdminEditorialNewPage(), metadata, handleNameChange(), CategoryImage(), CategoryManager(), handleNameChange(), handleSubmit(), handleUpload() (+13 more)
 
 ### Community 41 - "site-header.tsx"
-Cohesion: 0.26
-Nodes (14): navigation, SiteHeader(), DropdownMenu(), DropdownMenuItem(), DropdownMenuTrigger(), Sheet(), SheetClose(), SheetContent() (+6 more)
+Cohesion: 0.15
+Nodes (19): ShopLayout(), CartCount(), CartProvider(), CategoryMegaMenu(), CategoryMenu, footerNavigation, SiteFooter(), navigation (+11 more)
 
 ### Community 42 - "formatVND"
-Cohesion: 0.13
-Nodes (20): AdminDashboardPage(), metadata, orderStatusStyles, paymentStatusStyles, OrdersList(), OrdersListProps, paymentStatusStyles, StatCard (+12 more)
-
-### Community 43 - "getSiteSettings"
-Cohesion: 0.22
-Nodes (11): CartPage(), metadata, CartLineItem(), adjustQuantity(), getStockLimitMessage(), updateFromInput(), CartLoadingSkeleton(), CartView() (+3 more)
+Cohesion: 0.12
+Nodes (26): AdminDashboardPage(), metadata, orderStatusStyles, paymentStatusStyles, metadata, OrderPage(), OrderPageProps, OrdersList() (+18 more)
 
 ### Community 44 - "helpers/auth.ts"
 Cohesion: 0.21
@@ -322,44 +312,32 @@ Cohesion: 0.15
 Nodes (22): buildEmail(), createConfirmedCustomer(), expect, expectEmptyScope(), expectRootNotFound(), loginWithCredentials(), assertNoError(), AuthUserSummary (+14 more)
 
 ### Community 46 - "payment-method-selector.tsx"
-Cohesion: 0.22
-Nodes (8): BankInfo, BankTransferPanel(), MOCK_OUTCOME_OPTIONS, MockOnlineOutcome, MockOnlinePanel(), PAYMENT_OPTIONS, PaymentMethodSelector(), PaymentMethodSelectorProps
-
-### Community 47 - "cart-provider.tsx"
-Cohesion: 0.27
-Nodes (8): ShopLayout(), CartCount(), CartProvider(), CartProviderProps, footerNavigation, SiteFooter(), CartContext, useCart()
+Cohesion: 0.20
+Nodes (9): BankInfo, BankTransferPanel(), MOCK_OUTCOME_OPTIONS, MockOnlineOutcome, MockOnlinePanel(), PAYMENT_OPTIONS, PaymentMethodSelector(), PaymentMethodSelectorProps (+1 more)
 
 ### Community 48 - "scripts"
 Cohesion: 0.18
 Nodes (11): scripts, build, dev, graphify:update, lint, start, supabase, test (+3 more)
 
 ### Community 49 - "shop-filters.tsx"
-Cohesion: 0.24
-Nodes (10): firstFieldValue(), hasActiveFilterValues(), ParsedPriceInput, parsePriceInput(), ShopFilters(), handleSubmit(), ShopFiltersProps, SORT_OPTIONS (+2 more)
+Cohesion: 0.27
+Nodes (9): firstFieldValue(), hasActiveFilterValues(), ParsedPriceInput, parsePriceInput(), ShopFilters(), handleSubmit(), ShopFiltersProps, SORT_OPTIONS (+1 more)
 
 ### Community 50 - "safeMediaUrl"
-Cohesion: 0.25
-Nodes (8): AdminEditorialEditPage(), metadata, getAdminEditorialPostById(), mapAdminEditorialPost(), mapAdminProductRow(), mapProductAdminRow(), mapSpecs(), safeMediaUrl()
+Cohesion: 0.33
+Nodes (6): AdminEditorialEditPage(), metadata, getAdminEditorialPostById(), mapAdminEditorialPost(), mapAdminProductRow(), safeMediaUrl()
 
 ### Community 51 - "select.tsx"
 Cohesion: 0.24
 Nodes (3): SelectContent(), SelectScrollDownButton(), SelectScrollUpButton()
 
-### Community 52 - "202612260001_phase7_content_vouchers.sql"
-Cohesion: 0.21
-Nodes (16): editorial_posts_published_idx, editorial_posts_set_updated_at, featured_group_products_order_idx, featured_groups_active_idx, featured_groups_set_updated_at, home_banners_active_idx, home_banners_set_updated_at, public.editorial_posts (+8 more)
-
 ### Community 54 - "AddToCartForm"
 Cohesion: 0.50
 Nodes (7): AddToCartForm(), applyClampedQuantity(), handleDecrease(), handleIncrease(), handleQuantityBlur(), handleSubmit(), parseQuantity()
 
-### Community 55 - "public.admin_upsert_product"
-Cohesion: 0.29
-Nodes (4): public.handle_new_user(), public.admin_dashboard_stats(), public.admin_upsert_product(), public.admin_upsert_product()
-
 ### Community 56 - "utils.ts"
-Cohesion: 0.20
-Nodes (9): display, metadata, mono, sans, robots(), CATALOG_PARAMS, sitemap(), getSiteUrl() (+1 more)
+Cohesion: 0.10
+Nodes (12): display, GlobalErrorProps, mono, sans, display, metadata, mono, sans (+4 more)
 
 ### Community 57 - "Boss Agent"
 Cohesion: 0.29
@@ -377,25 +355,17 @@ Nodes (5): eslintConfig, eslint@^10, eslint-config-next@16.5.3, eslint, eslint-c
 Cohesion: 0.47
 Nodes (5): CheckoutBodyFallback(), CheckoutContent(), CheckoutPage(), metadata, CheckoutPrefill
 
-### Community 61 - "public.create_order"
-Cohesion: 0.23
-Nodes (3): public.admin_upsert_featured_group(), public.create_order(), public.create_order()
-
 ### Community 62 - "content.ts"
-Cohesion: 0.19
-Nodes (9): BannerInput, bannerInputSchema, EditorialPostInput, editorialPostInputSchema, FeaturedGroupInput, featuredGroupInputSchema, hrefSchema, optionalIso (+1 more)
+Cohesion: 0.21
+Nodes (8): BannerInput, bannerInputSchema, EditorialPostInput, editorialPostInputSchema, FeaturedGroupInput, featuredGroupInputSchema, optionalIso, banner
 
 ### Community 63 - "validators/checkout.ts"
-Cohesion: 0.27
-Nodes (8): cartItemSchema, cartItemsSchema, checkoutSchema, lookupOrderSchema, optionalEmailSchema, optionalNoteSchema, optionalVoucherSchema, checkout
-
-### Community 65 - "voucher-manager.tsx"
-Cohesion: 0.14
-Nodes (26): FieldErrors, getFieldErrors(), toDatetimeLocal(), VoucherManager(), handleDelete(), handleSubmit(), handleToggle(), openForm() (+18 more)
+Cohesion: 0.16
+Nodes (13): cartItemSchema, cartItemsSchema, checkoutSchema, lookupOrderSchema, optionalEmailSchema, optionalNoteSchema, optionalVoucherSchema, optionalIso (+5 more)
 
 ### Community 66 - "domain.ts"
-Cohesion: 0.16
-Nodes (13): CartLineItemProps, CartViewProps, CheckedCartLine, AuthUser, BannerItem, CartLine, EditorialCard, OrderDetail (+5 more)
+Cohesion: 0.14
+Nodes (13): StatCard, AdminBrandItem, AdminEditorialPost, AdminOrderRow, AuthUser, BannerItem, DashboardStats, EditorialCard (+5 more)
 
 ### Community 67 - "order-access.ts"
 Cohesion: 0.47
@@ -419,11 +389,11 @@ Nodes (5): expect, FIXTURE_PNG, runId, state, @playwright/test
 
 ### Community 87 - "editorial/[slug]/page.tsx"
 Cohesion: 0.43
-Nodes (7): EditorialBody(), EditorialPage(), EditorialPageProps, generateMetadata(), MarkdownBody(), renderInline(), getEditorialPost()
+Nodes (6): EditorialBody(), EditorialPage(), EditorialPageProps, generateMetadata(), MarkdownBody(), renderInline()
 
 ### Community 88 - "settings.ts"
-Cohesion: 0.24
-Nodes (7): isSafeInternalPath(), bankAccountNumberSchema, bankQrUrlSchema, optionalEmailSchema, promoNavHrefSchema, siteSettingsSchema, settings
+Cohesion: 0.22
+Nodes (8): isSafeInternalPath(), hrefSchema, bankAccountNumberSchema, bankQrUrlSchema, optionalEmailSchema, promoNavHrefSchema, siteSettingsSchema, settings
 
 ### Community 89 - "order-code.ts"
 Cohesion: 0.48
@@ -454,8 +424,8 @@ Cohesion: 0.53
 Nodes (5): AdminVouchersContent(), AdminVouchersPage(), metadata, VouchersLoading(), getAdminVouchers()
 
 ### Community 96 - "upload.ts"
-Cohesion: 0.16
-Nodes (14): handleUpload(), handleUpload(), ImageUploader(), handleFileChange(), uploadQueue(), fieldErrorFailure(), forbiddenFailure(), getErrorName() (+6 more)
+Cohesion: 0.11
+Nodes (18): handleUpload(), handleUpload(), ACCEPTED_TYPES, ImageUploader(), handleFileChange(), uploadQueue(), ImageUploaderProps, MAX_PRODUCT_IMAGES (+10 more)
 
 ### Community 97 - "sanitizeSearchQuery"
 Cohesion: 0.90
@@ -465,41 +435,29 @@ Nodes (3): escapeIlike(), escapePostgrestOrValue(), sanitizeSearchQuery()
 Cohesion: 0.50
 Nodes (4): class-variance-authority@^0.7.1, class-variance-authority, Badge(), badgeVariants
 
-### Community 99 - "public.profiles"
-Cohesion: 0.50
-Nodes (3): on_auth_user_created, profiles_set_updated_at, public.profiles
-
 ### Community 100 - "Skeleton"
 Cohesion: 0.60
 Nodes (3): ProductLoading(), ShopLoading(), Skeleton()
 
-### Community 101 - "opengraph-image.tsx"
-Cohesion: 0.40
-Nodes (3): alt, contentType, size
-
-### Community 103 - "queries/orders.ts"
-Cohesion: 0.50
-Nodes (4): amountSchema, getOrderForConfirmation(), mapOrderDetail(), orderDetailRowSchema
-
 ## Knowledge Gaps
 - **22 isolated node(s):** `Admin Brands Page`, `Admin Categories Page`, `Admin Orders Page`, `Admin Dashboard Page`, `New Product Page` (+17 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 579 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **27 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `next` to `queries/admin.ts`, `brand-manager.tsx`, `admin-products.ts`, `queries/public.ts`, `src_lib_utils_cn`, `new/page.tsx`, `domain.ts`, `createClient`, `product-form.tsx`, `lookup-order-form.tsx`, `[slug]/page.tsx`, `package.json`, `src/proxy.ts`, `admin/page.tsx`, `actions/checkout.ts`, `dependencies`, `admin/orders/page.tsx`, `shop/page.tsx`, `order-status-actions.tsx`, `CheckoutForm`, `global-error.tsx`, `react`, `actions/auth.ts`, `category-manager.tsx`, `site-header.tsx`, `formatVND`, `getSiteSettings`, `cart-provider.tsx`, `shop-filters.tsx`, `safeMediaUrl`, `utils.ts`, `settings-form.tsx`, `checkout/page.tsx`, `voucher-manager.tsx`, `domain.ts`, `editorial/[slug]/page.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `editorial/page.tsx`, `vouchers/page.tsx`, `opengraph-image.tsx`, `queries/orders.ts`, `app/error.tsx`, `(shop)/error.tsx`?**
-  _High betweenness centrality (0.155) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `use-cart.ts`, `queries/admin.ts`, `brand-manager.tsx`, `admin-products.ts`, `queries/public.ts`, `shop/page.tsx`, `new/page.tsx`, `admin-orders.ts`, `domain.ts`, `createClient`, `product-form.tsx`, `lookup-order-form.tsx`, `[slug]/page.tsx`, `package.json`, `account.ts`, `admin/page.tsx`, `actions/checkout.ts`, `dependencies`, `admin/orders/page.tsx`, `next`, `order-status-actions.tsx`, `checkout-form.tsx`, `react`, `actions/auth.ts`, `category-manager.tsx`, `site-header.tsx`, `formatVND`, `shop-filters.tsx`, `safeMediaUrl`, `utils.ts`, `settings-form.tsx`, `checkout/page.tsx`, `editorial/[slug]/page.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `editorial/page.tsx`, `vouchers/page.tsx`, `upload.ts`?**
+  _High betweenness centrality (0.187) - this node is a cross-community bridge._
 - **What connects `Admin Brands Page`, `Admin Categories Page`, `Admin Orders Page` to the rest of the system?**
   _22 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `use-cart.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07767722473604827 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `react` to `use-cart.ts`, `brand-manager.tsx`, `admin-products.ts`, `shop/page.tsx`, `new/page.tsx`, `Button`, `domain.ts`, `createClient`, `product-form.tsx`, `lookup-order-form.tsx`, `[slug]/page.tsx`, `package.json`, `next`, `admin/page.tsx`, `dependencies`, `admin/orders/page.tsx`, `next`, `order-status-actions.tsx`, `dropdown-menu.tsx`, `checkout-form.tsx`, `actions/auth.ts`, `category-manager.tsx`, `site-header.tsx`, `shop-filters.tsx`, `select.tsx`, `card.tsx`, `settings-form.tsx`, `checkout/page.tsx`, `table.tsx`, `editorial/[slug]/page.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `editorial/page.tsx`, `vouchers/page.tsx`, `upload.ts`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Should `queries/admin.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0625 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `use-cart.ts`, `brand-manager.tsx`, `admin-products.ts`, `src_lib_utils_cn`, `new/page.tsx`, `Button`, `domain.ts`, `createClient`, `product-form.tsx`, `lookup-order-form.tsx`, `[slug]/page.tsx`, `package.json`, `admin/page.tsx`, `dependencies`, `admin/orders/page.tsx`, `next`, `shop/page.tsx`, `order-status-actions.tsx`, `CheckoutForm`, `dropdown-menu.tsx`, `actions/auth.ts`, `category-manager.tsx`, `site-header.tsx`, `cart-provider.tsx`, `shop-filters.tsx`, `select.tsx`, `card.tsx`, `settings-form.tsx`, `checkout/page.tsx`, `table.tsx`, `voucher-manager.tsx`, `domain.ts`, `editorial/[slug]/page.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `editorial/page.tsx`, `vouchers/page.tsx`?**
-  _High betweenness centrality (0.096) - this node is a cross-community bridge._
-- **Should `helpers.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
-- **Why does `@playwright/test` connect `admin-products.spec.ts` to `package.json`, `vitest`, `helpers/orders.ts`, `helpers/auth.ts`, `auth-account.spec.ts`, `admin-order-cancel.spec.ts`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
-- **Should `upload.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.1076923076923077 - nodes in this community are weakly interconnected._
+- **Why does `zod` connect `common.ts` to `queries/admin.ts`, `helpers.ts`, `admin-products.ts`, `queries/public.ts`, `admin-orders.ts`, `createClient`, `product-form.tsx`, `actions/orders.ts`, `package.json`, `account.ts`, `actions/checkout.ts`, `dependencies`, `admin/orders/page.tsx`, `actions/auth.ts`, `settings-form.tsx`, `content.ts`, `validators/checkout.ts`, `settings.ts`, `upload.ts`?**
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Should `202612220001_schema.sql` be split into smaller, more focused modules?**
+  _Cohesion score 0.06202950918398073 - nodes in this community are weakly interconnected._

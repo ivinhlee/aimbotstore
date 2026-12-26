@@ -38,4 +38,15 @@ describe("siteSettingsSchema", () => {
     expect(siteSettingsSchema.safeParse({ ...settings, siteName: " " }).success).toBe(false);
     expect(siteSettingsSchema.safeParse({ ...settings, hotline: "call-me" }).success).toBe(false);
   });
+
+  it("validates promo nav text and href", () => {
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavText: " " }).success).toBe(true);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavText: "x".repeat(81) }).success).toBe(false);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "" }).success).toBe(true);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "/collections/chuot" }).success).toBe(true);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "https://example.com" }).success).toBe(true);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "javascript:alert(1)" }).success).toBe(false);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "//evil.com" }).success).toBe(false);
+    expect(siteSettingsSchema.safeParse({ ...settings, promoNavHref: "x".repeat(501) }).success).toBe(false);
+  });
 });

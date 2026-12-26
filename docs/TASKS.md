@@ -4,17 +4,17 @@
 
 ## Handoff cho session mới
 
-*Cập nhật: 2026-12-25.*
+*Cập nhật: 2026-12-27.*
 
-- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); T-404/T-506 DONE (`202612240001` đã push hosted `zsafhyhuqikbmozsvvhz`); T-503/T-504/T-501/T-502/T-601/T-603 DONE. **Đã deploy Vercel** tại `https://aimbotstore.vercel.app` (user tự import `ivinhlee/aimbotstore`, `main` track `origin/main` tại `64aafaf`); **T-602 REVIEW** (chờ user xác nhận smoke admin/đơn thật), **T-604 IN_PROGRESS** (fix 127 error Vercel Runtime Logs `Date.now()` unstable while prerender).
-- **Việc kế tiếp:** T-604 → giao backend + frontend, rồi QA; song song chờ user xác nhận smoke còn lại của T-602 (admin/đơn thật) và cập nhật `site_settings` khỏi placeholder.
+- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7 backend/content/admin DONE, T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree). **Đã deploy Vercel** tại `https://aimbotstore.vercel.app`; T-602 REVIEW chờ user xác nhận smoke admin/đơn thật; T-604 REVIEW chờ xác minh runtime sau cấu hình Preview; T-707 REVIEW sau fix query featured (chưa production deploy).
+- **Việc kế tiếp:** xác minh T-604 Preview runtime và T-707 featured admin; chờ user xác nhận smoke còn lại T-602. Không push/deploy production nếu chưa được user duyệt.
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
   - ~~(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user duyệt → **T-506** đã push đúng 1 migration lên hosted (4/4 migration Local=Remote; không seed/khác) → admin upsert hết INTERNAL.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
 - **Nợ nhỏ đang ghi nhận (không chặn):** `notFound()` trong Suspense → HTTP 200 + UI 404 (product detail; T-504 đã thêm noindex); chưa có unit test riêng cho `use-cart.ts`/`checkCartLine` và các fix cart T-413; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); T-505 ghi nhận runtime coverage gap cho dashboard `/admin`, `/admin/settings`, bank-transfer UI, sửa profile và nhánh xóa category/brand đang được dùng; Next dev cảnh báo unstable current-time trong vài route; build local fallback `NEXT_PUBLIC_SITE_URL` localhost (production cần env đúng). Responsive/font/dấu tiếng Việt đã kiểm trực quan T-504 và user xác nhận OK.
-- **Git gần nhất:** commit cuối `c726357` (T-506); T-504 commit kế tiếp (xem `git log`); trước đó `62d5fc1`, `50cfaad` (migration fix), `80074bc` (devops CLI wrapper), `0af951f` (integration tests), `cf4f458` (T-316 `/checkout`). Working tree chỉ còn untracked `.opencode/plugins/`, `.opencode/skills/`, `graphify-out/` (pre-existing).
+- **Git gần nhất:** `bbb3718` (T-709 mega-menu click/keyboard-only); các commit trước tra `git log`. Working tree còn các thay đổi được rà trong T-710; `docs/.tmp-test` là file tạm, không commit.
 - **Cách đọc tiết kiệm:** chỉ đọc task đang làm trong file này + `grep` section liên quan trong `docs/ARCHITECTURE.md`/`docs/DECISIONS.md`; lịch sử cũ tra `docs/TASKS_ARCHIVE.md` khi cần.
 
 ## Quy ước
@@ -211,8 +211,8 @@
 
 ### T-604 — Fix unstable current-time runtime logs
 - **Owner:** backend + frontend
-- **Trạng thái:** BLOCKED
-- **attempts:** 0/2
+- **Trạng thái:** REVIEW
+- **attempts:** 1/2
 - **Mục tiêu:** loại bỏ cảnh báo/error `Date.now()`/`new Date()` unstable while prerendering trên Vercel ở các route auth/admin/order mà không thay đổi luồng nghiệp vụ hoặc cơ chế bảo mật.
 - **Phạm vi/file:** `src/server/lib/order-access.ts`, `src/server/queries/orders.ts`, `src/app/admin/layout.tsx`, `src/app/(shop)/account/layout.tsx` và file route/layout cần thiết; không sửa package/config/env, không đọc `.env*`.
 - **Acceptance criteria:**
@@ -316,6 +316,75 @@
   - [ ] CRUD banners/featured/editorial đúng contract §6.6 (upload ảnh prefix mới, validate, hiển thị lỗi tiếng Việt).
   - [ ] Vouchers: tạo/sửa (khóa trường tài chính khi đã có redemption — disable input + giải thích), bật/tắt, `VOUCHER_IN_USE`; guard admin như các trang admin hiện có.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; QA review.
+
+### T-708 — Mega-menu danh mục + sản phẩm tiêu biểu
+- **Owner:** frontend
+- **Trạng thái:** BLOCKED
+- **attempts:** 2/2
+- **Mục tiêu:** nâng cấp dropdown Sản phẩm hiện tại thành mega-menu theo ảnh tham khảo: danh mục bên trái, sản phẩm tiêu biểu bên phải đổi theo danh mục hover/focus.
+- **Phạm vi/file:** `src/components/shop/site-header.tsx`, component con mới trong `src/components/shop/**` nếu cần; không sửa backend, package/config hoặc các file khác nếu không cần thiết.
+- **Acceptance criteria:**
+  - [ ] Desktop: menu mở khi hover/focus vào Sản phẩm; danh mục hiển thị thành cột trái, hover/focus một danh mục cập nhật sản phẩm tiêu biểu bên phải; có link xem tất cả danh mục.
+  - [ ] Sản phẩm tiêu biểu dùng dữ liệu public sẵn có, có ảnh/tên/link khi có dữ liệu; trạng thái rỗng an toàn; không thêm query/backend/dependency nếu có thể tái dùng.
+  - [ ] Đóng/mở bằng bàn phím và click; Escape đóng, focus/aria trạng thái phù hợp; mobile thao tác bằng chạm, không phụ thuộc hover.
+  - [ ] Giữ promo/header hiện tại, responsive và phong cách aimbot; không sao chép logo/nhận diện ATK.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; kiểm tra trực quan desktop/mobile và bàn phím.
+- **Ghi chú tiến độ (2026-12-27):** frontend hoàn tất; lint/typecheck/build PASS (34 route). Tạo `category-mega-menu.tsx`; desktop hover/focus/click + Escape, mobile accordion chạm, tối đa 3 sản phẩm/danh mục, query public sẵn có. Chưa kiểm tra browser trực quan/responsive/font; chuyển QA review.
+- **Ghi chú QA lần 1 (2026-12-27):** **FAIL** — 2 Major: (1) click đóng khi trigger còn focus có thể mở lại ngay qua `onFocus`; (2) Tab vào menu khi con trỏ ngoài vùng có thể bị `onMouseLeave` đóng menu. Minor: mobile accordion thiếu `aria-controls`; query sản phẩm tuần tự theo category có thể tốn truy vấn. Lint/typecheck/build PASS; `npm run test` fail 1/136 do T-707 diagnostic `products_2.primary_image_path` (ngoài phạm vi T-708). Browser chưa kiểm tra. Gửi frontend sửa Major + aria-controls, xem xét tối ưu query tối thiểu.
+- **Ghi chú sửa lần 1 (2026-12-27):** frontend đã điều chỉnh toggle trigger, close theo pointer/focus rời toàn vùng và thêm `aria-controls` với panel `hidden`; lint/typecheck/build PASS. Test không chạy lại (T-707 diagnostic ngoài phạm vi); chuyển QA re-check.
+- **Ghi chú QA re-check lần 1 (2026-12-27):** **FAIL** — còn Major: pointer suppression bị xóa khi pointer rời trigger; quay lại hover khi trigger còn focus mở menu lại sau khi click-toggle đóng. Hai finding cũ và aria-controls đã sửa. Lint/typecheck/build PASS; browser chưa có. Gửi frontend sửa lần cuối trong retry cap (attempts 2/2).
+- **Ghi chú sửa lần cuối (2026-12-27):** suppression giữ đến khi focus rời toàn menu; mouseleave không xóa cờ, hover thường vẫn mở khi không bị suppress. Lint/typecheck/build PASS; chuyển QA re-check lần cuối.
+- **Ghi chú QA re-check cuối (2026-12-27):** **FAIL — BLOCKED theo retry cap 2/2.** QA chưa thể xác nhận pointer suppression chặn đường `onFocusCapture` khi pointer quay lại trigger đang focus; chuỗi hover → click đóng → pointer rời/quay lại vẫn có thể mở menu. Lint/typecheck/build PASS; browser/test interaction không khả dụng. Dừng, không gửi worker thêm. Đề xuất sửa state/event logic để phân biệt focus do keyboard với pointer (ví dụ chỉ mở focus-visible/keyboard intent) và bổ sung kiểm thử tương tác chạy được; follow-up cần được user phê duyệt, không tạo task mới để lách retry cap.
+
+### T-709 — Mega-menu click/keyboard-only
+- **Owner:** frontend
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Mục tiêu:** đổi tương tác menu theo quyết định user 2026-12-27: menu chỉ mở/đóng khi click hoặc thao tác bàn phím, không tự mở/đóng theo hover/pointer; tránh hoàn toàn xung đột pointer/focus của T-708.
+- **Phạm vi/file:** `src/components/shop/category-mega-menu.tsx`, `src/components/shop/site-header.tsx` nếu bắt buộc; không sửa backend/package/config hoặc nội dung menu.
+- **Acceptance criteria:**
+  - [ ] Pointer hover/mouseleave không thay đổi trạng thái menu; click trigger toggle mở/đóng ổn định kể cả pointer rời/quay lại.
+  - [ ] Keyboard Enter/Space toggle; Escape đóng; Tab đi qua menu không tự đóng khi focus còn trong menu; trạng thái `aria-expanded`/`aria-controls` chính xác.
+  - [ ] Mobile tap tiếp tục hoạt động; danh mục/sản phẩm, link và promo/header giữ nguyên.
+  - [ ] Kiểm tra interaction sequence bằng test phù hợp nếu hạ tầng đã có; nếu chưa có, nêu rõ bước browser thủ công còn thiếu. Lint/typecheck/build PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run build`; browser interaction nếu khả dụng.
+- **Ghi chú:** Đây là thay đổi yêu cầu tương tác (hover thành click/keyboard-only) được user duyệt, không phải retry T-708; T-708 giữ BLOCKED và lịch sử nguyên trạng.
+- **Ghi chú tiến độ (2026-12-27):** frontend bỏ mở/đóng theo hover/focus; giữ click, Enter/Space, Escape, Tab, ARIA và nội dung hiện tại. Lint/typecheck/build PASS (34 route). Chưa xác minh browser, không có interaction test phù hợp; chuyển QA review.
+- **Ghi chú QA lần 1 (2026-12-27):** **FAIL** — Major: Enter/Space tự toggle ở `onKeyDown` rồi native button phát click, toggle lần hai nên trạng thái có thể không đổi. Hover/click, Escape, ARIA đạt theo review tĩnh; unit test 136 PASS, lint/typecheck/build PASS. Browser/E2E menu chưa chạy. Gửi frontend sửa bằng cách dùng native button click activation (bỏ toggle keydown riêng) hoặc xử lý tương đương có test.
+- **Ghi chú sửa lần 1 (2026-12-27):** frontend bỏ toggle riêng trong `onKeyDown`; Enter/Space dùng native button click, Escape giữ nguyên. Lint/typecheck/test (136)/build PASS; chuyển QA re-check.
+- **Ghi chú QA re-check + hoàn tất (2026-12-27):** **PASS** — không finding mới. Native button chỉ còn một `onClick`, Enter/Space toggle một lần theo semantics native; Escape, click, hover inert, mobile accordion và ARIA đạt theo review tĩnh. Lint/typecheck/test (20 files/136)/build PASS. Chưa có browser/E2E interaction. Boss review component; commit code `bbb3718` (`feat(shop): add click-driven category mega-menu`) và chạy `npm run graphify:update` PASS. Docs/task board chưa commit riêng vì `docs/TASKS.md` đồng thời chứa thay đổi ngoài T-709; không đưa các thay đổi khác vào commit này.
+
+### T-710 — Review và commit phần working tree còn lại
+- **Owner:** boss + qa
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** review toàn bộ thay đổi local còn lại (OpenCode config, tài liệu/TASKS, test, graphify output và file tạm), xác định nguồn/phạm vi, loại bỏ file tạm nếu không cần, sau đó commit các thay đổi user xác nhận.
+- **Phạm vi/file:** `.opencode/opencode.jsonc`, `docs/TASKS.md`, `tests/unit/validators/settings.test.ts`, `graphify-out/**`, `docs/.tmp-test`; không đọc/chạm `.env*`, không push/deploy.
+- **Acceptance criteria:**
+  - [x] QA review diff từng file, phân loại thuộc user/task/temporary; kiểm tra không có secret hoặc thay đổi test làm yếu assertion.
+  - [x] `lint`, `typecheck`, `test`, `build` PASS; graphify artifacts được regenerate sau T-709.
+  - [x] Chỉ commit file đã review, Conventional Commit; loại file tạm `docs/.tmp-test` khỏi commit.
+- **Verify:** `git diff`, `git status --short`, các lệnh chất lượng phù hợp; QA verdict.
+- **Ghi chú QA + boss review (2026-12-27):** QA xác nhận `settings.test.ts` assertions được bổ sung chặt chẽ, graphify artifacts là generated output, `docs/.tmp-test` chỉ có `x` và không commit; lint/typecheck/test (20 files/136)/build PASS. Concern API key đã được xử lý bằng bằng chứng runtime: phiên OpenCode hiện tại đang chạy model `beeknoee/bee/gpt-6-luna` qua provider config hiện tại thành công, không thêm credential vào repo. Handoff TASKS cũ đã cập nhật. Commit tracked changes riêng task `chore(repo): sync reviewed config and task notes`; giữ nguyên file tạm ngoài commit.
+
+### T-707 — Điều tra lỗi runtime `/admin/featured` production
+- **Owner:** backend + frontend
+- **Trạng thái:** REVIEW
+- **attempts:** 0/2
+- **Mục tiêu:** tái hiện và xác định nguyên nhân error boundary “Không thể tải nội dung” trên `/admin/featured` production (deployment `c99eed9`), sửa tận gốc và thêm regression test nếu phù hợp.
+- **Phạm vi/file:** `src/server/queries/admin.ts`, `src/app/admin/featured/**`, `src/components/admin/featured-group-manager.tsx`, tests liên quan (chỉ mở rộng nếu root cause cần).
+- **Bằng chứng hiện có:** screenshot user 2026-12-26 cho thấy error boundary; Vercel deployment production `c99eed9` READY; Vercel Runtime Errors không báo lỗi trong cửa sổ kiểm tra — chưa có stack/console/network nên nguyên nhân chưa rõ.
+- **Acceptance criteria:**
+  - [ ] Tái hiện bằng admin session hoặc test DB/config an toàn; xác định root cause bằng lỗi/log cụ thể (không suy đoán).
+  - [ ] `/admin/featured` tải bình thường khi query trả group rỗng và khi có groups/products; lỗi thật được hiển thị/log an toàn, không bị che thành error boundary chung nếu có thể.
+  - [ ] Test hồi quy phù hợp; lint/typecheck/test/build PASS; QA PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; browser smoke `/admin/featured` sau login nếu có session.
+- **Ghi chú:** Không đọc `.env*`, không deploy/push thêm nếu chưa có QA. Nếu cần user đăng nhập lại/ghi dữ liệu thật thì dừng và yêu cầu user thực hiện thủ công.
+- **Ghi chú điều tra (2026-12-27):** Chưa tái hiện được vì không có browser tab/session admin và shell permission của subagent chặn cả graphify/test query read-only trên test project. Đọc tĩnh: `page.tsx:40–43` Promise.all hai query nên một reject làm trang lỗi; `getAdminFeaturedGroups` embed `featured_group_products(..., products(...))` không disambiguate FK dù generated types có relationship entries trùng tên FK (nghi vấn, chưa xác nhận); `getAdminProducts` đọc `catalog_products` view có nullable columns trong generated type, schema mismatch cũng chưa xác nhận. Vercel Runtime Errors không có event cho route trong cửa sổ truy vấn; không có stack trace. **Không sửa code theo giả thuyết.** Cần cấp quyền chạy lệnh read-only trên test project hoặc user mở browser admin và gửi console/network response lúc lỗi. Không ghi production.
+- **Cập nhật (2026-12-27):** user cấp quyền cho lệnh đọc-only/test trên Supabase test project. Tiếp tục tái hiện bằng query hiện tại trên test project; không ghi production.
+- **Root cause đã tái hiện (2026-12-27):** test read-only bằng Supabase service client với select chính xác trong `getAdminFeaturedGroups` trả PostgREST error `42703: column products_2.primary_image_path does not exist`. `products.primary_image_path` không phải cột bảng `products`; ảnh chính nằm trong `product_images` (schema §3.5). Đây là nguyên nhân xác nhận làm `getAdminFeaturedGroups` throw và `/admin/featured` error boundary. Sửa query embed sang `product_images(storage_path, sort_order)` và map ảnh sort_order thấp nhất; thêm regression integration test read-only. Phần `catalog_products` query chưa chạy vì diagnostic dừng tại assertion đầu; kiểm tra tiếp sau khi sửa.
+- **Cập nhật (2026-12-27):** backend worker không có shell permission và chưa sửa file. Boss đã có bằng chứng tái hiện cụ thể; tiếp tục bằng patch nhỏ qua backend worker (không yêu cầu shell để viết), boss tự chạy verify ở phiên chính.
+- **Ghi chú sửa + verify (2026-12-27):** `getAdminFeaturedGroups()` đổi embed sang `product_images(storage_path, sort_order)`, map ảnh sort_order nhỏ nhất; `tests/integration/admin_featured_groups.test.ts` kiểm tra read-only cả nested featured query và đúng `catalog_products` select. Boss chạy test riêng **1/1 PASS** sau khi trước đó tái hiện thật lỗi 42703 trên đúng test project (nên không skip); full suite **136/136 PASS**, lint PASS. QA static review PASS (1 Minor: test không assert row contents, nhưng đủ bắt lỗi cột/quan hệ). `typecheck` và `build` hiện FAIL ở file ngoài scope T-707 `src/components/shop/category-mega-menu.tsx:61` (untracked, duplicate `onClick`, task T-708 đang sửa); không sửa vì là thay đổi user/ngoài scope. Chưa deploy hotfix production; cần full typecheck/build xanh sau khi T-708 duplicate handler được xử lý.
 
 ### T-705 — Phase 7 checkout voucher (backend + frontend)
 - **Owner:** backend + frontend
