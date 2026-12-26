@@ -43,6 +43,9 @@ permissions:
     resource: "git show*"
     effect: allow
   - action: shell
+    resource: "rg *"
+    effect: allow
+  - action: shell
     resource: "graphify query*"
     effect: allow
   - action: shell
