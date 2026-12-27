@@ -7,6 +7,8 @@ export type OrderView = {
   paymentStatus: PaymentStatus;
   items: OrderItemSnapshot[];
   subtotal: number;
+  discountAmount: number;
+  voucherCode: string | null;
   shippingFee: number;
   total: number;
   createdAt: string;
@@ -26,6 +28,8 @@ export function toOrderView(order: OrderDetail | PublicOrder): OrderView {
       paymentStatus: order.paymentStatus,
       items: order.items,
       subtotal: order.subtotal,
+      discountAmount: order.discountAmount,
+      voucherCode: order.voucherCode,
       shippingFee: order.shippingFee,
       total: order.total,
       createdAt: order.createdAt,
@@ -44,6 +48,8 @@ export function toOrderView(order: OrderDetail | PublicOrder): OrderView {
     paymentStatus: order.paymentStatus,
     items: order.items,
     subtotal: order.subtotal,
+    discountAmount: order.discountAmount,
+    voucherCode: order.voucherCode,
     shippingFee: order.shippingFee,
     total: order.total,
     createdAt: order.createdAt,

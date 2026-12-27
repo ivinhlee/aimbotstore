@@ -162,7 +162,7 @@ export function EditorialForm({ post }: { post?: AdminEditorialPost }) {
             {post ? "Chỉnh sửa bài viết" : "Bài viết mới"}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-            Nội dung dùng Markdown tối giản: ## Tiêu đề mục, **in đậm**, *in nghiêng*
+            Nội dung dùng Markdown tối giản: ## Tiêu đề mục, **in đậm**
             và - danh sách. Không hỗ trợ HTML.
           </p>
         </div>
@@ -280,7 +280,7 @@ export function EditorialForm({ post }: { post?: AdminEditorialPost }) {
                 className="mt-1.5 min-h-72 rounded-none border-border font-mono text-[0.82rem] leading-6 focus-visible:ring-forest/30"
               />
               <p id="editorial-body-hint" className="mt-1 text-xs text-muted-foreground">
-                Hỗ trợ: ## Tiêu đề mục · **in đậm** · *in nghiêng* · - danh sách. Không
+                Hỗ trợ: ## Tiêu đề mục · **in đậm** · - danh sách. Không
                 dùng HTML. Tối đa 20.000 ký tự.
               </p>
               {fieldErrors.body?.[0] ? (

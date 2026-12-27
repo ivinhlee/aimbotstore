@@ -110,7 +110,7 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
           const slideClass =
             "relative flex aspect-[4/5] w-[85%] shrink-0 snap-center flex-col justify-end overflow-hidden sm:aspect-[16/10] md:aspect-[16/6] md:w-full";
           return (
-            <li key={banner.id} className={slideClass} aria-hidden={i !== index}>
+            <li key={banner.id} className={slideClass} aria-hidden={i !== index} inert={i !== index}>
               {banner.href ? (
                 <Link href={banner.href} className="group absolute inset-0 flex flex-col">
                   {content}

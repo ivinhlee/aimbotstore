@@ -69,7 +69,7 @@ export function FeaturedTabs({ tabs }: { tabs: FeaturedTab[] }) {
       <div className="mt-8 overflow-hidden sm:mt-10">
         <div
           className="flex transition-transform duration-500 ease-out"
-          style={{ transform: `translateX(-${(index * 100) / count}%)`, width: `${count * 100}%` }}
+          style={{ transform: `translateX(-${index * 100}%)` }}
         >
           {tabs.map((tab, i) => (
             <div
@@ -77,7 +77,8 @@ export function FeaturedTabs({ tabs }: { tabs: FeaturedTab[] }) {
               id={`featured-panel-${tab.id}`}
               role="tabpanel"
               aria-labelledby={`featured-tab-${tab.id}`}
-              hidden={i !== index}
+              aria-hidden={i !== index}
+              inert={i !== index}
               className="w-full shrink-0 px-0.5"
             >
               {tab.description?.trim() ? (
