@@ -6,15 +6,15 @@
 
 *Cập nhật: 2026-12-27.*
 
-- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); Phase 7: T-705 voucher DONE (QA PASS), T-707 fix featured REVIEW (chưa production deploy), T-708 BLOCKED (hover-menu retry cap), T-709 DONE (click/keyboard-only mega-menu), T-710 DONE (review/commit phần working tree), T-711 banner schedule DONE (QA PASS), T-712 upload kind + T-713 editorial dates DONE (QA PASS), T-714 quyền QA read-only DONE (QA smoke PASS), T-715 E2E homepage content CRUD DONE (QA PASS, full E2E 15/15), **T-716 featured tabs ≥2 nhóm + Minor UI DONE (QA PASS)**, **T-717 E2E 2 nhóm featured + lookup error delete DONE (QA PASS)** → Major M1 của T-706 (US-P7-2) đã xác nhận FIXED (E2E 15/15, 26 files/158 tests, 34 routes). T-706 vẫn chờ QA vòng chốt + visual/Preview smoke. Production `c99eed9`; Preview `de9984f`.
-- **Việc kế tiếp:** QA vòng chốt **T-706** (đã có bằng chứng M1 fixed từ QA T-716/T-717; còn visual/Preview smoke nếu muốn) rồi chốt Phase 7. Không push/deploy production khi chưa duyệt; `docs/.tmp-test` không commit.
+- **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); **Phase 7 hoàn tất**: T-705 voucher DONE, T-707 fix featured query DONE, T-708 BLOCKED (lịch sử hover-menu, đã thay bằng T-709 DONE), T-709 mega-menu click-only DONE, T-710 DONE, T-711 banner schedule DONE, T-712/713 DONE, T-714 DONE, T-715 E2E homepage content CRUD DONE, **T-716 fixed featured tabs + order discount + hero inert DONE (QA PASS)**, **T-717 E2E 2 nhóm featured + voucher summary + delete lookup error DONE (QA PASS)**, **T-706 QA Phase 7 DONE — vòng chốt PASS, 7/7 US-P7 PASS** (`lint`/`typecheck` PASS, 26 files/158 tests, 34 routes, E2E 15/15). Production `c99eed9`; Preview `de9984f` (chưa deploy HEAD mới).
+- **Việc kế tiếp:** chờ user quyết định push branch `fix/t604-runtime-prerender` / deploy Preview→Production cho các commit T-716/T-717/T-707 (T-602 vẫn REVIEW); nếu muốn, kiểm trực quan browser HEAD mới (mobile/desktop/font). Không push/deploy production khi chưa duyệt; `docs/.tmp-test` không commit. Nợ nhỏ không chặn: thiếu unit test `upsertBanner`/`upsertVoucher`/`upsertFeaturedGroup`; panel featured ẩn vẫn chiếm chiều cao; `/order/[code]` không còn hiển thị `%` voucher (vẫn có mã + số tiền).
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
   - ~~(c) Chờ user duyệt push migration `202612240001_fix_admin_upsert_product_specs_length.sql` lên hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user duyệt → **T-506** đã push đúng 1 migration lên hosted (4/4 migration Local=Remote; không seed/khác) → admin upsert hết INTERNAL.
 - **Quy ước session:** không `git push`; không deploy; không đọc `.env*`; commit local theo Conventional Commits; QA gate trước khi đánh dấu `DONE`; report subagent ngắn (≤ 25 dòng); file dùng chung (`package.json`, config) chỉ `devops`; `src/types/**`, `src/server/**` backend; `src/hooks/**`, `src/components/**`, `src/app/**` frontend.
 - **Nợ nhỏ đang ghi nhận (không chặn):** `notFound()` trong Suspense → HTTP 200 + UI 404 (product detail; T-504 đã thêm noindex); chưa có unit test riêng cho `use-cart.ts`/`checkCartLine` và các fix cart T-413; ảnh upload không lưu để lại object trong bucket `media` (T-413/T-414/T-415); T-505 ghi nhận runtime coverage gap cho dashboard `/admin`, `/admin/settings`, bank-transfer UI, sửa profile và nhánh xóa category/brand đang được dùng; Next dev cảnh báo unstable current-time trong vài route; build local fallback `NEXT_PUBLIC_SITE_URL` localhost (production cần env đúng). Responsive/font/dấu tiếng Việt đã kiểm trực quan T-504 và user xác nhận OK.
-- **Git gần nhất:** `04c15a0` (graph Phase 7 QA fixes), `51f9315` (docs TASKS Phase 7), `d289a50` (E2E T-715), các commit trước tra `git log`. `docs/.tmp-test` là file tạm, không commit.
+- **Git gần nhất:** `698c49d` (graph update), `318f323` (docs T-716/T-717 QA), `0725ddb` (E2E featured/voucher), `f563a4f` (fix delete lookup error + test), `d911c41` (fix featured tabs/order discount); trước đó `04c15a0` (graph Phase 7 QA fixes), `51f9315` (docs TASKS Phase 7), `d289a50` (E2E T-715); các commit trước tra `git log`. `docs/.tmp-test` là file tạm, không commit.
 - **Cách đọc tiết kiệm:** chỉ đọc task đang làm trong file này + `grep` section liên quan trong `docs/ARCHITECTURE.md`/`docs/DECISIONS.md`; lịch sử cũ tra `docs/TASKS_ARCHIVE.md` khi cần.
 
 ## Quy ước
@@ -370,15 +370,15 @@
 
 ### T-707 — Điều tra lỗi runtime `/admin/featured` production
 - **Owner:** backend + frontend
-- **Trạng thái:** REVIEW
+- **Trạng thái:** DONE
 - **attempts:** 0/2
 - **Mục tiêu:** tái hiện và xác định nguyên nhân error boundary “Không thể tải nội dung” trên `/admin/featured` production (deployment `c99eed9`), sửa tận gốc và thêm regression test nếu phù hợp.
 - **Phạm vi/file:** `src/server/queries/admin.ts`, `src/app/admin/featured/**`, `src/components/admin/featured-group-manager.tsx`, tests liên quan (chỉ mở rộng nếu root cause cần).
 - **Bằng chứng hiện có:** screenshot user 2026-12-26 cho thấy error boundary; Vercel deployment production `c99eed9` READY; Vercel Runtime Errors không báo lỗi trong cửa sổ kiểm tra — chưa có stack/console/network nên nguyên nhân chưa rõ.
 - **Acceptance criteria:**
-  - [ ] Tái hiện bằng admin session hoặc test DB/config an toàn; xác định root cause bằng lỗi/log cụ thể (không suy đoán).
-  - [ ] `/admin/featured` tải bình thường khi query trả group rỗng và khi có groups/products; lỗi thật được hiển thị/log an toàn, không bị che thành error boundary chung nếu có thể.
-  - [ ] Test hồi quy phù hợp; lint/typecheck/test/build PASS; QA PASS.
+  - [x] Tái hiện bằng admin session hoặc test DB/config an toàn; xác định root cause bằng lỗi/log cụ thể (không suy đoán).
+  - [x] `/admin/featured` tải bình thường khi query trả group rỗng và khi có groups/products; lỗi thật được hiển thị/log an toàn, không bị che thành error boundary chung nếu có thể.
+  - [x] Test hồi quy phù hợp; lint/typecheck/test/build PASS; QA PASS.
 - **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`; browser smoke `/admin/featured` sau login nếu có session.
 - **Ghi chú:** Không đọc `.env*`, không deploy/push thêm nếu chưa có QA. Nếu cần user đăng nhập lại/ghi dữ liệu thật thì dừng và yêu cầu user thực hiện thủ công.
 - **Ghi chú điều tra (2026-12-27):** Chưa tái hiện được vì không có browser tab/session admin và shell permission của subagent chặn cả graphify/test query read-only trên test project. Đọc tĩnh: `page.tsx:40–43` Promise.all hai query nên một reject làm trang lỗi; `getAdminFeaturedGroups` embed `featured_group_products(..., products(...))` không disambiguate FK dù generated types có relationship entries trùng tên FK (nghi vấn, chưa xác nhận); `getAdminProducts` đọc `catalog_products` view có nullable columns trong generated type, schema mismatch cũng chưa xác nhận. Vercel Runtime Errors không có event cho route trong cửa sổ truy vấn; không có stack trace. **Không sửa code theo giả thuyết.** Cần cấp quyền chạy lệnh read-only trên test project hoặc user mở browser admin và gửi console/network response lúc lỗi. Không ghi production.
@@ -386,6 +386,7 @@
 - **Root cause đã tái hiện (2026-12-27):** test read-only bằng Supabase service client với select chính xác trong `getAdminFeaturedGroups` trả PostgREST error `42703: column products_2.primary_image_path does not exist`. `products.primary_image_path` không phải cột bảng `products`; ảnh chính nằm trong `product_images` (schema §3.5). Đây là nguyên nhân xác nhận làm `getAdminFeaturedGroups` throw và `/admin/featured` error boundary. Sửa query embed sang `product_images(storage_path, sort_order)` và map ảnh sort_order thấp nhất; thêm regression integration test read-only. Phần `catalog_products` query chưa chạy vì diagnostic dừng tại assertion đầu; kiểm tra tiếp sau khi sửa.
 - **Cập nhật (2026-12-27):** backend worker không có shell permission và chưa sửa file. Boss đã có bằng chứng tái hiện cụ thể; tiếp tục bằng patch nhỏ qua backend worker (không yêu cầu shell để viết), boss tự chạy verify ở phiên chính.
 - **Ghi chú sửa + verify (2026-12-27):** `getAdminFeaturedGroups()` đổi embed sang `product_images(storage_path, sort_order)`, map ảnh sort_order nhỏ nhất; `tests/integration/admin_featured_groups.test.ts` kiểm tra read-only cả nested featured query và đúng `catalog_products` select. Boss chạy test riêng **1/1 PASS** sau khi trước đó tái hiện thật lỗi 42703 trên đúng test project (nên không skip); full suite **136/136 PASS**, lint PASS. QA static review PASS (1 Minor: test không assert row contents, nhưng đủ bắt lỗi cột/quan hệ). `typecheck` và `build` hiện FAIL ở file ngoài scope T-707 `src/components/shop/category-mega-menu.tsx:61` (untracked, duplicate `onClick`, task T-708 đang sửa); không sửa vì là thay đổi user/ngoài scope. Chưa deploy hotfix production; cần full typecheck/build xanh sau khi T-708 duplicate handler được xử lý.
+- **Ghi chú đóng task (2026-12-27, boss):** blocker `typecheck`/`build` đã hết sau T-709 (mega-menu click-only, không còn duplicate `onClick`); QA các vòng sau xác nhận `lint`/`typecheck`/`test` 26 files/158 tests/`build` 34 routes/`test:e2e` 15/15 PASS. `/admin/featured` empty state đã smoke trên Preview `de9984f` (không còn error boundary); luồng có groups/products được E2E `home-content.spec.ts` chạy thật qua UI admin (tạo 2 nhóm, danh sách hiển thị). Regression integration test `admin_featured_groups.test.ts` chạy trong full suite. AC đạt; **chưa** push/deploy production (chờ user duyệt).
 
 ### T-705 — Phase 7 checkout voucher (backend + frontend)
 - **Owner:** backend + frontend
@@ -406,13 +407,13 @@
 
 ### T-706 — QA Phase 7
 - **Owner:** qa
-- **Trạng thái:** BLOCKED (QA vòng mới FAIL — 1 Major US-P7-2; chờ T-716/T-717 rồi QA vòng tiếp)
-- **attempts:** 2/2 (đã chạm retry cap; các vòng sau được user duyệt rõ sau khi xử lý blocker)
+- **Trạng thái:** DONE (QA vòng chốt PASS — 7/7 US-P7 PASS, M1 của vòng 3 đã fix bởi T-716/T-717)
+- **attempts:** 2/2 (vòng chốt sau T-716/T-717 được user duyệt rõ theo kế hoạch đã chốt 2026-12-27)
 - **Phụ thuộc:** T-703, T-704, T-705
 - **Mục tiêu:** QA tổng Phase 7 đối chiếu PRD mục 11 + AC từng task; không sửa file.
 - **AC:**
-  - [x] lint/typecheck/test/build/test:e2e PASS (QA vòng mới: lint/typecheck PASS; 25 files/152 tests; build 34 routes; E2E 15/15, 0 skipped).
-  - [ ] Đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng source/runtime; findings + verdict tổng (đã audit source: 6/7 US PASS, US-P7-2 FAIL do M1 layout tabs ≥2 nhóm; chưa đạt để đóng task).
+  - [x] lint/typecheck/test/build/test:e2e PASS (QA vòng chốt: `lint` PASS, `typecheck` PASS, `test` 26 files/158 tests PASS, `build` 34 routes PASS, `test:e2e` 15/15 PASS 0 skipped 51.5s).
+  - [x] Đối chiếu US-P7-1..7 PASS/FAIL kèm bằng chứng source/runtime; findings + verdict tổng (QA vòng chốt: **7/7 PASS**; không Critical/Major mới).
 - **Verify:** các lệnh trên.
 - **Ghi chú QA vòng 1 (2026-12-27): FAIL/incomplete.** Lint/typecheck/test (21 files/139)/build (34 pages) PASS. E2E không khởi chạy do port 3002 occupied; không có run mới. US-P7-1..7 implementation evidence chưa audit đủ; visual mobile/font và Preview auth blocked (no legitimate app session). First retry: run E2E on a fresh explicit port; code-review every US with graphify pointers and existing tests; use browser if runtime is responsive. Không vượt auth/Deployment Protection. Preview smoke remains user-session dependent.
 - **Ghi chú QA retry (2026-12-27): FAIL/incomplete.** Code-level US-P7-2..7 PASS, US-P7-1 FAIL do banner schedule query (T-711); E2E vẫn bị dev-server lock dù thử port 3004; browser timeout; Preview auth không có session hợp lệ. Tạm BLOCKED phụ thuộc T-711 + môi trường browser/E2E + app session. Không bypass auth/deployment protection; tiếp tục chỉ khi blocker được xử lý.
@@ -436,6 +437,9 @@
   - **Minor tồn đọng/mới:** m1 `OrderView`/`OrderSummary` thiếu dòng giảm voucher ở `/account/orders/[id]` + `/track-order` (confirmation đã có note); m2 hint form editorial ghi `*in nghiêng*` nhưng parser không hỗ trợ; m3 `deleteBanner`/`deleteEditorialPost` (`admin-content.ts:143-148, 370-375`) bỏ qua `error` khi select `existing` → báo nhầm NOT_FOUND; m4 `hero-banner.tsx:113-117` slide ẩn `aria-hidden` nhưng link vẫn focus được; m5 thiếu unit test `upsertBanner`/`upsertVoucher`/`upsertFeaturedGroup` (không chặn).
   - Chưa xác minh trực quan/responsive/font trong phiên QA (không browser session; không bypass auth); ghi nhận Vercel Preview `de9984f`/production `c99eed9` không đổi.
   - Đề xuất: mở **T-716** (frontend: M1 + m1/m2/m4) + **T-717** (backend: E2E 2 nhóm featured + m3 lookup error + test), rồi QA vòng mới.
+- **Ghi chú QA vòng chốt (2026-12-27): PASS** — gate kỹ thuật PASS (`lint`, `typecheck`, `test` 26 files/158 tests, `build` 34 routes, `test:e2e` 15/15, 0 skipped). Đối chiếu US-P7: **7/7 PASS** (P7-1 banner/lịch, P7-2 featured M1 fixed + E2E 2 nhóm, P7-3 editorial, P7-4 header/footer, P7-5 voucher checkout + dòng giảm giá ở order summary/account/track-order, P7-6 rule voucher + integration, P7-7 admin voucher khóa trường tài chính + `VOUCHER_IN_USE`). Không Critical/Major mới.
+  - Minor tồn đọng (không chặn): m5 thiếu unit test `upsertBanner`/`upsertVoucher`/`upsertFeaturedGroup`; panel featured không active vẫn chiếm chiều cao (section = panel cao nhất); `/order/[code]` chỉ còn mã + số tiền giảm, không còn `%`; hero `inert` multi-banner mới verify code-level.
+  - Chưa xác minh: trình duyệt thật/visual desktop-mobile trên HEAD hiện tại (font tiếng Việt, swipe hero nhiều banner, keyboard tablist thủ công); Preview deployment mới cho HEAD (bằng chứng Preview cũ `de9984f`); chưa push/deploy production.
 
 ### T-714 — Khôi phục quyền/tool QA source review
 - **Owner:** devops
