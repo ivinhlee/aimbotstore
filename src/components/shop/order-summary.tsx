@@ -19,6 +19,14 @@ const paymentStatusStyles: Record<PaymentStatus, string> = {
 };
 
 export function OrderSummary({ order }: OrderSummaryProps) {
+  const discountPercent =
+    order.voucherDiscountPercent != null ? `${order.voucherDiscountPercent}%` : null;
+  const discountLabel = order.voucherCode
+    ? `Giảm giá (${[order.voucherCode, discountPercent].filter(Boolean).join(" · ")})`
+    : discountPercent
+      ? `Giảm giá · ${discountPercent}`
+      : "Giảm giá";
+
   return (
     <article className="border border-border bg-card">
       <header className="flex flex-col gap-5 border-b border-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-8">
@@ -126,7 +134,7 @@ export function OrderSummary({ order }: OrderSummaryProps) {
               </div>
               {order.discountAmount > 0 ? (
                 <div className="flex items-baseline justify-between gap-4 text-forest">
-                  <dt>Giảm giá{order.voucherCode ? ` (${order.voucherCode})` : ""}</dt>
+                  <dt>{discountLabel}</dt>
                   <dd className="font-mono">−{formatVND(order.discountAmount)}</dd>
                 </div>
               ) : null}

@@ -79,7 +79,7 @@ export function FeaturedTabs({ tabs }: { tabs: FeaturedTab[] }) {
               aria-labelledby={`featured-tab-${tab.id}`}
               aria-hidden={i !== index}
               inert={i !== index}
-              className="w-full shrink-0 px-0.5"
+              className={`w-full shrink-0 px-0.5 ${i === index ? "" : "max-h-0 overflow-hidden"}`}
             >
               {tab.description?.trim() ? (
                 <p className="mb-6 max-w-xl text-sm leading-7 text-muted-foreground">{tab.description}</p>
