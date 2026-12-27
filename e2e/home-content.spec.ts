@@ -1,5 +1,5 @@
 import path from "node:path";
-import { test, expect as baseExpect, type Locator } from "@playwright/test";
+import { test, expect as baseExpect, type Locator, type Page } from "@playwright/test";
 import { loginAs } from "./helpers/auth";
 import {
   createE2EServiceClient,
@@ -33,8 +33,19 @@ const runId = newE2EId();
 const state = {
   bannerTitle: `${BANNER_TITLE_PREFIX}${runId}`,
   bannerSubtitle: `Phụ đề banner T715 ${runId}`,
-  featuredName: `${FEATURED_NAME_PREFIX}${runId}`,
-  featuredDescription: `Mô tả nhóm T715 ${runId}`,
+  /** 2 nhóm nổi bật, sort_order 0/1 để A luôn đứng trước B (prefix chung `T715 Group `). */
+  featuredGroups: [
+    {
+      name: `${FEATURED_NAME_PREFIX}A ${runId}`,
+      description: `Mô tả nhóm A T715 ${runId}`,
+      sortOrder: 0,
+    },
+    {
+      name: `${FEATURED_NAME_PREFIX}B ${runId}`,
+      description: `Mô tả nhóm B T715 ${runId}`,
+      sortOrder: 1,
+    },
+  ],
   draftTitle: `T715 Nháp ${runId}`,
   draftSlug: `${EDITORIAL_SLUG_PREFIX}nhap-${runId}`,
   draftExcerpt: `Tóm tắt bài nháp T715 ${runId}`,
@@ -177,6 +188,60 @@ async function storageObjectExists(
 ): Promise<boolean> {
   const { data } = await service.storage.from(MEDIA_BUCKET).exists(mediaPath);
   return data;
+}
+
+async function createFeaturedGroupViaAdmin(
+  page: Page,
+  input: { name: string; description: string; sortOrder: number; productName: string },
+): Promise<void> {
+  await page.goto("/admin/featured");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Nhóm nổi bật", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "THÊM NHÓM", exact: true }).click();
+  const featuredDialog = page.getByRole("dialog");
+  await expect(featuredDialog).toBeVisible();
+  await featuredDialog.locator("#featured-name").fill(input.name);
+  await featuredDialog.locator("#featured-description").fill(input.description);
+  await featuredDialog.locator("#featured-sort-order").fill(String(input.sortOrder));
+  await featuredDialog.locator("#featured-search").fill(input.productName);
+
+  const searchList = featuredDialog.locator('ul[aria-label="Kết quả tìm kiếm sản phẩm"]');
+  const productOption = searchList.locator("button").filter({ hasText: input.productName });
+  await expect(productOption).toBeVisible();
+  await productOption.click();
+  await expect(productOption).toHaveAttribute("aria-pressed", "true");
+
+  const selectedList = featuredDialog.locator('ul[aria-label="Sản phẩm đã chọn"]');
+  await expect(selectedList.getByText(input.productName, { exact: true })).toBeVisible();
+  await featuredDialog.getByRole("button", { name: "TẠO NHÓM", exact: true }).click();
+  await expect(featuredDialog).toBeHidden();
+}
+
+/**
+ * Regression M1 (T-716): panel active phải nằm trọn trong container `overflow-hidden`.
+ * Panel là con của track, track là con của container (panel -> .. -> ..).
+ * Poll tới khi transition translateX kết thúc; bug cũ làm panel rộng gấp đôi container.
+ */
+async function expectPanelWithinContainer(panel: Locator, label: string): Promise<void> {
+  const container = panel.locator("xpath=../..");
+  await expect
+    .poll(
+      async () => {
+        const [panelBox, containerBox] = await Promise.all([
+          panel.boundingBox(),
+          container.boundingBox(),
+        ]);
+        if (!panelBox || !containerBox) return null;
+        return {
+          leftInside: panelBox.x >= containerBox.x - 1,
+          rightInside: panelBox.x + panelBox.width <= containerBox.x + containerBox.width + 1,
+          widthMatches: Math.abs(panelBox.width - containerBox.width) <= 2,
+        };
+      },
+      { timeout: 10_000, message: `Panel "${label}" phải nằm trọn trong container` },
+    )
+    .toEqual({ leftInside: true, rightInside: true, widthMatches: true });
 }
 
 /**
@@ -336,14 +401,21 @@ test.describe("T-715 — admin CRUD nội dung trang chủ (banner, featured, ed
     const db = requireService();
 
     try {
-      // Sản phẩm test riêng (service role, prefix t502-t715-) để đưa vào nhóm nổi bật.
-      const product = await createT502TestProduct(db, {
+      // Sản phẩm test riêng (service role, prefix t502-t715-) cho từng nhóm nổi bật.
+      const productA = await createT502TestProduct(db, {
         scope: PRODUCT_SCOPE,
-        id: runId,
+        id: `${runId}-a`,
         price: 715_000,
         stock: 7,
       });
-      expect(product.slug.startsWith(PRODUCT_SCOPE)).toBe(true);
+      const productB = await createT502TestProduct(db, {
+        scope: PRODUCT_SCOPE,
+        id: `${runId}-b`,
+        price: 716_000,
+        stock: 5,
+      });
+      expect(productA.slug.startsWith(PRODUCT_SCOPE)).toBe(true);
+      expect(productB.slug.startsWith(PRODUCT_SCOPE)).toBe(true);
 
       // --- 1. Editorial draft qua UI admin ---
       await loginAs(page, "admin", { next: "/admin/editorial/new" });
@@ -424,51 +496,43 @@ test.describe("T-715 — admin CRUD nội dung trang chủ (banner, featured, ed
       await expect(publishedItem).toBeVisible();
       await expect(publishedItem.getByText("Đã xuất bản", { exact: true })).toBeVisible();
 
-      // --- 3. Featured group qua UI admin với sản phẩm test ---
-      await page.goto("/admin/featured");
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Nhóm nổi bật", exact: true }),
-      ).toBeVisible();
-      await page.getByRole("button", { name: "THÊM NHÓM", exact: true }).click();
-      const featuredDialog = page.getByRole("dialog");
-      await expect(featuredDialog).toBeVisible();
-      await featuredDialog.locator("#featured-name").fill(state.featuredName);
-      await featuredDialog.locator("#featured-description").fill(state.featuredDescription);
-      await featuredDialog.locator("#featured-sort-order").fill("0");
-      await featuredDialog.locator("#featured-search").fill(product.name);
+      // --- 3. Hai nhóm nổi bật qua UI admin (sort_order 0/1, mỗi nhóm 1 sản phẩm test) ---
+      const featuredFixtures = [
+        { ...state.featuredGroups[0], product: productA },
+        { ...state.featuredGroups[1], product: productB },
+      ];
+      for (const fixture of featuredFixtures) {
+        await createFeaturedGroupViaAdmin(page, {
+          name: fixture.name,
+          description: fixture.description,
+          sortOrder: fixture.sortOrder,
+          productName: fixture.product.name,
+        });
 
-      const searchList = featuredDialog.locator('ul[aria-label="Kết quả tìm kiếm sản phẩm"]');
-      const productOption = searchList.locator("button").filter({ hasText: product.name });
-      await expect(productOption).toBeVisible();
-      await productOption.click();
-      await expect(productOption).toHaveAttribute("aria-pressed", "true");
-
-      const selectedList = featuredDialog.locator('ul[aria-label="Sản phẩm đã chọn"]');
-      await expect(selectedList.getByText(product.name, { exact: true })).toBeVisible();
-      await featuredDialog.getByRole("button", { name: "TẠO NHÓM", exact: true }).click();
-      await expect(featuredDialog).toBeHidden();
-
-      await expect
-        .poll(async () => (await getFeaturedGroupByName(db, state.featuredName))?.id ?? null, {
-          timeout: 25_000,
-        })
-        .not.toBeNull();
-      const savedGroup = await getFeaturedGroupByName(db, state.featuredName);
-      if (!savedGroup) {
-        throw new Error(`Không tìm thấy nhóm "${state.featuredName}" trong DB sau khi lưu.`);
+        await expect
+          .poll(async () => (await getFeaturedGroupByName(db, fixture.name))?.id ?? null, {
+            timeout: 25_000,
+          })
+          .not.toBeNull();
+        const savedGroup = await getFeaturedGroupByName(db, fixture.name);
+        if (!savedGroup) {
+          throw new Error(`Không tìm thấy nhóm "${fixture.name}" trong DB sau khi lưu.`);
+        }
+        expect(savedGroup).toMatchObject({
+          name: fixture.name,
+          description: fixture.description,
+          sort_order: fixture.sortOrder,
+          is_active: true,
+        });
+        expect(savedGroup.products).toEqual([{ product_id: fixture.product.id, sort_order: 0 }]);
       }
-      expect(savedGroup).toMatchObject({
-        name: state.featuredName,
-        description: state.featuredDescription,
-        sort_order: 0,
-        is_active: true,
-      });
-      expect(savedGroup.products).toEqual([{ product_id: product.id, sort_order: 0 }]);
 
       const groupList = page.locator('ul[aria-label="Danh sách nhóm nổi bật"]');
-      const groupItem = groupList.locator("li").filter({ hasText: state.featuredName });
-      await expect(groupItem).toBeVisible();
-      await expect(groupItem.getByText(/1 sản phẩm/)).toBeVisible();
+      for (const group of state.featuredGroups) {
+        const groupItem = groupList.locator("li").filter({ hasText: group.name });
+        await expect(groupItem).toBeVisible();
+        await expect(groupItem.getByText(/1 sản phẩm/)).toBeVisible();
+      }
 
       // --- 4. Trang chủ: hero fallback (chưa có banner), editorial + featured xuất hiện, draft không lộ ---
       await page.goto("/");
@@ -495,18 +559,59 @@ test.describe("T-715 — admin CRUD nội dung trang chủ (banner, featured, ed
 
       const tabList = page.getByRole("tablist", { name: "Nhóm sản phẩm nổi bật" });
       await expect(tabList).toBeVisible();
-      const featuredTab = tabList.getByRole("tab", { name: state.featuredName, exact: true });
-      await expect(featuredTab).toBeVisible();
-      await featuredTab.click();
-      await expect(featuredTab).toHaveAttribute("aria-selected", "true");
-      const activePanel = page.locator('[role="tabpanel"]:not([hidden])');
+      const groupA = state.featuredGroups[0];
+      const groupB = state.featuredGroups[1];
+      const tabA = tabList.getByRole("tab", { name: groupA.name, exact: true });
+      const tabB = tabList.getByRole("tab", { name: groupB.name, exact: true });
+      await expect(tabA).toBeVisible();
+      await expect(tabB).toBeVisible();
+
+      // T-716: panel inactive dùng aria-hidden="true" + inert thay `hidden`; panel active aria-hidden="false".
+      const activePanel = page.locator('[role="tabpanel"][aria-hidden="false"]');
+
+      await tabA.click();
+      await expect(tabA).toHaveAttribute("aria-selected", "true");
+      await expect(tabB).toHaveAttribute("aria-selected", "false");
       await expect(activePanel).toHaveCount(1);
-      await expect(activePanel).toContainText(state.featuredDescription);
-      const featuredProductLink = activePanel.locator(`a[href="/product/${product.slug}"]`);
-      await expect(featuredProductLink).toBeVisible();
+      await expect(activePanel).toContainText(groupA.description);
+      await expect(activePanel).not.toContainText(groupB.description);
+      const featuredProductLinkA = activePanel.locator(`a[href="/product/${productA.slug}"]`);
+      await expect(featuredProductLinkA).toBeVisible();
       await expect(
-        featuredProductLink.getByRole("heading", { name: product.name, exact: true }),
+        featuredProductLinkA.getByRole("heading", { name: productA.name, exact: true }),
       ).toBeVisible();
+      await expectPanelWithinContainer(activePanel, "nhóm A");
+
+      await tabB.click();
+      await expect(tabB).toHaveAttribute("aria-selected", "true");
+      await expect(tabA).toHaveAttribute("aria-selected", "false");
+      await expect(activePanel).toHaveCount(1);
+      await expect(activePanel).toContainText(groupB.description);
+      await expect(activePanel).not.toContainText(groupA.description);
+      const featuredProductLinkB = activePanel.locator(`a[href="/product/${productB.slug}"]`);
+      await expect(featuredProductLinkB).toBeVisible();
+      await expect(
+        featuredProductLinkB.getByRole("heading", { name: productB.name, exact: true }),
+      ).toBeVisible();
+      await expectPanelWithinContainer(activePanel, "nhóm B");
+
+      const panelAId = await tabA.getAttribute("aria-controls");
+      if (!panelAId) throw new Error("Tab nhóm A thiếu thuộc tính aria-controls.");
+      const hiddenPanelA = page.locator(`[id="${panelAId}"]`);
+      await expect(hiddenPanelA).toHaveAttribute("aria-hidden", "true");
+      await expect(hiddenPanelA).toHaveJSProperty("inert", true);
+
+      await tabA.click();
+      await expect(tabA).toHaveAttribute("aria-selected", "true");
+      await expect(tabB).toHaveAttribute("aria-selected", "false");
+      await expect(activePanel).toContainText(groupA.description);
+      await expect(activePanel).not.toContainText(groupB.description);
+      const featuredProductLinkA2 = activePanel.locator(`a[href="/product/${productA.slug}"]`);
+      await expect(featuredProductLinkA2).toBeVisible();
+      await expect(
+        featuredProductLinkA2.getByRole("heading", { name: productA.name, exact: true }),
+      ).toBeVisible();
+      await expectPanelWithinContainer(activePanel, "nhóm A sau khi quay lại");
 
       // Trang chi tiết editorial published hiển thị; draft theo slug đoán được vẫn UI 404.
       await publishedLink.click();
