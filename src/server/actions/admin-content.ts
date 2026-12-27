@@ -140,11 +140,15 @@ export async function deleteBanner(id: unknown): Promise<ActionResult<null>> {
     if (!parsedId.success) return validationFailure(parsedId.error);
 
     const supabase = await createClient();
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from("home_banners")
       .select("image_path")
       .eq("id", parsedId.data.id)
       .maybeSingle();
+    if (existingError) {
+      logUnexpectedError("deleteBanner", existingError);
+      return internalFailure();
+    }
     if (existing === null) return failure("NOT_FOUND", "Không tìm thấy banner.");
 
     const { data: deleted, error } = await supabase
@@ -367,11 +371,15 @@ export async function deleteEditorialPost(id: unknown): Promise<ActionResult<nul
     if (!parsedId.success) return validationFailure(parsedId.error);
 
     const supabase = await createClient();
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from("editorial_posts")
       .select("cover_path, slug")
       .eq("id", parsedId.data.id)
       .maybeSingle();
+    if (existingError) {
+      logUnexpectedError("deleteEditorialPost", existingError);
+      return internalFailure();
+    }
     if (existing === null) return failure("NOT_FOUND", "Không tìm thấy bài viết.");
 
     const { data: deleted, error } = await supabase
