@@ -118,8 +118,8 @@ test.describe("T-705 — checkout với voucher", () => {
 
     const orderCode = decodeURIComponent(new URL(page.url()).pathname.split("/").pop() ?? "");
     await expect(page.getByRole("heading", { level: 2, name: orderCode })).toBeVisible();
-    // T-716: OrderSummary hiển thị dòng "Giảm giá (MÃ)" + "−amount" thay cho note giảm giá cũ.
-    const discountLabel = page.getByText(`Giảm giá (${voucherCode})`, { exact: true });
+    // T-719/T-720: OrderSummary hiển thị dòng "Giảm giá (MÃ · 10%)" + "−amount"; note giảm giá cũ đã bỏ.
+    const discountLabel = page.getByText(`Giảm giá (${voucherCode} · 10%)`, { exact: true });
     await expect(discountLabel).toBeVisible();
     await expect(discountLabel.locator("xpath=..").locator("dd")).toHaveText(
       `−${formatVND(expectedDiscount)}`,

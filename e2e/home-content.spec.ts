@@ -31,8 +31,19 @@ const SAFE_MEDIA_PATH = /^(banners|editorial)\/[A-Za-z0-9._-]+$/;
 const runId = newE2EId();
 
 const state = {
-  bannerTitle: `${BANNER_TITLE_PREFIX}${runId}`,
-  bannerSubtitle: `Phụ đề banner T715 ${runId}`,
+  /** 2 banner hero, sort_order 0/1 để A luôn đứng trước B (prefix chung `T715 Banner `). */
+  banners: [
+    {
+      title: `${BANNER_TITLE_PREFIX}A ${runId}`,
+      subtitle: `Phụ đề banner A T715 ${runId}`,
+      sortOrder: 0,
+    },
+    {
+      title: `${BANNER_TITLE_PREFIX}B ${runId}`,
+      subtitle: `Phụ đề banner B T715 ${runId}`,
+      sortOrder: 1,
+    },
+  ],
   /** 2 nhóm nổi bật, sort_order 0/1 để A luôn đứng trước B (prefix chung `T715 Group `). */
   featuredGroups: [
     {
@@ -218,6 +229,61 @@ async function createFeaturedGroupViaAdmin(
   await expect(featuredDialog).toBeHidden();
 }
 
+async function createBannerViaAdmin(
+  page: Page,
+  input: { title: string; subtitle: string; href: string; sortOrder: number },
+): Promise<string> {
+  await page.goto("/admin/banners");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Banner trang chủ", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "THÊM BANNER", exact: true }).click();
+  const bannerDialog = page.getByRole("dialog");
+  await expect(bannerDialog).toBeVisible();
+  await bannerDialog.locator("#banner-title").fill(input.title);
+  await bannerDialog.locator("#banner-subtitle").fill(input.subtitle);
+  await bannerDialog.locator("#banner-href").fill(input.href);
+  await bannerDialog.locator("#banner-sort-order").fill(String(input.sortOrder));
+  await bannerDialog.locator("#banner-image").setInputFiles(FIXTURE_PNG);
+  const previewPath = await captureUploadedMediaPath(
+    bannerDialog.getByAltText("Xem trước ảnh banner"),
+    `banner ${input.title}`,
+  );
+  const createBannerButton = bannerDialog.getByRole("button", {
+    name: "TẠO BANNER",
+    exact: true,
+  });
+  await expect(createBannerButton).toBeEnabled();
+  await createBannerButton.click();
+  await expect(bannerDialog).toBeHidden();
+  return previewPath;
+}
+
+/** Slide hero active: `aria-hidden="false"`, không inert; slide ẩn: `aria-hidden="true"` + `inert`. */
+async function expectSlideState(slide: Locator, state: "active" | "hidden"): Promise<void> {
+  await expect(slide).toHaveAttribute("aria-hidden", state === "active" ? "false" : "true");
+  await expect(slide).toHaveJSProperty("inert", state === "hidden");
+}
+
+/**
+ * Chờ track hero cuộn xong tới slide (scroll-smooth + handleScroll có thể tạm đổi index
+ * giữa animation); poll scrollLeft theo đúng công thức `offsetLeft` của hero-banner.tsx.
+ */
+async function expectHeroSettledOn(slide: Locator): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        slide.evaluate((node) => {
+          const track = node.parentElement;
+          if (!(track instanceof HTMLElement)) return null;
+          const target = (node as HTMLElement).offsetLeft - track.offsetLeft;
+          return Math.abs(track.scrollLeft - target) <= 2;
+        }),
+      { timeout: 10_000, message: "Hero phải cuộn xong tới slide đang active" },
+    )
+    .toBe(true);
+}
+
 /**
  * Regression M1 (T-716): panel active phải nằm trọn trong container `overflow-hidden`.
  * Panel là con của track, track là con của container (panel -> .. -> ..).
@@ -395,7 +461,7 @@ test.describe("T-715 — admin CRUD nội dung trang chủ (banner, featured, ed
     }
   });
 
-  test("admin tạo banner + featured group + editorial; trang chủ hiển thị đúng, draft ẩn, tắt banner → hero fallback", async ({
+  test("admin tạo 2 banner + featured group + editorial; hero điều hướng next/prev, draft ẩn, tắt cả 2 banner → hero fallback", async ({
     page,
   }) => {
     const db = requireService();
@@ -637,93 +703,124 @@ test.describe("T-715 — admin CRUD nội dung trang chủ (banner, featured, ed
       ).toBeVisible();
       await expect(page.getByText(state.draftTitle, { exact: true })).toHaveCount(0);
 
-      // --- 5. Banner qua UI admin (upload PNG) → hiển thị trên trang chủ ---
-      await page.goto("/admin/banners");
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Banner trang chủ", exact: true }),
-      ).toBeVisible();
-      await page.getByRole("button", { name: "THÊM BANNER", exact: true }).click();
-      const bannerDialog = page.getByRole("dialog");
-      await expect(bannerDialog).toBeVisible();
-      await bannerDialog.locator("#banner-title").fill(state.bannerTitle);
-      await bannerDialog.locator("#banner-subtitle").fill(state.bannerSubtitle);
-      await bannerDialog.locator("#banner-href").fill("/shop");
-      await bannerDialog.locator("#banner-sort-order").fill("0");
-      await bannerDialog.locator("#banner-image").setInputFiles(FIXTURE_PNG);
-      const bannerPreviewPath = await captureUploadedMediaPath(
-        bannerDialog.getByAltText("Xem trước ảnh banner"),
-        "banner",
-      );
-      const createBannerButton = bannerDialog.getByRole("button", {
-        name: "TẠO BANNER",
-        exact: true,
-      });
-      await expect(createBannerButton).toBeEnabled();
-      await createBannerButton.click();
-      await expect(bannerDialog).toBeHidden();
+      // --- 5. Hai banner hero qua UI admin (upload PNG) → hiển thị + điều hướng trên trang chủ ---
+      const savedBanners: { title: string; imagePath: string }[] = [];
+      for (const banner of state.banners) {
+        const previewPath = await createBannerViaAdmin(page, {
+          title: banner.title,
+          subtitle: banner.subtitle,
+          href: "/shop",
+          sortOrder: banner.sortOrder,
+        });
 
-      await expect
-        .poll(async () => (await getBannerByTitle(db, state.bannerTitle))?.image_path ?? null, {
-          timeout: 25_000,
-        })
-        .not.toBeNull();
-      const savedBanner = await getBannerByTitle(db, state.bannerTitle);
-      if (!savedBanner) {
-        throw new Error(`Không tìm thấy banner "${state.bannerTitle}" trong DB sau khi lưu.`);
+        await expect
+          .poll(async () => (await getBannerByTitle(db, banner.title))?.image_path ?? null, {
+            timeout: 25_000,
+          })
+          .not.toBeNull();
+        const savedBanner = await getBannerByTitle(db, banner.title);
+        if (!savedBanner) {
+          throw new Error(`Không tìm thấy banner "${banner.title}" trong DB sau khi lưu.`);
+        }
+        expect(savedBanner).toMatchObject({
+          title: banner.title,
+          subtitle: banner.subtitle,
+          href: "/shop",
+          sort_order: banner.sortOrder,
+          is_active: true,
+          image_path: previewPath,
+        });
+        expect(savedBanner.image_path).toMatch(/^banners\/[0-9a-f-]+\.png$/);
+        expect(await storageObjectExists(db, savedBanner.image_path)).toBe(true);
+        savedBanners.push({ title: banner.title, imagePath: savedBanner.image_path });
       }
-      expect(savedBanner).toMatchObject({
-        title: state.bannerTitle,
-        subtitle: state.bannerSubtitle,
-        href: "/shop",
-        sort_order: 0,
-        is_active: true,
-        image_path: bannerPreviewPath,
-      });
-      expect(savedBanner.image_path).toMatch(/^banners\/[0-9a-f-]+\.png$/);
-      expect(await storageObjectExists(db, savedBanner.image_path)).toBe(true);
+      expect(new Set(savedBanners.map((banner) => banner.imagePath)).size).toBe(2);
 
       const bannerList = page.locator('ul[aria-label="Danh sách banner"]');
-      const bannerItem = bannerList.locator("li").filter({ hasText: state.bannerTitle });
-      await expect(bannerItem).toBeVisible();
-      await expect(bannerItem.getByText("Đang bật", { exact: true })).toBeVisible();
+      for (const banner of state.banners) {
+        const bannerItem = bannerList.locator("li").filter({ hasText: banner.title });
+        await expect(bannerItem).toBeVisible();
+        await expect(bannerItem.getByText("Đang bật", { exact: true })).toBeVisible();
+      }
 
       await page.goto("/");
       const heroSection = page.locator('section[aria-label="Banner khuyến mãi"]');
       await expect(heroSection).toBeVisible();
-      const bannerSlide = heroSection.locator("li").filter({ hasText: state.bannerTitle });
-      await expect(bannerSlide).toBeVisible();
-      await expect(bannerSlide.getByText(state.bannerTitle, { exact: true })).toBeVisible();
-      await expect(bannerSlide.getByText(state.bannerSubtitle, { exact: true })).toBeVisible();
-      await expect(bannerSlide.locator('a[href="/shop"]')).toBeVisible();
-      await expect(bannerSlide.getByText("Khám phá ngay", { exact: true })).toBeVisible();
+      const [bannerA, bannerB] = state.banners;
+      const slideA = heroSection.locator("li").filter({ hasText: bannerA.title });
+      const slideB = heroSection.locator("li").filter({ hasText: bannerB.title });
+      await expect(slideA).toHaveCount(1);
+      await expect(slideB).toHaveCount(1);
+      for (const banner of state.banners) {
+        const slide = heroSection.locator("li").filter({ hasText: banner.title });
+        await expect(
+          slide.getByRole("heading", { level: 2, name: banner.title, exact: true }),
+        ).toBeVisible();
+        await expect(slide.getByText(banner.subtitle, { exact: true })).toBeVisible();
+        await expect(slide.locator('a[href="/shop"]')).toBeVisible();
+        await expect(slide.getByText("Khám phá ngay", { exact: true })).toBeVisible();
+      }
+      // sort_order 0 đứng trước sort_order 1 trong DOM (chỉ so 2 banner của spec).
+      const slideTitles = await heroSection.locator("li h2").allTextContents();
+      expect(slideTitles.indexOf(bannerA.title)).toBeGreaterThanOrEqual(0);
+      expect(slideTitles.indexOf(bannerA.title)).toBeLessThan(slideTitles.indexOf(bannerB.title));
       await expect(page.locator("#home-title")).toHaveCount(0);
 
-      // --- 6. Tắt banner qua UI admin → trang chủ quay lại hero fallback ---
-      await page.goto("/admin/banners");
-      await expect(
-        page.getByRole("heading", { level: 1, name: "Banner trang chủ", exact: true }),
-      ).toBeVisible();
-      const editRow = page
-        .locator('ul[aria-label="Danh sách banner"] li')
-        .filter({ hasText: state.bannerTitle });
-      await expect(editRow.getByText("Đang bật", { exact: true })).toBeVisible();
-      await editRow.getByRole("button", { name: "Sửa", exact: true }).click();
-      const editDialog = page.getByRole("dialog");
-      await expect(editDialog).toBeVisible();
-      await expect(editDialog.locator("#banner-title")).toHaveValue(state.bannerTitle);
-      const activeSwitch = editDialog.getByRole("switch", { name: "Bật hiển thị" });
-      await expect(activeSwitch).toHaveAttribute("aria-checked", "true");
-      await activeSwitch.click();
-      await expect(activeSwitch).toHaveAttribute("aria-checked", "false");
-      await editDialog.getByRole("button", { name: "LƯU THAY ĐỔI", exact: true }).click();
-      await expect(editDialog).toBeHidden();
+      // Nút điều hướng trong hero (md:flex) — hover để hero tạm dừng auto-rotate 6s.
+      const nextButton = heroSection.getByRole("button", { name: "Banner tiếp theo" });
+      const prevButton = heroSection.getByRole("button", { name: "Banner trước" });
+      await expect(nextButton).toBeVisible();
+      await expect(prevButton).toBeVisible();
+      await nextButton.hover();
 
-      await expect
-        .poll(async () => (await getBannerByTitle(db, state.bannerTitle))?.is_active ?? null, {
-          timeout: 25_000,
-        })
-        .toBe(false);
-      await expect(editRow.getByText("Đang tắt", { exact: true })).toBeVisible();
+      // Chỉ 1 slide active; đọc slide active ban đầu (không giả định auto-rotate chưa chạy).
+      await expect(heroSection.locator('li[aria-hidden="false"]')).toHaveCount(1);
+      const aActiveFirst = (await slideA.getAttribute("aria-hidden")) === "false";
+      const firstSlide = aActiveFirst ? slideA : slideB;
+      const secondSlide = aActiveFirst ? slideB : slideA;
+      await expectSlideState(firstSlide, "active");
+      await expectSlideState(secondSlide, "hidden");
+
+      await nextButton.click();
+      await expectHeroSettledOn(secondSlide);
+      await expectSlideState(secondSlide, "active");
+      await expectSlideState(firstSlide, "hidden");
+      await expect(heroSection.locator('li[aria-hidden="false"]')).toHaveCount(1);
+
+      await prevButton.click();
+      await expectHeroSettledOn(firstSlide);
+      await expectSlideState(firstSlide, "active");
+      await expectSlideState(secondSlide, "hidden");
+      await expect(heroSection.locator('li[aria-hidden="false"]')).toHaveCount(1);
+
+      // --- 6. Tắt cả 2 banner qua UI admin → trang chủ quay lại hero fallback ---
+      for (const banner of state.banners) {
+        await page.goto("/admin/banners");
+        await expect(
+          page.getByRole("heading", { level: 1, name: "Banner trang chủ", exact: true }),
+        ).toBeVisible();
+        const editRow = page
+          .locator('ul[aria-label="Danh sách banner"] li')
+          .filter({ hasText: banner.title });
+        await expect(editRow.getByText("Đang bật", { exact: true })).toBeVisible();
+        await editRow.getByRole("button", { name: "Sửa", exact: true }).click();
+        const editDialog = page.getByRole("dialog");
+        await expect(editDialog).toBeVisible();
+        await expect(editDialog.locator("#banner-title")).toHaveValue(banner.title);
+        const activeSwitch = editDialog.getByRole("switch", { name: "Bật hiển thị" });
+        await expect(activeSwitch).toHaveAttribute("aria-checked", "true");
+        await activeSwitch.click();
+        await expect(activeSwitch).toHaveAttribute("aria-checked", "false");
+        await editDialog.getByRole("button", { name: "LƯU THAY ĐỔI", exact: true }).click();
+        await expect(editDialog).toBeHidden();
+
+        await expect
+          .poll(async () => (await getBannerByTitle(db, banner.title))?.is_active ?? null, {
+            timeout: 25_000,
+          })
+          .toBe(false);
+        await expect(editRow.getByText("Đang tắt", { exact: true })).toBeVisible();
+      }
 
       await page.goto("/");
       await expect(
