@@ -506,6 +506,54 @@
 - **Ghi chú worker (2026-12-27):** `admin-content.ts`: `deleteBanner`/`deleteEditorialPost` destructure `error` khi lookup → `logUnexpectedError` + `internalFailure()`, không delete/Storage/updateTag; null không lỗi giữ `NOT_FOUND`. Test mới `tests/unit/server/admin-content-delete.test.ts` (6 test: lookup error, NOT_FOUND, happy delete cho cả banner/editorial). `home-content.spec.ts`: 2 sản phẩm test (`t502-t715-…-a/-b`) + 2 nhóm `T715 Group A/B <runId>` sort_order 0/1; tab B active → panel `[role="tabpanel"][aria-hidden="false"]` đúng nội dung + bounding box nằm trọn container (xpath `../..`, poll transition, width ±2px); panel ẩn `aria-hidden="true"` + `inert`; quay lại tab A; giữ flow banner/editorial/fallback + cleanup. `checkout-voucher.spec.ts`: assert `Giảm giá (MÃ)` + `dd` `−amount`, note cũ count 0. Verify: lint/typecheck PASS, `npm run test` 26 files/158 tests PASS, build 34 route PASS, `test:e2e` 15/15 PASS (49.8s). Chờ QA độc lập.
 - **Ghi chú QA độc lập (2026-12-27): PASS** — không Critical/Major. `home-content.spec.ts:36-48,295-312` cleanup prefix `T715 Group `, 2 nhóm qua UI admin, bounding-box poll `:220-245`, tab switch + panel ẩn `inert` `:569-614`; `checkout-voucher.spec.ts:121-127` assert `Giảm giá (MÃ)` + `−amount`, note cũ count 0; `admin-content.ts:148-151,379-382` xử lý lookup error trước delete/Storage/updateTag, null giữ `NOT_FOUND`; test 6/6 cho cả banner/editorial; cleanup exact, không skip. `lint`/`typecheck` PASS, `test` 26 files/158, `build` 34 routes, `test:e2e` **15/15** (51.5s, 0 skip). **Xác nhận T-706 Major M1 (US-P7-2) FIXED.** Minor không chặn: E2E Chromium desktop; spec giả định test project không có nhóm featured active khác (homepage top-4 tab); chưa có multi-banner hero E2E.
 
+### T-718 — Unit test m5 cho `upsertBanner` / `upsertVoucher` / `upsertFeaturedGroup`
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** đóng nợ Minor m5 (QA T-706/T-716/T-717): bổ sung unit test cho 3 wrapper action admin chưa có test riêng, khóa hành vi guard/validation/error mapping/cache tag hiện có (không đổi code app).
+- **Phạm vi/file:** chỉ thêm/sửa file test trong `tests/unit/server/**` (ví dụ `admin-content-upsert.test.ts`, `admin-vouchers-upsert.test.ts`); không sửa `src/**`, `e2e/**`, package/config, migration, env; không gọi mạng/DB thật.
+- **Acceptance criteria:**
+  - [x] `upsertBanner`: guard chưa đăng nhập/customer không ghi DB; input sai → `VALIDATION_ERROR` kèm fieldErrors; insert/update thành công gọi `updateTag("banners")` + trả id; update row null → `NOT_FOUND`; lỗi DB → `INTERNAL`, không `updateTag`.
+  - [x] `upsertVoucher`: guard + validation; insert thành công + `CODE_TAKEN` (23505 `vouchers_code_key`) + lỗi DB `INTERNAL`; update lookup error → `INTERNAL`; lookup null → `NOT_FOUND`; voucher đã có redemption khóa trường tài chính (code/discountPercent/minSubtotal/maxDiscount) và chặn `usageLimit < usage_count`; thành công gọi `updateTag("vouchers")`.
+  - [x] `upsertFeaturedGroup`: guard + validation; RPC error → `INTERNAL`; RPC response invalid → `INTERNAL`; map `NOT_FOUND`, `PRODUCT_NOT_FOUND` (VALIDATION_ERROR + fieldErrors.products), `FORBIDDEN`, code khác → VALIDATION_ERROR; ok → gọi `updateTag("featured")` + `updateTag("products")` + trả `group_id`.
+  - [x] Test mock thuần (không DB/mạng), deterministic, không skip; `npm run lint`, `npm run typecheck`, `npm run test` PASS; QA PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`.
+- **Ghi chú:** nợ Minor m5; không đổi code app nên không cần build/E2E riêng (QA vẫn chạy gate đầy đủ).
+- **Ghi chú worker (2026-12-27):** thêm `tests/unit/server/admin-content-upsert.test.ts` (22 test: `upsertBanner` 7 + `upsertFeaturedGroup` 15) và `tests/unit/server/admin-vouchers-upsert.test.ts` (19 test: guard/validation/create/`CODE_TAKEN`/DB error/update lookup error+null/redemption khóa 4 trường tài chính + chặn usageLimit < usage_count + happy). Mock thuần, deterministic, không skip. Verify: `lint` PASS, `typecheck` PASS, `npm run test` **28 files/199 tests PASS** (tăng +2 files/+41 tests). Chờ QA.
+- **Ghi chú QA độc lập (2026-12-27): PASS** — không Critical/Major. Test đủ AC: guard ẩn danh/customer không chạm DB; validation `fieldErrors`; `upsertBanner` insert/update/NOT_FOUND/DB error không `updateTag`; `upsertFeaturedGroup` RPC error + 4 dạng response invalid → INTERNAL, map NOT_FOUND/`PRODUCT_NOT_FOUND`/FORBIDDEN/unknown, ok tags `featured`+`products`; `upsertVoucher` `CODE_TAKEN` đúng 23505+constraint, lookup/count error, khóa 4 trường tài chính (`it.each`), chặn `usageLimit < usage_count`, mở khóa khi 0 redemption. Minor không chặn: vài nhánh không assert message cụ thể, chưa test `maxDiscount`/`usageLimit` null. Gate QA: `test` 28 files/199 PASS; `lint`/`typecheck`/`build`/E2E PASS.
+
+### T-719 — Hiển thị `%` voucher ở OrderSummary + giảm chiều cao panel featured ẩn
+- **Owner:** frontend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** đóng nợ Minor QA T-716/T-717: `/order/[code]` (và `/account/orders/[id]`, `/track-order`) hiển thị cả `%` voucher cạnh mã + số tiền giảm; panel featured không active không còn làm section cao bằng panel cao nhất.
+- **Phạm vi/file:** `src/lib/format/order-view.ts`, `src/components/shop/order-summary.tsx`, `src/components/shop/featured-tabs.tsx`; không sửa backend/e2e/tests/package/config.
+- **Acceptance criteria:**
+  - [x] `OrderView` có `voucherDiscountPercent: number | null`, map từ `order.voucherDiscountPercent` ở cả nhánh `OrderDetail` và `PublicOrder`.
+  - [x] `OrderSummary` khi `discountAmount > 0`: nhãn `Giảm giá (MÃ · 10%)` (dùng đúng `voucherDiscountPercent`, bỏ phần `%` nếu null; không có mã thì giữ `Giảm giá`); số tiền `−amount` giữ nguyên; không lặp note cũ.
+  - [x] `FeaturedTabs`: panel inactive thêm `max-h-0 overflow-hidden` (giữ `w-full shrink-0`, `inert`, `aria-hidden`, track translateX, tablist keyboard/ARIA) để chiều cao container theo panel active; panel active vẫn nằm trọn container.
+  - [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build` PASS. E2E assertion voucher sẽ do T-720 cập nhật sau (không tự sửa `e2e/**`).
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`.
+- **Ghi chú:** nợ Minor QA; phụ thuộc chéo: backend T-720 cập nhật assertion `e2e/checkout-voucher.spec.ts` + E2E hero multi-banner sau khi task này xong.
+- **Ghi chú worker (2026-12-27):** `order-view.ts`: thêm `voucherDiscountPercent` + map 2 nhánh; `order-summary.tsx`: `discountLabel` = `Giảm giá (MÃ · 10%)` (percent null → `Giảm giá (MÃ)`; không mã → `Giảm giá · 10%` / `Giảm giá`), `−amount` giữ nguyên; `featured-tabs.tsx`: panel inactive thêm `max-h-0 overflow-hidden`, giữ inert/aria-hidden/translate/tablist. Verify: `lint`/`typecheck` PASS, `test` 26 files/158, `build` 34 routes PASS. Chưa chạy E2E (T-720 cập nhật assertion). Chờ QA.
+- **Ghi chú QA độc lập (2026-12-27): PASS** — không Critical/Major. `order-view.ts:12,34,55` map `voucherDiscountPercent` đúng cả 2 nhánh; `order-summary.tsx:22-28,137` nhãn `Giảm giá (MÃ · 10%)` (thiếu `%` → `Giảm giá (MÃ)`), giữ `−amount`, không lặp note cũ; `featured-tabs.tsx:82` inactive `max-h-0 overflow-hidden`, giữ `w-full shrink-0`, `inert`, `aria-hidden`, translateX, tablist keyboard/ARIA; E2E xác nhận bounding box panel active nằm trọn container. Minor không chặn: edge không có `voucherCode` nhưng có percent → `Giảm giá · 10%` (hiếm). Gate QA: `lint`/`typecheck` PASS, `test` 28 files/199, `build` 34 routes, E2E 15/15 PASS.
+
+### T-720 — Cập nhật E2E voucher `%` + E2E hero nhiều banner
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Phụ thuộc:** T-719 (nhãn `%` + giảm chiều cao panel)
+- **Mục tiêu:** đóng nợ QA T-716/T-717: cập nhật assertion E2E checkout theo nhãn `Giảm giá (MÃ · 10%)`; thêm E2E xác minh hero nhiều banner (slide ẩn `inert`/`aria-hidden`, điều hướng next/prev).
+- **Phạm vi/file:** `e2e/checkout-voucher.spec.ts`, `e2e/home-content.spec.ts`; không sửa app code, package/config, migration, hosted/production.
+- **Acceptance criteria:**
+  - [x] `e2e/checkout-voucher.spec.ts`: assert dòng `Giảm giá (CODE · 10%)` + `−amount`, note cũ count 0; voucher flow PASS.
+  - [x] `e2e/home-content.spec.ts`: tạo 2 banner (sort 0/1) qua UI admin; homepage hero 2 slide: chỉ 1 slide `aria-hidden="false"`, slide ẩn `aria-hidden="true"` + `inert`; click "Banner tiếp theo"/"Banner trước" đổi slide active đúng; tắt cả 2 banner → hero fallback; cleanup marker prefix hiện có, không skip, không xóa dữ liệu khác.
+  - [x] `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e` PASS (sau T-719); QA PASS.
+- **Verify:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`.
+- **Ghi chú:** E2E chạy trên test project, không production; không log secret.
+- **Ghi chú worker (2026-12-27):** `checkout-voucher.spec.ts`: assert `Giảm giá (CODE · 10%)` exact + `dd` `−amount`, note cũ count 0. `home-content.spec.ts`: tạo 2 banner qua UI admin (title prefix `T715 Banner `, sort 0/1, upload PNG riêng, check DB/Storage/2 path khác nhau); homepage hero đủ 2 slide, sort đúng, chỉ 1 slide active `aria-hidden=false` + slide ẩn `aria-hidden=true` + JS `inert===true`; hover pause, click "Banner tiếp theo" → slide kia active (poll scrollLeft), "Banner trước" quay lại; tắt cả 2 banner → fallback; giữ flow editorial/featured/cleanup prefix, không skip, không sửa helper. Verify: `lint`/`typecheck` PASS, `npm run test` 28 files/199 PASS, `build` 34 routes PASS, `npm run test:e2e` **15/15 PASS** (0 failed, 0 skipped, 1.1m; home-content 55.9s). Chờ QA.
+- **Ghi chú QA độc lập (2026-12-27): PASS** — không Critical/Major. `checkout-voucher.spec.ts:121-127` assert `Giảm giá (CODE · 10%)` exact + `−amount`, note cũ 0; `home-content.spec.ts` 2 banner qua UI admin (sort 0/1, ảnh riêng, DB/Storage), hero 2 slide sort A trước B, 1 slide active không inert / slide ẩn `inert`+`aria-hidden`, hover pause + next/prev đổi active (poll scrollLeft), tắt cả 2 → fallback; cleanup prefix `T715 Banner `/`T715 Group `/`t502-t715-` + Storage, `afterAll` đếm 0; flow editorial/featured giữ nguyên, không skip. Gate QA: `lint` PASS, `typecheck` PASS, `test` 28 files/199 PASS, `build` 34 routes PASS, `test:e2e` **15/15 PASS** (0 failed/0 skipped, 1.0m; home-content 52.5s, checkout-voucher 17.7s; guard D-031 nguyên vẹn). Minor không chặn: spec giả định test project không có banner active khác; visual mobile/font chưa kiểm.
+
 ### T-712 — Fix upload ảnh banner/editorial (Major M1)
 - **Owner:** backend
 - **Trạng thái:** DONE

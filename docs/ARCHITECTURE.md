@@ -899,7 +899,7 @@ Ghi chú:
 - Input mã + nút Áp dụng → gọi `previewCheckout(items, code)`; lỗi `VOUCHER_*` hiện cạnh input (tiếng Việt, map từ code); thành công → dòng "Giảm giá (CODE −x%)" + total sau giảm trong summary.
 - Đổi giỏ/số lượng → tự preview lại (xóa kết quả cũ); voucher dùng được cho cả guest; **không nhận số tiền/percent từ client**.
 - `createOrder` gửi `voucherCode`; lỗi `VOUCHER_*` từ RPC (tranh chấp lượt cuối) hiển thị cạnh input, giữ giỏ.
-- `order-summary` hiển thị dòng discount (nếu `discountAmount > 0`) — snapshot luôn có dù voucher đã xóa.
+- `order-summary` hiển thị dòng discount (nếu `discountAmount > 0`) — snapshot luôn có dù voucher đã xóa; nhãn `Giảm giá (MÃ · x%)` khi có `voucherCode`/`voucherDiscountPercent` (T-719).
 
 ## 8. Auth & session flow
 
