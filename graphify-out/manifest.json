@@ -132,9 +132,9 @@
     "semantic_hash": "c2233d9cd0ebe196b5a68816861b5b1a"
   },
   "src/app/(shop)/order/[code]/page.tsx": {
-    "mtime": 1798271693.4987786,
-    "seen": 1798272450.4958422,
-    "ast_hash": "2ce6da4e4e22f82a52d436da2da41dda",
+    "mtime": 1798286427.242086,
+    "seen": 1798371475.6595535,
+    "ast_hash": "41638e16aebf50931fde75e59e6f5956",
     "semantic_hash": ""
   },
   "src/app/(shop)/page.tsx": {
@@ -463,10 +463,10 @@
     "semantic_hash": "6f319284c79ddccde8f2e063889b8746"
   },
   "src/components/shop/order-summary.tsx": {
-    "mtime": 1798007601.1278682,
-    "seen": 1798124617.0418634,
-    "ast_hash": "17c7979cb1c217f19f38d86dd63b5514",
-    "semantic_hash": "17c7979cb1c217f19f38d86dd63b5514"
+    "mtime": 1798286414.706498,
+    "seen": 1798371475.6597006,
+    "ast_hash": "ad27cfb6ebf1202134820d17ce8b8662",
+    "semantic_hash": ""
   },
   "src/components/shop/pagination.tsx": {
     "mtime": 1798048479.2352786,
@@ -679,10 +679,10 @@
     "semantic_hash": "34c643c5b47a69389298858405a7174e"
   },
   "src/lib/format/order-view.ts": {
-    "mtime": 1797932712.686463,
-    "seen": 1798124617.0534668,
-    "ast_hash": "f466e73b596b537cc363b1311c8f24c0",
-    "semantic_hash": "f466e73b596b537cc363b1311c8f24c0"
+    "mtime": 1798286414.757004,
+    "seen": 1798371475.659771,
+    "ast_hash": "7047f9c26656b2627fb7bc8bbe6fcba2",
+    "semantic_hash": ""
   },
   "src/lib/supabase/admin.ts": {
     "mtime": 1797926214.4394863,
@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1798285649.6079268,
-    "seen": 1798285696.3974965,
-    "ast_hash": "8fc655aafce6c5ac99f76dc3f12551ca",
+    "mtime": 1798371451.1396458,
+    "seen": 1798371475.659956,
+    "ast_hash": "d1c9ff9a9d25d66960ed3555281e1398",
     "semantic_hash": ""
   },
   "docs/TASKS_ARCHIVE.md": {
@@ -1285,9 +1285,9 @@
     "semantic_hash": ""
   },
   "src/server/actions/admin-content.ts": {
-    "mtime": 1798280839.0276186,
-    "seen": 1798285696.3973534,
-    "ast_hash": "a4a6d2ed487b87b9a5e0b46243fd996a",
+    "mtime": 1798370906.753303,
+    "seen": 1798371475.6598098,
+    "ast_hash": "e1a67329bc3add2c9d4f9d893d081405",
     "semantic_hash": ""
   },
   "src/server/actions/admin-vouchers.ts": {
@@ -1399,9 +1399,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/editorial-form.tsx": {
-    "mtime": 1798280823.571285,
-    "seen": 1798285696.3971908,
-    "ast_hash": "370e77a2264933cbd1e9f3b12db8bee8",
+    "mtime": 1798286414.7367353,
+    "seen": 1798371475.6596472,
+    "ast_hash": "c3b0f8b1f9b5eb2fe2dd57631231d33c",
     "semantic_hash": ""
   },
   "src/components/admin/featured-group-manager.tsx": {
@@ -1423,15 +1423,15 @@
     "semantic_hash": ""
   },
   "src/components/shop/featured-tabs.tsx": {
-    "mtime": 1798227578.908192,
-    "seen": 1798260634.377513,
-    "ast_hash": "4f7d52180f4e81b2cd9e188dc648bd32",
+    "mtime": 1798286414.706498,
+    "seen": 1798371475.6596932,
+    "ast_hash": "30e78c1d5fdcf207fa4f4ed3e5d46268",
     "semantic_hash": ""
   },
   "src/components/shop/hero-banner.tsx": {
-    "mtime": 1798227578.9102023,
-    "seen": 1798260634.3775146,
-    "ast_hash": "69891777b2d6e8a82d6035be3bb266bd",
+    "mtime": 1798286414.706498,
+    "seen": 1798371475.6596954,
+    "ast_hash": "056aa456255207e9e1e1e52caf8b26a0",
     "semantic_hash": ""
   },
   "src/components/shop/trust-strip.tsx": {
@@ -1453,9 +1453,9 @@
     "semantic_hash": ""
   },
   "e2e/checkout-voucher.spec.ts": {
-    "mtime": 1798271708.670011,
-    "seen": 1798272450.4957738,
-    "ast_hash": "7025e558ffcdc60aefcc26ea7a906213",
+    "mtime": 1798370943.6087964,
+    "seen": 1798371475.6594899,
+    "ast_hash": "93b9a8cac88e8e370cea1ae50721061b",
     "semantic_hash": ""
   },
   "tests/unit/server/checkout.test.ts": {
@@ -1477,9 +1477,9 @@
     "semantic_hash": ""
   },
   "e2e/home-content.spec.ts": {
-    "mtime": 1798284625.7130313,
-    "seen": 1798285696.397046,
-    "ast_hash": "c64088b10a6285b43ca59f11eac8f8fe",
+    "mtime": 1798370937.5277858,
+    "seen": 1798371475.6595018,
+    "ast_hash": "c46cf0d48e53ac44ddca9d56b24da660",
     "semantic_hash": ""
   },
   "tests/unit/server/admin-editorial.test.ts": {
@@ -1492,6 +1492,12 @@
     "mtime": 1798280504.3496523,
     "seen": 1798285696.3974528,
     "ast_hash": "57542634e2d31b89ecaab1d769318231",
+    "semantic_hash": ""
+  },
+  "tests/unit/server/admin-content-delete.test.ts": {
+    "mtime": 1798370915.688807,
+    "seen": 1798371475.659902,
+    "ast_hash": "44d1d9524f4c5f66d64374ed774c629f",
     "semantic_hash": ""
   },
   "package-lock.json": {
