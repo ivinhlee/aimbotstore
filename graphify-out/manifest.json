@@ -463,9 +463,9 @@
     "semantic_hash": "6f319284c79ddccde8f2e063889b8746"
   },
   "src/components/shop/order-summary.tsx": {
-    "mtime": 1798286414.706498,
-    "seen": 1798371475.6597006,
-    "ast_hash": "ad27cfb6ebf1202134820d17ce8b8662",
+    "mtime": 1798372120.9145076,
+    "seen": 1798372804.6911848,
+    "ast_hash": "781fa28e74afeb86c3795046311eeed2",
     "semantic_hash": ""
   },
   "src/components/shop/pagination.tsx": {
@@ -679,9 +679,9 @@
     "semantic_hash": "34c643c5b47a69389298858405a7174e"
   },
   "src/lib/format/order-view.ts": {
-    "mtime": 1798286414.757004,
-    "seen": 1798371475.659771,
-    "ast_hash": "7047f9c26656b2627fb7bc8bbe6fcba2",
+    "mtime": 1798372120.9330194,
+    "seen": 1798372804.6912732,
+    "ast_hash": "271c9f8d75c28a852973b1a6c79c8ea1",
     "semantic_hash": ""
   },
   "src/lib/supabase/admin.ts": {
@@ -1117,9 +1117,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1798227578.8166018,
-    "seen": 1798260634.377745,
-    "ast_hash": "2aefb54ebb7efb274a06f690a128b65f",
+    "mtime": 1798372764.7952735,
+    "seen": 1798372804.6914916,
+    "ast_hash": "b5c7fcf12a8bd56f46741eab7e19fa7d",
     "semantic_hash": ""
   },
   "docs/DECISIONS.md": {
@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1798371551.420429,
-    "seen": 1798371563.0619092,
-    "ast_hash": "08e4bea7111e3cde57b4daa81f122302",
+    "mtime": 1798372764.9950597,
+    "seen": 1798372804.6915019,
+    "ast_hash": "acd1fa491f7fc85f6ea0df9a1443e75f",
     "semantic_hash": ""
   },
   "docs/TASKS_ARCHIVE.md": {
@@ -1423,9 +1423,9 @@
     "semantic_hash": ""
   },
   "src/components/shop/featured-tabs.tsx": {
-    "mtime": 1798286414.706498,
-    "seen": 1798371475.6596932,
-    "ast_hash": "30e78c1d5fdcf207fa4f4ed3e5d46268",
+    "mtime": 1798372120.8920095,
+    "seen": 1798372804.691175,
+    "ast_hash": "c34594f78f4298d500daa55f09ee75e0",
     "semantic_hash": ""
   },
   "src/components/shop/hero-banner.tsx": {
@@ -1453,9 +1453,9 @@
     "semantic_hash": ""
   },
   "e2e/checkout-voucher.spec.ts": {
-    "mtime": 1798370943.6087964,
-    "seen": 1798371475.6594899,
-    "ast_hash": "93b9a8cac88e8e370cea1ae50721061b",
+    "mtime": 1798372326.920139,
+    "seen": 1798372804.690909,
+    "ast_hash": "cb6dfc321884d98324129a4ca5dba40e",
     "semantic_hash": ""
   },
   "tests/unit/server/checkout.test.ts": {
@@ -1477,9 +1477,9 @@
     "semantic_hash": ""
   },
   "e2e/home-content.spec.ts": {
-    "mtime": 1798370937.5277858,
-    "seen": 1798371475.6595018,
-    "ast_hash": "c46cf0d48e53ac44ddca9d56b24da660",
+    "mtime": 1798372381.5225127,
+    "seen": 1798372804.690925,
+    "ast_hash": "1f793958b64138f6fe7dc74f1ad2bf74",
     "semantic_hash": ""
   },
   "tests/unit/server/admin-editorial.test.ts": {
@@ -1498,6 +1498,18 @@
     "mtime": 1798370915.688807,
     "seen": 1798371475.659902,
     "ast_hash": "44d1d9524f4c5f66d64374ed774c629f",
+    "semantic_hash": ""
+  },
+  "tests/unit/server/admin-content-upsert.test.ts": {
+    "mtime": 1798372207.1391027,
+    "seen": 1798372804.691435,
+    "ast_hash": "74083a6421d4c26d181b96c64dc3a42e",
+    "semantic_hash": ""
+  },
+  "tests/unit/server/admin-vouchers-upsert.test.ts": {
+    "mtime": 1798372207.1405072,
+    "seen": 1798372804.6914403,
+    "ast_hash": "b2321bc788d4b624069ef63454e76c59",
     "semantic_hash": ""
   },
   "package-lock.json": {
