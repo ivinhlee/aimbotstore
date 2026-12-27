@@ -2,14 +2,15 @@
 
 Website thương mại điện tử **single-vendor** bán gaming gear cho thị trường Việt Nam. UI tiếng Việt, giá VND; phong cách editorial cao cấp, responsive. Đây là MVP cá nhân/học tập, chưa tích hợp cổng thanh toán thật.
 
-> **Trạng thái:** MVP hoàn tất Phase 0–5, QA tổng PASS (T-505), tài liệu triển khai hoàn tất (T-601) và đã deploy Vercel tại https://aimbotstore.vercel.app (T-602 đang REVIEW — còn chờ xác nhận smoke đăng nhập/admin/đơn thật).
+> **Trạng thái:** MVP hoàn tất Phase 0–7, QA Phase 7 PASS (T-706 — 7/7 US-P7; T-718/719/720 PASS), đã deploy Vercel production tại https://aimbotstore.vercel.app (commit `e7af7b8`; T-602/T-604 đang REVIEW — chờ user xác nhận smoke đăng nhập admin/đơn thật).
 
 ## Tính năng
 
-- Storefront: trang chủ, tìm kiếm/lọc sản phẩm, trang chi tiết, giỏ hàng local, checkout guest hoặc user.
+- Storefront: trang chủ (banner hero nhiều slide theo lịch, nhóm sản phẩm nổi bật, bài editorial), header/footer dùng chung, tìm kiếm/lọc sản phẩm, trang chi tiết, giỏ hàng local, checkout guest hoặc user.
+- Voucher giảm theo phần trăm tại checkout (preview server-side, giới hạn lượt/thời hạn/ngưỡng đơn, snapshot vào đơn).
 - Đặt hàng COD, chuyển khoản ngân hàng, thanh toán online giả lập; server xác nhận giá/tồn kho.
 - Theo dõi đơn bằng mã + số điện thoại; tài khoản khách hàng và lịch sử đơn.
-- Admin: dashboard, sản phẩm/ảnh/specs, danh mục, thương hiệu, đơn hàng, cài đặt.
+- Admin: dashboard, sản phẩm/ảnh/specs, danh mục, thương hiệu, đơn hàng, cài đặt; quản lý banner, nhóm nổi bật, bài editorial, voucher.
 - Auth Supabase, Postgres/RLS/RPC, Storage; SEO metadata, robots và sitemap.
 
 ## Stack
