@@ -65,9 +65,44 @@ const optionalDescriptionSchema = z.preprocess(
   z.string().max(5000, "Mô tả không được vượt quá 5.000 ký tự").nullable().optional(),
 );
 
+const variantNameSchema = z.string().trim().min(1).max(50);
+const variantIdSchema = uuidSchema.toLowerCase();
+const variantImagePathSchema = productImageInputSchema.shape.storagePath.nullable();
+export const productOptionGroupsSchema = z.array(z.object({
+  name: variantNameSchema,
+  values: z.array(z.object({
+    id: variantIdSchema,
+    name: variantNameSchema,
+    imagePath: variantImagePathSchema,
+  }).strict()).min(1).max(10),
+}).strict()).max(2);
+
+const productVariantInputSchema = z.object({
+  id: variantIdSchema,
+  valueIds: z.array(variantIdSchema).min(1).max(2),
+  stock: z.number().int().min(0).max(99_999),
+  isActive: z.boolean(),
+  imagePath: variantImagePathSchema,
+}).strict();
+
+export const productVariantsRowSchema = z.array(z.object({
+  id: uuidSchema,
+  value_ids: z.array(uuidSchema).min(1).max(2),
+  stock: z.number().int().safe().nonnegative(),
+  is_active: z.boolean(),
+  image_path: variantImagePathSchema,
+}).transform(({ id, value_ids, stock, is_active, image_path }) => ({
+  id,
+  valueIds: value_ids,
+  stock,
+  isActive: is_active,
+  imagePath: image_path,
+})));
+
 export const productInputSchema = z
   .object({
     id: uuidSchema.optional(),
+    expectedUpdatedAt: z.iso.datetime({ offset: true }).optional(),
     name: z
       .string()
       .trim()
@@ -84,6 +119,8 @@ export const productInputSchema = z
     isFeatured: z.boolean(),
     isActive: z.boolean(),
     images: z.array(productImageInputSchema).max(8, "Tối đa 8 ảnh cho mỗi sản phẩm"),
+    optionGroups: productOptionGroupsSchema.optional(),
+    variants: z.array(productVariantInputSchema).max(100).optional(),
   })
   .strict()
   .superRefine((product, context) => {
@@ -93,6 +130,46 @@ export const productInputSchema = z
         path: ["salePrice"],
         message: "Giá khuyến mãi phải lớn hơn 0 và thấp hơn giá gốc",
       });
+    }
+    const { images, optionGroups, variants } = product;
+    if (optionGroups === undefined && variants === undefined) return;
+    if (!optionGroups || !variants || Boolean(optionGroups.length) !== Boolean(variants.length)) {
+      context.addIssue({ code: "custom", path: ["variants"], message: "Hãy nhập ít nhất một biến thể khi có nhóm thuộc tính." });
+      return;
+    }
+
+    const imagePaths = new Set(images.map((image) => image.storagePath));
+    const unknownImage = (path: string | null) => path !== null && !imagePaths.has(path);
+    const groupNames = optionGroups.map((group) => group.name.toLocaleLowerCase("vi"));
+    const values = optionGroups.flatMap((group) => group.values);
+    if (
+      new Set(groupNames).size !== groupNames.length ||
+      new Set(values.map((value) => value.id)).size !== values.length ||
+      optionGroups.some((group) =>
+        new Set(group.values.map((value) => value.name.toLocaleLowerCase("vi"))).size !== group.values.length
+      )
+    ) {
+      context.addIssue({ code: "custom", path: ["optionGroups"], message: "Tên thuộc tính và giá trị trong mỗi nhóm phải khác nhau." });
+    }
+    if (values.some((value) => unknownImage(value.imagePath))) {
+      context.addIssue({ code: "custom", path: ["optionGroups"], message: "Ảnh thuộc tính phải nằm trong bộ ảnh sản phẩm." });
+    }
+
+    if (
+      new Set(variants.map((variant) => variant.id)).size !== variants.length ||
+      new Set(variants.map((variant) => variant.valueIds.join(","))).size !== variants.length ||
+      variants.some(({ valueIds }) =>
+        valueIds.length !== optionGroups.length ||
+        optionGroups.some((group, index) => !group.values.some((value) => value.id === valueIds[index]))
+      )
+    ) {
+      context.addIssue({ code: "custom", path: ["variants"], message: "Mỗi biến thể phải có một tổ hợp thuộc tính hợp lệ và duy nhất." });
+    }
+    if (variants.some((variant) => unknownImage(variant.imagePath))) {
+      context.addIssue({ code: "custom", path: ["variants"], message: "Ảnh biến thể phải nằm trong bộ ảnh sản phẩm." });
+    }
+    if (variants.reduce((sum, variant) => sum + (variant.isActive ? variant.stock : 0), 0) > 99_999) {
+      context.addIssue({ code: "custom", path: ["variants"], message: "Tổng tồn kho đang bán không được vượt quá 99.999." });
     }
   });
 

@@ -10,10 +10,15 @@ import {
 
 export const cartItemSchema = z
   .object({
-    productId: uuidSchema,
+    productId: uuidSchema.toLowerCase(),
+    variantId: uuidSchema.toLowerCase().nullable().optional(),
     quantity: z.number().int().min(1).max(99),
   })
   .strict();
+
+type CartItem = z.infer<typeof cartItemSchema>;
+const cartItemKey = ({ productId, variantId }: CartItem) =>
+  variantId ? `${productId}:${variantId}` : productId;
 
 export const cartItemsSchema = z
   .array(cartItemSchema)
@@ -22,23 +27,29 @@ export const cartItemsSchema = z
   .superRefine((items, context) => {
     const quantities = new Map<string, number>();
     for (const [index, item] of items.entries()) {
-      const total = (quantities.get(item.productId) ?? 0) + item.quantity;
-      quantities.set(item.productId, total);
+      const key = cartItemKey(item);
+      const total = (quantities.get(key) ?? 0) + item.quantity;
+      quantities.set(key, total);
       if (total > 99) {
         context.addIssue({
           code: "custom",
           path: [index, "quantity"],
-          message: "Tổng số lượng của một sản phẩm không được vượt quá 99",
+          message: "Tổng số lượng của một lựa chọn không được vượt quá 99",
         });
       }
     }
   })
   .transform((items) => {
-    const merged = new Map<string, number>();
+    const merged = new Map<string, CartItem>();
     for (const item of items) {
-      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
+      const key = cartItemKey(item);
+      merged.set(key, {
+        productId: item.productId,
+        ...(item.variantId ? { variantId: item.variantId } : {}),
+        quantity: (merged.get(key)?.quantity ?? 0) + item.quantity,
+      });
     }
-    return Array.from(merged, ([productId, quantity]) => ({ productId, quantity }));
+    return [...merged.values()];
   });
 
 const optionalEmailSchema = z.preprocess(

@@ -135,6 +135,11 @@ async function AdminOrderDetailContent({ params }: AdminOrderDetailPageProps) {
                   >
                     <div className="min-w-0">
                       <p className="font-medium leading-5 text-foreground">{item.productName}</p>
+                      {item.variantLabel ? (
+                        <p className="mt-1 inline-flex border border-champagne/40 bg-champagne/10 px-2 py-1 text-xs font-medium text-foreground">
+                          {item.variantLabel}
+                        </p>
+                      ) : null}
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
                         {formatVND(item.productPrice)} <span aria-hidden="true">×</span>{" "}
                         {item.quantity}

@@ -36,6 +36,32 @@ describe("productInputSchema", () => {
     expect(productInputSchema.safeParse({ ...product, price: 1_000_000_000 }).success).toBe(false);
     expect(productInputSchema.safeParse({ ...product, stock: 100_000 }).success).toBe(false);
   });
+
+  it("validates variant combinations and requires their images to belong to the gallery", () => {
+    const switchId = "550e8400-e29b-41d4-a716-446655440001";
+    const variantId = "550e8400-e29b-41d4-a716-446655440002";
+    const imagePath = "products/black.webp";
+    const variant = { id: variantId, valueIds: [uuid, switchId], stock: 3, isActive: true, imagePath };
+    const configurableProduct = {
+      ...product,
+      images: [{ storagePath: imagePath, sortOrder: 0 }],
+      optionGroups: [
+        { name: "Màu", values: [{ id: uuid, name: "Đen", imagePath }] },
+        { name: "Switch", values: [{ id: switchId, name: "Red", imagePath: null }] },
+      ],
+      variants: [variant],
+    };
+    expect(productInputSchema.safeParse(configurableProduct).success).toBe(true);
+    expect(productInputSchema.safeParse({ ...configurableProduct, images: [] }).success).toBe(false);
+    expect(productInputSchema.safeParse({
+      ...configurableProduct,
+      variants: [{ ...variant, valueIds: [switchId, uuid] }],
+    }).success).toBe(false);
+    expect(productInputSchema.safeParse({
+      ...configurableProduct,
+      variants: [variant, { ...variant, id: switchId }],
+    }).success).toBe(false);
+  });
 });
 
 describe("specsSchema", () => {

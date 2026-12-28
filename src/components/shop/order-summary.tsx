@@ -7,6 +7,7 @@ import { formatVND } from "@/lib/format/money";
 import type { OrderView } from "@/lib/format/order-view";
 import type { PaymentStatus } from "@/types/domain";
 import { OrderStatusBadge } from "@/components/shop/order-status-badge";
+import { OrderItemsList } from "@/components/shop/order-items-list";
 
 type OrderSummaryProps = {
   order: OrderView;
@@ -59,24 +60,7 @@ export function OrderSummary({ order }: OrderSummaryProps) {
           >
             SẢN PHẨM ĐÃ ĐẶT
           </h3>
-          <ul className="mt-4 divide-y divide-border">
-            {order.items.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
-              >
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground">{item.productName}</p>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    {formatVND(item.productPrice)} <span aria-hidden="true">×</span> {item.quantity}
-                  </p>
-                </div>
-                <p className="shrink-0 font-mono text-sm font-medium sm:text-right">
-                  {formatVND(item.lineTotal)}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <OrderItemsList items={order.items} />
         </section>
 
         <section aria-labelledby="order-details-heading" className="space-y-7">

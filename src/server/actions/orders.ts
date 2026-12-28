@@ -36,6 +36,8 @@ const orderItemRowSchema = z.array(
     id: z.string().uuid(),
     product_id: z.string().uuid(),
     product_name: z.string(),
+    variant_id: z.string().uuid().nullable(),
+    variant_label: z.string().nullable(),
     product_price: amountSchema,
     quantity: z.number().int().safe().positive(),
     line_total: amountSchema,
@@ -100,7 +102,7 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
 
     const { data: itemData, error: itemError } = await adminClient
       .from("order_items")
-      .select("id, product_id, product_name, product_price, quantity, line_total")
+      .select("id, product_id, product_name, product_price, quantity, line_total, variant_id, variant_label")
       .eq("order_id", order.id)
       .order("product_id")
       .order("id");
@@ -121,6 +123,8 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
           id: item.id,
           productId: item.product_id,
           productName: item.product_name,
+          variantId: item.variant_id,
+          variantLabel: item.variant_label,
           productPrice: item.product_price,
           quantity: item.quantity,
           lineTotal: item.line_total,

@@ -47,6 +47,18 @@ describe("cartItemsSchema", () => {
       ]).success,
     ).toBe(false);
   });
+
+  it("merges by product and variant with a separate quantity limit for each combination", () => {
+    const secondVariantId = "550e8400-e29b-41d4-a716-446655440002";
+    const item = { productId: uuid, variantId: token, quantity: 50 };
+    const otherVariant = { ...item, variantId: secondVariantId, quantity: 99 };
+    expect(cartItemsSchema.parse([
+      item,
+      otherVariant,
+      { ...item, variantId: token.toUpperCase(), quantity: 49 },
+    ])).toEqual([{ ...item, quantity: 99 }, otherVariant]);
+    expect(cartItemsSchema.safeParse([item, item]).success).toBe(false);
+  });
 });
 
 describe("checkoutSchema", () => {

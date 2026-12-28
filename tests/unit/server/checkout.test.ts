@@ -50,10 +50,13 @@ const product = {
   id: productId,
   name: "Mouse",
   slug: "mouse",
-  effective_price: 100_000,
+  price: 100_000,
+  sale_price: null,
   stock: 5,
   is_active: true,
-  primary_image_path: null,
+  option_groups: [],
+  product_variants: [],
+  product_images: [],
 };
 
 function voucher(isActive: unknown) {
@@ -107,5 +110,44 @@ describe("previewCheckout voucher trust boundary", () => {
     const result = await previewCheckout([item], "SAVE10");
 
     expect(result).toMatchObject({ ok: false, code: "VOUCHER_NOT_FOUND" });
+  });
+
+  it("previews separate variants with their own availability and shared price", async () => {
+    const black = "123e4567-e89b-42d3-a456-426614174001";
+    const white = "123e4567-e89b-42d3-a456-426614174002";
+    const blackVariant = "123e4567-e89b-42d3-a456-426614174003";
+    const whiteVariant = "123e4567-e89b-42d3-a456-426614174004";
+    mockProductQuery.mockResolvedValue({
+      error: null,
+      data: [{
+        ...product,
+        sale_price: 80_000,
+        option_groups: [{ name: "Màu", values: [
+          { id: black, name: "Đen", imagePath: null },
+          { id: white, name: "Trắng", imagePath: null },
+        ] }],
+        product_variants: [
+          { id: blackVariant, value_ids: [black], stock: 1, is_active: true, image_path: null },
+          { id: whiteVariant, value_ids: [white], stock: 4, is_active: true, image_path: null },
+        ],
+      }],
+    });
+
+    expect(await previewCheckout([
+      { ...item, variantId: blackVariant, quantity: 2 },
+      { ...item, variantId: whiteVariant, quantity: 2 },
+      item,
+    ])).toMatchObject({
+      ok: true,
+      data: {
+        subtotal: 160_000,
+        hasInvalidLines: true,
+        lines: [
+          { status: "insufficient_stock", variantId: blackVariant, variantLabel: "Màu: Đen", available: 1 },
+          { status: "ok", variantId: whiteVariant, variantLabel: "Màu: Trắng", available: 4, unitPrice: 80_000 },
+          { status: "inactive", available: 0 },
+        ],
+      },
+    });
   });
 });

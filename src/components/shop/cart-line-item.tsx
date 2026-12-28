@@ -32,7 +32,7 @@ export function CartLineItem({
   const [quantityDraft, setQuantityDraft] = useState<string | null>(null);
   const [quantityMessage, setQuantityMessage] = useState("");
   const quantityInput = quantityDraft ?? String(item.quantity);
-  const quantityId = `cart-quantity-${item.productId}`;
+  const quantityId = `cart-quantity-${item.productId}-${item.variantId ?? "base"}`;
   const messageId = `${quantityId}-message`;
   // Snapshot tồn kho tham khảo (D-030); sai kiểu → coi là thiếu.
   const stockSnapshot = sanitizeStock(item.stock);
@@ -117,6 +117,7 @@ export function CartLineItem({
         <span className="mt-2 block font-mono text-xs text-muted-foreground">
           {formatVND(item.unitPrice)} <span aria-hidden="true">/</span> sản phẩm
         </span>
+        {item.variantLabel ? <span className="mt-1 block break-words text-xs text-muted-foreground">{item.variantLabel}</span> : null}
       </span>
     </>
   );

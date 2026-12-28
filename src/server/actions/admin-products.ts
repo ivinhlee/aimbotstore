@@ -242,7 +242,7 @@ async function isAdmin(): Promise<boolean> {
   return user !== null && user.role === "admin";
 }
 
-function mapRpcFailure(code: AdminUpsertRpcFailureCode): ActionResult<never> {
+function mapRpcFailure(code: AdminUpsertRpcFailureCode, message: string): ActionResult<never> {
   switch (code) {
     case "SLUG_TAKEN":
       return slugTakenFailure();
@@ -260,7 +260,7 @@ function mapRpcFailure(code: AdminUpsertRpcFailureCode): ActionResult<never> {
       return {
         ok: false,
         code: "VALIDATION_ERROR",
-        error: "Vui lòng kiểm tra lại thông tin sản phẩm.",
+        error: message || "Vui lòng kiểm tra lại thông tin sản phẩm.",
       };
     case "INTERNAL":
       return internalFailure();
@@ -308,6 +308,7 @@ export async function upsertProduct(
     const data = parsedInput.data;
     const rpcInput: Json = {
       ...(data.id ? { id: data.id } : {}),
+      ...(data.expectedUpdatedAt ? { expectedUpdatedAt: data.expectedUpdatedAt } : {}),
       name: data.name,
       slug: data.slug,
       description: data.description ?? null,
@@ -319,6 +320,10 @@ export async function upsertProduct(
       specs: data.specs,
       isFeatured: data.isFeatured,
       isActive: data.isActive,
+      ...(data.optionGroups && data.variants ? {
+        optionGroups: data.optionGroups,
+        variants: data.variants,
+      } : {}),
       images: data.images.map((image) => ({
         storagePath: image.storagePath,
         alt: image.alt,
@@ -342,7 +347,7 @@ export async function upsertProduct(
     }
 
     if (!parsedResponse.data.ok) {
-      return mapRpcFailure(parsedResponse.data.code);
+      return mapRpcFailure(parsedResponse.data.code, parsedResponse.data.message);
     }
 
     await removeStorageObjectsBestEffort(parsedResponse.data.removed_storage_paths, "upsertProduct");

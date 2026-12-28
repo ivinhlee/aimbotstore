@@ -333,7 +333,7 @@ export const createOrderResultSchema = z.discriminatedUnion("ok", [
 export type CreateOrderResult = z.infer<typeof createOrderResultSchema>;
 
 export type CreateOrderArgs = {
-  items: { productId: string; quantity: number }[];
+  items: { productId: string; variantId?: string; quantity: number }[];
   clientToken?: string | null;
   paymentMethod?: "cod" | "bank_transfer" | "mock_online";
   voucherCode?: string | null;
@@ -350,6 +350,7 @@ export async function callCreateOrder(
 ): Promise<CreateOrderResult> {
   const items: Json = args.items.map((item) => ({
     product_id: item.productId,
+    ...(item.variantId ? { variant_id: item.variantId } : {}),
     quantity: item.quantity,
   }));
 

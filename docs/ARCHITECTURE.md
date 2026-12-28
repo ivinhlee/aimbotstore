@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.1 — Final MVP + Phase 7 (D-033/D-034) |
-| **Ngày** | 2026-12-26 |
+| **Phiên bản** | 1.2 — MVP + Phase 8 (T-802–806) |
+| **Ngày** | 2026-12-28 |
 | **Owner** | `architect` → `boss` review/chốt |
-| **Trạng thái** | Final — nguồn sự thật cho `backend` / `frontend` / `devops` Phase 2–7 |
-| **Tham chiếu** | `docs/PRD.md` v1.0, `docs/DECISIONS.md` D-001 → D-034, `AGENTS.md` |
+| **Trạng thái** | Final — nguồn sự thật cho `backend` / `frontend` / `devops` Phase 2–8 |
+| **Tham chiếu** | `docs/PRD.md` v1.2, `docs/DECISIONS.md` D-001 → D-034, `docs/TASKS.md` Phase 8, `AGENTS.md` |
 
 > Tài liệu này mô tả **cách làm**: data model, RLS, DB functions, contract, route/page map, design system, caching, testing, ownership. Yêu cầu nghiệp vụ (user story, AC, validation, trạng thái) nằm ở `docs/PRD.md`.
 
@@ -187,7 +187,8 @@ project/
 | `brand_id` | uuid | nullable, `references brands(id) on delete restrict` |
 | `price` | bigint | not null, `check (price > 0 and price <= 999999999)` |
 | `sale_price` | bigint | nullable, `check (sale_price is null or (sale_price > 0 and sale_price < price))` |
-| `stock` | integer | not null default 0, `check (stock >= 0 and stock <= 99999)` |
+| `stock` | integer | not null default 0, `check (stock >= 0)`. Tồn trực tiếp hoặc tổng tổ hợp đang bật (§3.4.1) |
+| `option_groups` | jsonb | not null default `[]`, mảng tối đa 2 nhóm theo thứ tự hiển thị (§6.0) |
 | `specs` | jsonb | not null default `'{}'::jsonb`, `check (jsonb_typeof(specs) = 'object')` |
 | `is_featured` | boolean | not null default false |
 | `is_active` | boolean | not null default true |
@@ -200,6 +201,12 @@ project/
   - `products_active_featured_idx (is_featured desc, created_at desc, id desc) where is_active` — `featured`/home.
   - `products_active_price_idx ((COALESCE(sale_price, price)), created_at desc, id desc) where is_active` — sort/lọc giá.
   - Không index cho `ILIKE '%q%'` (D-018, dữ liệu MVP nhỏ).
+
+### 3.4.1. `product_variants` (Phase 8)
+
+- `id uuid` PK, `product_id uuid` FK → `products(id) on delete cascade`, `value_ids uuid[]` chứa 1–2 UUID theo thứ tự nhóm, `stock integer >= 0`, `is_active boolean default true`, `image_path text`. Chỉ ảnh được null. Unique trên `(product_id, value_ids)` và `(product_id, id)`.
+- `option_groups = []` giữ nguyên cách bán và tồn của sản phẩm thường. Nếu có nhóm, tồn từng tổ hợp là nguồn để kiểm tra khi mua. Danh sách dùng `products.stock` bằng tổng tồn các tổ hợp bật, kể cả khi tổng bằng 0. Giá và giá khuyến mãi luôn lấy từ sản phẩm.
+- Khi nhập, tồn từng tổ hợp và tổng đang bán tối đa 99.999. DB chỉ ràng buộc không âm để có thể hoàn đủ hàng khi hủy đơn sau khi admin đã nhập thêm hàng.
 
 ### 3.5. `product_images`
 
@@ -257,12 +264,13 @@ project/
 | `id` | uuid | PK |
 | `order_id` | uuid | not null, `references orders(id) on delete cascade` |
 | `product_id` | uuid | not null, `references products(id) on delete restrict` |
+| `variant_id` / `variant_label` | uuid / text | Cùng null cho đơn cũ hoặc dòng thường, cùng có giá trị cho dòng biến thể. FK `(product_id, variant_id)` → `product_variants(product_id, id) on delete restrict` |
 | `product_name` | text | not null (snapshot) |
 | `product_price` | bigint | not null, `check (product_price > 0)` (snapshot giá bán thực tế) |
 | `quantity` | integer | not null, `check (quantity between 1 and 99)` |
 | `line_total` | bigint | not null, `check (line_total = product_price * quantity)` |
 
-- Index: `order_items_order_id_idx (order_id)`; `order_items_product_id_idx (product_id)` (kiểm tra khi xóa sản phẩm).
+- Index: `order_items_order_id_idx (order_id)`; `order_items_product_id_idx (product_id)` (kiểm tra khi xóa sản phẩm). Có index `order_items_variant_id_idx` cho `variant_id` khác null.
 
 ### 3.8. `site_settings`
 
@@ -294,7 +302,7 @@ View SQL `security_invoker = true` (tôn trọng RLS của bảng gốc: anon/au
 
 - Dùng cho: `getShopProducts` (lọc `category_slug`, `brand_slug`, `effective_price`, `name ilike`; sort `effective_price`/`created_at`), `getHomeData`, `getAdminProducts`, `getRelatedProducts`.
 - Grants: `grant select on public.catalog_products to anon, authenticated`; không cấp ghi (view chỉ đọc; không có trigger `instead of`).
-- `getProductBySlug` và `getAdminProductById` truy vấn bảng `products` kèm embedded `product_images(*)`, `categories(name, slug)`, `brands(name, slug)` để lấy toàn bộ ảnh + specs.
+- `getProductBySlug` và `getAdminProductById` đọc thêm `option_groups`, `product_variants`, `product_images`, danh mục và thương hiệu. Chi tiết công khai chỉ trả tổ hợp đang bật, kể cả khi hết hàng. Form admin đọc cả tổ hợp đã tắt.
 
 ### 3.11. `home_banners` (Phase 7 — D-033)
 
@@ -423,9 +431,11 @@ grant execute on function public.is_admin() to anon, authenticated, service_role
 | `brands` | SELECT | anon, authenticated | `true` |
 | | INSERT/UPDATE/DELETE | authenticated | `public.is_admin()` |
 | `products` | SELECT | anon, authenticated | `is_active = true or public.is_admin()` |
-| | INSERT/UPDATE/DELETE | authenticated | `public.is_admin()` |
+| | UPDATE (`is_active`), DELETE | authenticated | `public.is_admin()`. Chỉ cấp quyền cập nhật trực tiếp cột hiển thị. Tạo và sửa nội dung qua RPC §5.7 |
+| `product_variants` | SELECT | anon, authenticated | Tổ hợp bật và sản phẩm đang hiển thị. Policy bổ sung cho `authenticated` có `public.is_admin()` đọc cả tổ hợp tắt và sản phẩm ẩn |
+| | INSERT/UPDATE/DELETE | — | Không cấp quyền ghi trực tiếp cho `anon` hay `authenticated`. Các RPC ở §5.1, §5.2 và §5.7 quản lý tồn và tổ hợp |
 | `product_images` | SELECT | anon, authenticated | `exists (select 1 from public.products p where p.id = product_id and (p.is_active = true or public.is_admin()))` |
-| | INSERT/UPDATE/DELETE | authenticated | `public.is_admin()` |
+| | INSERT/UPDATE/DELETE | — | Thu hồi quyền ghi trực tiếp của `authenticated`. Đồng bộ qua RPC §5.7 hoặc xóa theo sản phẩm |
 | `orders` | SELECT | authenticated | `user_id = (select auth.uid()) or public.is_admin()` |
 | | INSERT/UPDATE/DELETE | — | Không có policy — chỉ qua RPC `create_order`, `admin_update_order_status`, `admin_update_payment_status` (security definer) |
 | `order_items` | SELECT | authenticated | `exists (select 1 from public.orders o where o.id = order_id and (o.user_id = (select auth.uid()) or public.is_admin()))` |
@@ -470,7 +480,7 @@ Tất cả hàm: `security definer`, `set search_path = ''`, tham chiếu đầy
 
 ```sql
 create_order(
-  p_items jsonb,               -- [{"product_id":"<uuid>","quantity":1..99}, ...]
+  p_items jsonb,               -- [{product_id, variant_id?, quantity}]
   p_customer_name text,
   p_phone text,                -- đã chuẩn hóa 0xxxxxxxxx
   p_email text default null,
@@ -485,16 +495,16 @@ Grant: `anon, authenticated` (guest gọi được; `user_id` luôn lấy `auth.
 
 **Luồng (một transaction):**
 
-1. **Validate đầu vào** (defense in depth): `payment_method` ∈ 3 giá trị; `p_items` là array 1..50 phần tử, mỗi phần tử `product_id` uuid + `quantity` integer 1..99; gộp dòng trùng `product_id` (tổng quantity, nếu > 99 → lỗi); name 2..80, phone regex `^0[35789][0-9]{8}$`, address 5..200, email ≤ 254, note ≤ 500. Lỗi → `{ ok:false, code:'INVALID_INPUT', message }`.
+1. **Validate đầu vào** (defense in depth): `payment_method` ∈ 3 giá trị; `p_items` là array 1..50 phần tử, mỗi phần tử `product_id` uuid, `variant_id` uuid tùy chọn và `quantity` integer 1..99. Gộp dòng trùng `(product_id, variant_id)` (tổng quantity, nếu > 99 → lỗi); name 2..80, phone regex `^0[35789][0-9]{8}$`, address 5..200, email ≤ 254, note ≤ 500. Lỗi → `{ ok:false, code:'INVALID_INPUT', message }`.
 2. **Idempotency**: nếu `p_client_token is not null` và đã có đơn `client_token = p_client_token` với `user_id is not distinct from auth.uid()` → trả `{ ok:true, order_code, order_id, idempotent:true }` (không tạo đơn mới, không trừ kho lần nữa).
 3. **Khóa sản phẩm**: `select ... from public.products where id = any(v_ids) order by id for update` (khóa theo thứ tự id để tránh deadlock).
-4. **Kiểm tra từng dòng**: sản phẩm không tồn tại hoặc `is_active = false` → `{ ok:false, code:'PRODUCT_UNAVAILABLE', product_id, message:'Sản phẩm "<tên hoặc id>" không còn bán.' }`; `stock < quantity` → `{ ok:false, code:'OUT_OF_STOCK', product_id, product_name, available: stock, requested: quantity, message:'Sản phẩm "<tên>" chỉ còn <stock> sản phẩm.' }`. (Chưa ghi gì → return an toàn.)
+4. **Kiểm tra từng dòng** sau khi khóa. Sản phẩm ẩn hoặc không tồn tại, thiếu biến thể bắt buộc, tổ hợp bị tắt, sai sản phẩm hay gửi biến thể cho sản phẩm thường → `PRODUCT_UNAVAILABLE`. Tồn của đúng lựa chọn dưới số lượng yêu cầu → `OUT_OF_STOCK` kèm `product_name`, `available`, `requested`. Cả hai lỗi trả `product_id`, `variant_id` và `message` trước khi ghi.
 5. **Tính tiền**: `v_price := coalesce(sale_price, price)`; `subtotal = Σ v_price * quantity`; đọc `site_settings` theo cách **an toàn kiểu**: với từng key, chỉ nhận khi `jsonb_typeof(value) = 'number'` (ép `(value #>> '{}')::numeric`, clamp `greatest(0, …)::bigint`), mọi trường hợp khác (thiếu key, kiểu khác, parse lỗi) → fallback; bọc block đọc trong `begin ... exception when others then null end` để không bao giờ biến lỗi dữ liệu cấu hình thành `INTERNAL`; fallback `shipping_fee = 30000`, `free_shipping_threshold = 500000`; `shipping_fee := case when threshold > 0 and subtotal >= threshold then 0 else fee end`; `total := subtotal + shipping_fee`.
 6. **Trạng thái thanh toán ban đầu**: `mock_online` → `'paid'`; `cod`/`bank_transfer` → `'unpaid'`.
 7. **Sinh `order_code` + insert `orders`** (retry ≤ 5): `'AB-' || to_char(now() at time zone 'Asia/Ho_Chi_Minh','YYYYMMDD') || '-' || 4 ký tự` lấy ngẫu nhiên (dùng `random()`) từ `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`. Mỗi lần trong block `begin insert ... exception when unique_violation then`:
    - vi phạm constraint `orders_client_token_key` (đua idempotency) → select đơn theo token; **chỉ trả đơn cũ nếu `user_id is not distinct from auth.uid()`** (cùng chủ thể như bước 2); nếu token đã thuộc user khác → `{ ok:false, code:'TOKEN_CONFLICT', message:'Phiên đặt hàng không hợp lệ, vui lòng tải lại trang và thử lại.' }` (không retry, không tạo đơn);
    - vi phạm `orders_order_code_key` → thử mã khác; quá 5 lần → `{ ok:false, code:'CODE_GEN_FAILED', message }`.
-8. **Insert `order_items`** (snapshot `product_name`, `product_price = v_price`, `quantity`, `line_total`) và **trừ kho**: `update public.products set stock = stock - quantity where id = product_id` cho từng dòng, **theo thứ tự `product_id` tăng dần** (cùng thứ tự khóa ở bước 3 → không deadlock).
+8. **Ghi `order_items` và trừ kho** theo `(product_id, variant_id)` tăng dần. Lưu tên, giá thực bán, số lượng, thành tiền và nếu có, ID cùng nhãn biến thể dựng từ DB theo thứ tự nhóm (ví dụ `Màu: Đen · Switch: Red`). Trừ `product_variants.stock` của tổ hợp đã chọn nếu có và luôn trừ `products.stock` trong cùng giao dịch.
 9. Trả `{ ok:true, order_code, order_id }`.
 
 **Ghi chú:** `create_order` là nơi duy nhất ghi `orders`/`order_items`/trừ kho khi đặt hàng; server action không tin bất kỳ giá/phí/tổng nào từ client.
@@ -504,7 +514,7 @@ Grant: `anon, authenticated` (guest gọi được; `user_id` luôn lấy `auth.
 - Grant: `authenticated`. Bước 1: nếu `not public.is_admin()` → `{ ok:false, code:'FORBIDDEN', message }`.
 - Khóa đơn (`select order_status from public.orders where id = p_order_id for update`); không có → `{ ok:false, code:'NOT_FOUND' }`.
 - Kiểm tra `p_new_status` ∈ 5 giá trị (khác → `INVALID_STATUS`) và chuyển tiếp hợp lệ theo ma trận D-012 (`pending→confirmed|cancelled`, `confirmed→shipping|cancelled`, `shipping→delivered`); không hợp lệ (kể cả trùng trạng thái hiện tại) → `{ ok:false, code:'INVALID_TRANSITION', current_status }`.
-- Nếu `p_new_status = 'cancelled'`: loop `select product_id, quantity from public.order_items where order_id = p_order_id order by product_id asc` → `update public.products set stock = stock + quantity where id = product_id` (hoàn kho — D-017; `product_id` không null nhờ FK restrict; **order by `product_id`** để khớp thứ tự khóa của `create_order`, tránh deadlock). **Không hoàn lượt voucher** (`usage_count` không giảm, `voucher_redemptions` không xóa — D-034 chốt, MVP).
+- Khi hủy, khóa các dòng `products` theo ID tăng dần rồi hoàn số lượng theo `(product_id, variant_id)`. Hoàn cả tổ hợp đã tắt, chỉ tăng `products.stock` cho dòng thường hoặc tổ hợp còn bật. Cập nhật phiên bản sản phẩm cả khi hoàn cho tổ hợp đã tắt. Không hoàn lượt voucher theo D-034.
 - `update public.orders set order_status = p_new_status, updated_at = now() where id = p_order_id`; trả `{ ok:true, order_status: p_new_status }`.
 
 ### 5.3. `public.admin_update_payment_status(p_order_id uuid, p_payment_status text) → jsonb`
@@ -531,11 +541,13 @@ Grant: `anon, authenticated` (guest gọi được; `user_id` luôn lấy `auth.
 
 ### 5.7. `public.admin_upsert_product(p_product jsonb) → jsonb` (T-404)
 
-- **Mục tiêu:** cùng một transaction Postgres tạo/cập nhật `products` và đồng bộ toàn bộ metadata `product_images`; không còn trạng thái product đã commit nhưng danh sách ảnh mới chỉ được ghi một phần hoặc chưa ghi.
-- **Tham số:** `p_product` là object JSON camelCase có shape đúng `productInputSchema` (§6.1): `id?`, `name`, `slug`, `description`, `categoryId`, `brandId`, `price`, `salePrice`, `stock`, `specs`, `isFeatured`, `isActive`, `images: [{ storagePath, alt, sortOrder }]`. UUID sản phẩm mới do DB sinh; action không tự tạo id. Zod vẫn là validate biên bắt buộc; CHECK/FK/UNIQUE ở DB là lớp cuối, không thay Zod.
+- **Mục tiêu** là ghi `products`, `product_images` và `product_variants` trong cùng giao dịch.
+- **Tham số:** `p_product` là object JSON camelCase có shape đúng `productInputSchema` (§6.1): `id?`, `expectedUpdatedAt` khi sửa, `name`, `slug`, `description`, `categoryId`, `brandId`, `price`, `salePrice`, `stock`, `specs`, `isFeatured`, `isActive`, `images: [{ storagePath, alt, sortOrder }]`, `optionGroups`, `variants`. UUID sản phẩm mới do DB sinh; action không tự tạo id. Zod vẫn là validate biên bắt buộc; CHECK/FK/UNIQUE ở DB là lớp cuối, không thay Zod.
 - **Quyền:** chỉ `authenticated` được `EXECUTE`; function `security definer`, `set search_path = ''`, qualify đầy đủ schema, revoke execute khỏi `public`, `anon`, `service_role`; ngay trong function gọi `public.is_admin()` trước thao tác dữ liệu. Không dùng service-role client để gọi RPC. Action validate input bằng Zod rồi gọi `getCurrentUser()`: null → `UNAUTHENTICATED`, role khác admin → `FORBIDDEN`; RPC tự bảo vệ thêm nên customer gọi trực tiếp vẫn nhận `{ ok:false, code:'FORBIDDEN' }` (anon không có execute grant).
 - **Transaction/luồng:** (1) kiểm tra quyền; (2) nếu có `id`, khóa product row `FOR UPDATE`, không tồn tại → `NOT_FOUND`; (3) capture slug cũ và ảnh hiện tại; (4) preflight các điều kiện có thể kiểm tra trước khi ghi (category/brand tồn tại, định dạng/list ảnh hợp lệ, path ảnh không thuộc product khác); lỗi nghiệp vụ ở đây trả trước khi có mutation; (5) insert product mới hoặc update product hiện có từ các field trong input; (6) đồng bộ ảnh theo `storagePath`: update `alt/sort_order` cho path đã thuộc product này, insert path mới, xóa row ảnh không còn trong input. Toàn bộ mutation DB ở trong một transaction. Lỗi unique race/constraint sau khi bắt đầu ghi phải raise hoặc được bắt trong exception sub-block bao trùm toàn bộ mutation để rollback toàn bộ phần ghi trước khi trả lỗi; tuyệt đối không `return {ok:false}` sau một phần mutation mà để phần đó commit. Unique `products_slug_key` → mã `SLUG_TAKEN`; unique `product_images_storage_path_key` (kể cả race sau preflight) → `IMAGE_PATH_IN_USE`; `products_category_id_fkey` / `products_brand_id_fkey` → `CATEGORY_NOT_FOUND` / `BRAND_NOT_FOUND`; constraint khác không được nuốt thành success và phải rollback.
-- **Response RPC:** success `{ ok:true, product_id:<uuid>, slug:<slug mới>, previous_slug:<slug cũ|null>, removed_storage_paths:<string[]> }`; khi create, `previous_slug = null`. `removed_storage_paths` là snapshot path ảnh đã bị bỏ trong transaction, chỉ để action dọn object sau commit. Lỗi nghiệp vụ `{ ok:false, code, message }` với `FORBIDDEN`, `NOT_FOUND`, `SLUG_TAKEN`, `IMAGE_PATH_IN_USE`, `CATEGORY_NOT_FOUND`, `BRAND_NOT_FOUND`. Lỗi DB không dự kiến được raise để rollback; action map an toàn thành `INTERNAL` (không lộ SQL/chi tiết DB).
+- **Chống ghi đè** khi sửa. `ProductForm` chuyển nguyên chuỗi `ProductAdminForm.updatedAt` từ DB thành `expectedUpdatedAt`. Server chuyển tiếp sang `p_product.expectedUpdatedAt`. RPC so sánh thời điểm này với `products.updated_at` sau `FOR UPDATE` và trước khi ghi. Nếu khác, trả `VALIDATION_ERROR`, yêu cầu tải lại và giữ nguyên dữ liệu. Hàm `admin_upsert_product_unversioned` chỉ dùng nội bộ.
+- **Đồng bộ biến thể** sau khi khóa sản phẩm. RPC tính lại tổng tồn từ tổ hợp bật, cập nhật theo UUID và xóa tổ hợp bị bỏ nếu chưa có đơn tham chiếu. Trả `VALIDATION_ERROR` nếu dùng lại ID cho sản phẩm hoặc tập giá trị khác, bỏ tổ hợp đã có đơn (có thể tắt), thiếu dữ liệu biến thể khi sửa sản phẩm đã có nhóm hoặc thêm nhóm khi còn đơn thường `pending`/`confirmed`.
+- **Response RPC:** success `{ ok:true, product_id:<uuid>, slug:<slug mới>, previous_slug:<slug cũ|null>, removed_storage_paths:<string[]> }`; khi create, `previous_slug = null`. `removed_storage_paths` là snapshot path ảnh đã bị bỏ trong transaction, chỉ để action dọn object sau commit. Lỗi nghiệp vụ `{ ok:false, code, message }` với `FORBIDDEN`, `VALIDATION_ERROR`, `NOT_FOUND`, `SLUG_TAKEN`, `IMAGE_PATH_IN_USE`, `CATEGORY_NOT_FOUND`, `BRAND_NOT_FOUND`. Lỗi DB không dự kiến được raise để rollback; action map an toàn thành `INTERNAL` (không lộ SQL/chi tiết DB).
 - **Storage nằm ngoài transaction:** sau khi nhận RPC success, action xóa `removed_storage_paths` qua admin Storage client (chỉ prefix `products/`, path đã kiểm tra an toàn). Storage cleanup best-effort; lỗi chỉ log tên lỗi/context, không đảo ngược DB đã commit và không trả lỗi giả rằng save thất bại. Upload file mới trước khi save bị lỗi/hủy có thể thành orphan, chấp nhận ở MVP (D-024). Không xóa object trước commit vì rollback DB khi đó sẽ làm ảnh vẫn được tham chiếu nhưng object mất.
 - **Cache:** chỉ sau response RPC success, gọi `updateTag('products')`, `updateTag('brands')`, `updateTag('product:'+slug mới)` và nếu slug đổi thì cả `updateTag('product:'+previous_slug)`. Lỗi validation/RPC không thành công không invalidate cache. Lỗi mạng không xác định được transaction đã commit hay chưa là outcome ambiguous; trả `INTERNAL`, không báo success; lần đọc sau vẫn được làm mới theo cache lifetime nếu không nhận được success để invalidate.
 - **Các thao tác khác:** `setProductActive` và `deleteProduct` giữ direct server-client mutation được RLS bảo vệ (admin server check + policy admin). `deleteProduct` vẫn kiểm tra `order_items`, còn FK `products` ← `order_items` `ON DELETE RESTRICT` là chốt race cuối; không cần thêm RPC cho các thao tác này ở MVP. Storage cleanup sau khi xóa DB vẫn best-effort.
@@ -602,7 +614,7 @@ export type ActionResult<T> =
       error: string;                       // thông báo tiếng Việt hiển thị được
       code?: ErrorCode;
       fieldErrors?: Record<string, string[]>; // key = tên trường trong form
-      details?: { productId?: string; productName?: string; available?: number; requested?: number };
+      details?: { productId?: string; variantId?: string; productName?: string; available?: number; requested?: number };
     };
 ```
 
@@ -619,18 +631,20 @@ export type ActionResult<T> =
 | `BrandItem` | `{ id: string; name: string; slug: string; logoUrl: string \| null }` |
 | `SiteSettings` | `{ siteName: string; hotline: string; contactEmail: string; bankName: string; bankAccountNumber: string; bankAccountHolder: string; bankQrUrl: string \| null; shippingFee: number; freeShippingThreshold: number; promoNavText: string; promoNavHref: string \| null }` (2 trường cuối Phase 7 — rỗng/null → ẩn promo bar) |
 | `ProductCard` | `{ id: string; name: string; slug: string; price: number; salePrice: number \| null; effectivePrice: number; stock: number; imageUrl: string \| null; imageAlt: string; brandName: string \| null }` |
-| `ProductDetail` | `{ id: string; name: string; slug: string; description: string \| null; price: number; salePrice: number \| null; effectivePrice: number; stock: number; specs: Record<string, string>; isFeatured: boolean; category: { name: string; slug: string }; brand: { name: string; slug: string } \| null; images: { id: string; url: string; alt: string; sortOrder: number }[]; createdAt: string }` |
+| `ProductOptionGroup` | `{ name: string; values: { id: string; name: string; imagePath: string \| null }[] }` |
+| `ProductVariant` | `{ id: string; valueIds: string[]; stock: number; isActive: boolean; imagePath: string \| null }` |
+| `ProductDetail` | `{ id: string; name: string; slug: string; description: string \| null; price: number; salePrice: number \| null; effectivePrice: number; stock: number; specs: Record<string, string>; isFeatured: boolean; category: { name: string; slug: string }; brand: { name: string; slug: string } \| null; optionGroups: ProductOptionGroup[]; variants: ProductVariant[]; images: { id: string; storagePath: string; url: string; alt: string; sortOrder: number }[]; createdAt: string }` |
 | `ShopParams` | `{ q: string; category: string \| null; brand: string \| null; min: number \| null; max: number \| null; sort: 'newest' \| 'price_asc' \| 'price_desc' \| 'featured'; page: number }` |
-| `CartLine` | `{ productId: string; slug: string; name: string; imageUrl: string \| null; unitPrice: number; quantity: number; stock?: number; isActive?: boolean }` (snapshot localStorage — giá/tồn kho chỉ tham khảo, D-030; giá trị sai kiểu = thiếu `undefined`) |
-| `CheckoutLine` | `{ productId: string; name: string; slug: string; imageUrl: string \| null; unitPrice: number; quantity: number; lineTotal: number; stock: number; status: 'ok' \| 'out_of_stock' \| 'insufficient_stock' \| 'inactive' \| 'not_found'; available: number }` |
+| `CartLine` | `{ productId: string; variantId?: string \| null; variantLabel?: string \| null; slug: string; name: string; imageUrl: string \| null; unitPrice: number; quantity: number; stock?: number; isActive?: boolean }` (snapshot localStorage — giá/tồn kho chỉ tham khảo, D-030; giá trị sai kiểu = thiếu `undefined`) |
+| `CheckoutLine` | `{ productId: string; variantId?: string \| null; variantLabel?: string \| null; name: string; slug: string; imageUrl: string \| null; unitPrice: number; quantity: number; lineTotal: number; stock: number; status: 'ok' \| 'out_of_stock' \| 'insufficient_stock' \| 'inactive' \| 'not_found'; available: number }` |
 | `CheckoutSummary` | `{ lines: CheckoutLine[]; subtotal: number; shippingFee: number; freeShippingThreshold: number; discountAmount: number; voucher: { code: string; discountPercent: number } \| null; total: number; hasInvalidLines: boolean }` (Phase 7 — `discountAmount`/`voucher` thêm theo D-034; `subtotal`/`total` chỉ tính dòng `ok`; `total = subtotal - discountAmount + shippingFee`) |
-| `OrderItemSnapshot` | `{ id: string; productId: string; productName: string; productPrice: number; quantity: number; lineTotal: number }` |
+| `OrderItemSnapshot` | `{ id: string; productId: string; variantId?: string \| null; variantLabel?: string \| null; productName: string; productPrice: number; quantity: number; lineTotal: number }` |
 | `OrderSummary` | `{ id: string; orderCode: string; orderStatus: OrderStatus; paymentMethod: PaymentMethod; paymentStatus: PaymentStatus; total: number; itemCount: number; createdAt: string }` |
 | `OrderDetail` | `{ id: string; orderCode: string; userId: string \| null; orderStatus: OrderStatus; paymentStatus: PaymentStatus; paymentMethod: PaymentMethod; customerName: string; phone: string; email: string \| null; shippingAddress: string; note: string \| null; subtotal: number; discountAmount: number; voucherCode: string \| null; voucherDiscountPercent: number \| null; shippingFee: number; total: number; items: OrderItemSnapshot[]; createdAt: string; updatedAt: string }` (Phase 7 — voucher snapshot luôn giữ dù voucher bị xóa/disable) |
 | `PublicOrder` | như `OrderDetail` nhưng **bỏ** `id`, `userId`, `note`, `updatedAt`, `phone`, `email`; thay bằng `phoneMasked: string`, `emailMasked: string \| null` (D-015); giữ voucher snapshot |
 | `AdminProductRow` | `{ id: string; name: string; slug: string; primaryImageUrl: string \| null; price: number; salePrice: number \| null; stock: number; categoryId: string; categoryName: string; isActive: boolean; isFeatured: boolean; updatedAt: string }` |
 | `AdminOrderRow` | `{ id: string; orderCode: string; createdAt: string; customerName: string; phone: string; total: number; orderStatus: OrderStatus; paymentStatus: PaymentStatus; paymentMethod: PaymentMethod }` |
-| `ProductAdminForm` | `{ id: string; name: string; slug: string; description: string \| null; categoryId: string; brandId: string \| null; price: number; salePrice: number \| null; stock: number; specs: Record<string, string>; isFeatured: boolean; isActive: boolean; images: { id: string; storagePath: string; url: string; alt: string; sortOrder: number }[] }` |
+| `ProductAdminForm` | `{ id: string; updatedAt: string; name: string; slug: string; description: string \| null; categoryId: string; brandId: string \| null; price: number; salePrice: number \| null; stock: number; specs: Record<string, string>; isFeatured: boolean; isActive: boolean; optionGroups: ProductOptionGroup[]; variants: ProductVariant[]; images: { id: string; storagePath: string; url: string; alt: string; sortOrder: number }[] }` |
 | `AdminCategoryItem` / `AdminBrandItem` | `CategoryItem & { productCount: number }` / `BrandItem & { productCount: number }` |
 | `DashboardStats` | `{ totalOrders: number; pendingOrders: number; confirmedOrders: number; shippingOrders: number; deliveredOrders: number; cancelledOrders: number; revenue: number; totalProducts: number; activeProducts: number }` |
 | `BannerItem` (7) | `{ id, title, subtitle: string \| null, imageUrl, href: string \| null, sortOrder }` |
@@ -658,11 +672,14 @@ export type ActionResult<T> =
 | `auth.ts` | `registerSchema` | `{ fullName, email, password: 8–72, confirmPassword }` + refine khớp; **không có SĐT** |
 | | `loginSchema` | `{ email, password: min 1, next?: string }` |
 | `shop.ts` | `parseShopParams(raw)` → `ShopParams` | sanitize theo D-026 |
-| `checkout.ts` | `cartItemSchema` | `{ productId: uuid, quantity: int 1..99 }` |
-| | `cartItemsSchema` | array 1..50; gộp trùng (tổng ≤ 99) |
+| `checkout.ts` | `cartItemSchema` | Strict `{ productId: uuid, variantId?: uuid \| null, quantity: int 1..99 }`. UUID về chữ thường |
+| | `cartItemsSchema` | 1–50 dòng, gộp trùng `(productId, variantId ?? null)` với tổng mỗi lựa chọn ≤ 99 |
 | | `checkoutSchema` | `{ customerName, phone, email?, shippingAddress, note?, paymentMethod, clientToken: uuid, items, voucherCode?: voucherCodeSchema (Phase 7 — rỗng/undefined → null; **không** nhận giá/phí/tổng/percent nào từ client) }` |
 | | `lookupOrderSchema` | `{ orderCode, phone }` |
 | `product.ts` | `specsSchema`, `productImageInputSchema`, `productInputSchema`, `adminProductFiltersSchema` | như trước (specs 1–30 cặp; ảnh ≤ 8; filters q/categoryId/status/page) |
+| | `productOptionGroupsSchema`, `productInputSchema` | Bỏ cả `optionGroups` và `variants` cho dữ liệu thường cũ hoặc gửi cả hai mảng cùng rỗng/cùng có phần tử. Tối đa 2 nhóm, mỗi nhóm 1–10 giá trị. Tên trim 1–50, tên nhóm và tên giá trị trong mỗi nhóm duy nhất khi bỏ phân biệt hoa thường. UUID giá trị duy nhất trong sản phẩm |
+| | `productInputSchema` | ≤ 100 tổ hợp, UUID và `valueIds` không trùng. Mỗi tổ hợp có đúng một UUID thuộc từng nhóm theo thứ tự. Kiểm giới hạn tồn §3.4.1 và `imagePath` null hoặc thuộc `images[].storagePath` cho cả giá trị và tổ hợp |
+| | `productInputSchema` | Form sửa gửi `expectedUpdatedAt` là chuỗi thời gian ISO 8601 có múi giờ, giữ nguyên độ chính xác từ DB. Form tạo bỏ trường này |
 | `category.ts` | `categoryInputSchema` | `{ id?, name, slug, description?, imagePath?, sortOrder }` |
 | `brand.ts` | `brandInputSchema` | `{ id?, name, slug, logoPath? }` |
 | `order.ts` | `orderStatusSchema`, `paymentStatusSchema`, `paymentMethodSchema`, `updateOrderStatusSchema`, `updatePaymentStatusSchema`, `adminOrderFiltersSchema` | như trước |
@@ -699,7 +716,7 @@ Ghi chú:
 
 | Action | Input | Quyền | Output / Lỗi | Ghi chú |
 |---|---|---|---|---|
-| `previewCheckout(items, voucherCode?)` | `cartItemsSchema` + `voucherCode?` (7) | công khai | `{ ok:true, data: CheckoutSummary }` (gồm `discountAmount`, `voucher` Phase 7); lỗi voucher → `ActionResult` fail với `code` `VOUCHER_*` tương ứng (preview là tham khảo) | Read-only: đọc sản phẩm + voucher từ DB; voucher hợp lệ (active + window + min_subtotal) → `discountAmount = min(floor(subtotal*pct/100), maxDiscount ?? subtotal, subtotal)`; **không** kiểm `usage_limit`/redemption chặt ở preview (D-034); dùng `computeShippingFee` + `getSiteSettings()`; `total = subtotal - discountAmount + shippingFee` |
+| `previewCheckout(items, voucherCode?)` | `cartItemsSchema` + `voucherCode?` (7) | công khai | `{ ok:true, data: CheckoutSummary }` (gồm `discountAmount`, `voucher` Phase 7); lỗi voucher → `ActionResult` fail với `code` `VOUCHER_*` tương ứng (preview là tham khảo) | Đọc lại sản phẩm, tổ hợp, nhãn, giá và ảnh từ DB. Lựa chọn sai hoặc đã tắt → `inactive`, hết hoặc thiếu tồn → `out_of_stock` hoặc `insufficient_stock`. Chỉ tính dòng `ok`. Đọc voucher từ DB, voucher hợp lệ (active + window + min_subtotal) → `discountAmount = min(floor(subtotal*pct/100), maxDiscount ?? subtotal, subtotal)`; **không** kiểm `usage_limit`/redemption chặt ở preview (D-034); dùng `computeShippingFee` + `getSiteSettings()`; `total = subtotal - discountAmount + shippingFee` |
 | `createOrder(input)` | `checkoutSchema` (có `voucherCode`) | công khai | `{ ok:true, data:{ orderCode, discountAmount } }`; `OUT_OF_STOCK`, `PRODUCT_UNAVAILABLE`, `CODE_GEN_FAILED`, `TOKEN_CONFLICT`, `VALIDATION_ERROR`, `VOUCHER_*` (6 mã mới) | Gọi RPC `create_order` (p_voucher_code); mock online chỉ gọi khi chọn "Thành công"; thành công → cookie `ab_order_access` + `updateTag('products')` + nếu có voucher `updateTag('vouchers')` |
 | `lookupOrder(input)` | `lookupOrderSchema` | công khai | `{ ok:true, data: PublicOrder }`; `NOT_FOUND` | Admin client; map PublicOrder gồm voucher snapshot; che SĐT/email (D-015) |
 
@@ -828,7 +845,7 @@ Ghi chú:
 |---|---|---|---|---|
 | `/` | `(shop)/page.tsx` | Server; `getHomeData()` + các query Phase 7 (§7.5) | Section rỗng → ẩn; lỗi → `(shop)/error.tsx` | Trang chủ mới Phase 7 — xem §7.5 |
 | `/shop` | `(shop)/shop/page.tsx` | Server (searchParams trong Suspense); `getShopProducts`, `getCategories`, `getBrands` | loading skeleton; empty + xóa lọc; `error.tsx` | Filter bar client, phân trang 12/trang — **không đổi** Phase 7 |
-| `/product/[slug]` | `(shop)/product/[slug]/page.tsx` | Server; `getProductBySlug` + `getRelatedProducts` + `generateMetadata`; null → `notFound()` | loading; 404 slug sai/ẩn | Gallery, add-to-cart (disabled stock=0), specs mono, related |
+| `/product/[slug]` | `(shop)/product/[slug]/page.tsx` | Server; `getProductBySlug` + `getRelatedProducts` + `generateMetadata`; null → `notFound()` | loading; 404 slug sai/ẩn | `ProductSelectionProvider` điều phối `ProductSelectionGallery`, `ProductSelectionControls` và `AddToCartForm` theo PRD US-S03, specs mono, related |
 | `/cart` | `(shop)/cart/page.tsx` + `components/shop/cart-view.tsx` (client) | Server đọc `getSiteSettings()` (cached) → client tính phí bằng `computeShippingFee`; snapshot `stock`/`isActive` theo D-030 (`isInvalid` vs `needsConfirmation` — quy tắc đầy đủ như phiên bản trước) | Hydration skeleton; empty + CTA | CTA disable khi rỗng/không hợp lệ; `needsConfirmation` không chặn |
 | `/checkout` | `(shop)/checkout/page.tsx` + `components/shop/checkout-form.tsx` | Server page: `getSiteSettings()` + `getCurrentUser()` (Suspense) → client form; client đọc giỏ → `previewCheckout(items, voucherCode?)` → `createOrder(...)` | Form loading; empty → CTA `/shop`; lỗi preview → thử lại; lỗi đặt hàng → cạnh trường, giữ giỏ | Success → `clearCart()` + `/order/<code>`; nút disable khi pending; `clientToken` 1 lần/form; **Phase 7:** input voucher (§7.6), dòng discount trong summary |
 | `/order/[code]` | `(shop)/order/[code]/page.tsx` | Server; `getOrderForConfirmation(code)` (cookie HMAC/owner) | Sai định dạng → `notFound()`; thiếu bằng chứng → khối xác minh + `/track-order?code=` | `toOrderView` cho `order-summary`; **hiển thị dòng discount/voucher** nếu có; `bank_transfer` → thông tin CK |
@@ -849,7 +866,7 @@ Ghi chú:
 | Route | File (frontend) | Dữ liệu / actions | Trạng thái | Ghi chú UI |
 |---|---|---|---|---|
 | `/admin` | `admin/page.tsx` | `getDashboardStats()`, `getRecentOrders(8)` | 0 khi trống; error | Thẻ thống kê + đơn gần đây |
-| `/admin/products` (+`new`, `[id]`) | `admin/products/**` + `ProductForm`, `ImageUploader`, `SpecsEditor` | `getAdminProducts/ProductById`, `getAdminCategories/Brands`; `setProductActive`, `deleteProduct`, `uploadMedia`, `upsertProduct` | Pending; fieldErrors | Bộ lọc, bảng 20/trang; form đầy đủ (ảnh ≤ 8, specs) |
+| `/admin/products` (+`new`, `[id]`) | `admin/products/**` + `ProductForm`, `ProductOptionsEditor`, `ImageUploader`, `SpecsEditor` | `getAdminProducts/ProductById`, `getAdminCategories/Brands`; `setProductActive`, `deleteProduct`, `uploadMedia`, `upsertProduct` | Pending; fieldErrors | Bộ lọc, bảng 20/trang; form đầy đủ (ảnh ≤ 8, specs) |
 | `/admin/categories` | `admin/categories/page.tsx` + `CategoryManager` | `getAdminCategories`; `upsertCategory`, `deleteCategory`, `uploadMedia` | Empty; `CATEGORY_IN_USE` toast | Dialog thêm/sửa |
 | `/admin/brands` | `admin/brands/page.tsx` + `BrandManager` | `getAdminBrands`; `upsertBrand`, `deleteBrand`, `uploadMedia` | Empty; `BRAND_IN_USE` | Dialog |
 | `/admin/banners` (7) | `admin/banners/page.tsx` + `components/admin/banner-manager.tsx` | `getAdminBanners`; `upsertBanner`, `deleteBanner`, `uploadMedia(kind='banners')` | Empty; pending; fieldErrors | Dialog (title, subtitle, ảnh + preview, href, sort, active, starts/ends) |
@@ -947,9 +964,11 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 | `components/auth/` | `login-form`, `register-form` |
 | `components/account/` | `account-shell`, `profile-form`, `orders-list`, `account-skeleton` |
 | `components/admin/` | `admin-shell` (+ mục menu Phase 7), `admin-shell-skeleton`, `stats-cards`, `product-form`, `image-uploader`, `specs-editor`, `category-manager`, `brand-manager`, **`banner-manager`, `featured-group-manager`, `editorial-form`, `voucher-manager` (Phase 7)**, `order-status-actions`, `payment-status-select`, `settings-form`, `filter-bar` |
-| `hooks/` | `use-cart.ts` (localStorage `aimbot_cart_v1`, `CartLine[]` đúng §6.0 D-030; `addItem(item: CartLine): void` một chữ ký duy nhất; `updateQuantity`, `removeItem`, `clearCart`, `count`, `subtotal`, `hydrated`; quy tắc "sai kiểu = thiếu", dedupe giữ snapshot dòng đầu, clamp `min(99, stock)` đầy đủ như D-030), `use-mounted.ts` |
+| `hooks/` | `use-cart.ts` (localStorage `aimbot_cart_v1`, `CartLine[]` đúng §6.0 D-030; `addItem(item: CartLine): void` một chữ ký duy nhất; `updateQuantity(productId, quantity, variantId?)`, `removeItem(productId, variantId?)`, `clearCart`, `count`, `subtotal`, `hydrated`; quy tắc "sai kiểu = thiếu", gộp theo cặp sản phẩm và biến thể, giữ snapshot dòng đầu, clamp `min(99, stock)` đầy đủ như D-030), `use-mounted.ts` |
 
 - **Giỏ hàng:** localStorage, không đồng bộ server; giá/tồn kho tham khảo — server xác nhận. Trước `hydrated = true` hiển thị skeleton/0.
+- **Ảnh và lựa chọn (Phase 8)** dùng khung sản phẩm 1:1 ở shop và admin, kể cả menu, placeholder và skeleton. Banner và editorial giữ tỉ lệ riêng. Ảnh theo `storagePath` ưu tiên tổ hợp → giá trị theo thứ tự nhóm → ảnh chính. Nút chọn có `aria-pressed`, `disabled` và focus bàn phím rõ.
+- **Quản trị** tạo UUID giá trị và tổ hợp bằng `crypto.randomUUID()` khi thêm. `ProductOptionsEditor` giữ UUID, tồn, ảnh và trạng thái của tổ hợp khi đổi tên. `ProductForm` gỡ tham chiếu khi bỏ ảnh. `OrderSummary` và `/admin/orders/[id]` hiển thị `variantLabel` từ đơn, không dựng lại từ dữ liệu sản phẩm hiện tại.
 - **Snapshot `stock`/`isActive` (D-030):** quy tắc chuẩn hóa "sai kiểu = undefined"; `addItem` đầy đủ 5 bước như D-030 (bỏ dòng mới khi `isActive=false`/`stock=0` đã có; clamp; ghi đè snapshot; giới hạn 50 dòng); `add-to-cart-form` gửi `{ ..., stock, isActive: true }`. **Ownership:** `src/types/domain.ts` backend; `use-cart.ts`, `add-to-cart-form.tsx`, `cart-view.tsx` frontend — không giao song song khi backend chạm `domain.ts`.
 - **Format (`src/lib/format/`):** `money.ts` (`formatVND`), `date.ts` (`Asia/Ho_Chi_Minh`), `labels.ts` (bảng nhãn + badge variant), `order-view.ts` (`OrderView` + `toOrderView` — mở rộng 3 trường voucher/discount Phase 7).
 - **SEO:** metadata per page; OG từ ảnh chính/cover; `robots: { index: false }` cho `/admin`, `/account`, `/cart`, `/checkout`; `next/image` + `alt` bắt buộc; above-the-fold `preload` (không `priority`).
@@ -997,6 +1016,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 | `validators/common.test.ts` | `normalizePhone`, `phoneSchema`, `slugSchema`/`slugify`, `orderCodeSchema`, `isSafeInternalPath`/`safeRedirectPath` (`//evil.com`, `/\evil.com`, `https://evil.com`, backslash, ký tự điều khiển → fallback) |
 | `validators/checkout.test.ts` | `checkoutSchema` (bắt buộc, email rỗng → null, note ≤ 500, enum), **`voucherCode` optional (rỗng → null; sai format lỗi)**, `cartItemsSchema`, `lookupOrderSchema` |
 | `validators/product.test.ts` | `salePrice`, price/stock bounds, specs, ảnh ≤ 8, `adminProductFiltersSchema` |
+| `validators/product.test.ts`, `validators/checkout.test.ts`, `server/checkout.test.ts` (8) | UUID, nhóm, trùng tổ hợp, ảnh ngoài gallery, giới hạn tồn, gộp đúng cặp và preview từng lựa chọn |
 | `validators/shop.test.ts` | `parseShopParams` sanitize |
 | `validators/settings.test.ts` | biên shipping/threshold, email, bankQrUrl, bankAccountNumber; **`promoNavText` ≤ 80, `promoNavHref` nội bộ/https hợp lệ, `javascript:` lỗi (7)** |
 | `validators/voucher.test.ts` (7) | `voucherCodeSchema`: trim/uppercase, 3–20, chữ thường → uppercase, ký tự đặc biệt lỗi; biên `voucherAdminSchema` (percent 0/1/100/101, minSubtotal âm, maxDiscount 0, usageLimit 0) |
@@ -1010,6 +1030,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 
 ### 12.3. Integration tests — `tests/integration/**` (tùy chọn, skip khi thiếu env)
 
+- `product_variants.rpc.test.ts` (8) kiểm tra RLS, ID sai/thiếu, mua tranh đơn vị cuối, tách tổ hợp, hủy khi đã tắt, giữ lịch sử và bảo vệ đơn thường khi chuyển đổi. Thử lưu form cũ sau mua hoặc hủy đơn và xác nhận tồn không đổi khi bị từ chối. Chạy cùng bộ hồi quy voucher và idempotency.
 - `create_order.rpc.test.ts`: happy path, `mock_online` paid, `OUT_OF_STOCK`, `PRODUCT_UNAVAILABLE`, idempotency cùng/khác chủ thể (`TOKEN_CONFLICT`), settings hỏng → fallback, hủy hoàn kho, `INVALID_TRANSITION`, RPC admin bằng user thường → `FORBIDDEN`.
 - `create_order.voucher.rpc.test.ts` (7, D-034): happy path % (`discount_amount = floor(subtotal*pct/100)`, total đúng, snapshot voucher đúng, `usage_count` +1, redemption đúng `user_id`); `min_subtotal` chưa đạt → `VOUCHER_MIN_SUBTOTAL`; `max_discount` cắt đúng; `usage_limit` đạt → `VOUCHER_EXHAUSTED`; user dùng lần 2 → `VOUCHER_ALREADY_USED` (guest 2 lần vẫn được nếu còn limit); inactive → `VOUCHER_INACTIVE`; ngoài window → `VOUCHER_EXPIRED`; code sai → `VOUCHER_NOT_FOUND`; retry cùng `client_token` → không tăng `usage_count`; **concurrency lượt cuối** (2 request song song khi còn 1 lượt) → đúng 1 thành công; hủy đơn → `usage_count` **không** giảm; RLS: anon không đọc `vouchers`/`voucher_redemptions`.
 - RLS smoke: anon không đọc `orders`; user A không đọc đơn user B; không update `profiles.role`.
@@ -1018,6 +1039,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 
 | Spec | Kịch bản |
 |---|---|
+| `product-variants.spec.ts` (8) | Admin lưu sản phẩm, mua hai tổ hợp cùng sản phẩm và lưu lại. Kiểm tra thêm trên desktop và mobile với giỏ cũ, phím Tab, tiếng Việt, ảnh vuông, đổi nhóm, tổ hợp thiếu/hết, nhãn đơn sau đổi tên |
 | `checkout-cod.spec.ts` | Home → shop → product → cart → checkout COD → `/order/[code]` → `/track-order` (che SĐT) → admin duyệt đơn + paid |
 | `mock-online.spec.ts` | Thất bại → lỗi, giỏ còn; Thành công → `paid` |
 | `admin-products.spec.ts` | Tạo danh mục/brand/sản phẩm + ảnh + specs; `sale_price ≥ price` chặn; ẩn → UI 404 |
@@ -1028,7 +1050,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 
 - Assert **UI 404** không assert HTTP status (streaming). Helpers `e2e/helpers/`, fixtures ảnh; cleanup service role theo prefix test.
 
-## 13. Phân định file ownership theo nhóm task Phase 2–7
+## 13. Phân định file ownership theo nhóm task Phase 2–8
 
 | Nhóm task | `devops` | `backend` | `frontend` |
 |---|---|---|---|
@@ -1038,6 +1060,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 | **Phase 5 — QA/E2E/polish** | Tooling | `e2e/**`, seed demo, integration tests | Polish responsive/a11y/SEO, font tiếng Việt |
 | **Phase 6 — Deploy** | `docs/DEPLOYMENT.md`; build production | migration/seed production, xác nhận RLS | Sửa lỗi UI production |
 | **Phase 7 — Storefront redesign + voucher** | Cài shadcn `tabs` nếu thiếu | `supabase/migrations/<mới>` (bảng §3.11–3.16 + cột orders §3.6 + RPC §5.8/§5.9); `validators/voucher.ts`, `content.ts`, mở rộng `checkout.ts`/`settings.ts`; `actions/admin-content.ts`, `admin-vouchers.ts`, mở rộng `checkout.ts`/`upload.ts`; `queries/public.ts`/`admin.ts` mở rộng; `types/domain.ts`; tests unit/integration | `(shop)/page.tsx` mới + `hero-banner`, `featured-tabs`, `editorial-strip`, `trust-strip`, `voucher-input`; `site-header/footer`; `(shop)/editorial/[slug]/**`; `admin/banners|featured|editorial|vouchers/**` + 4 manager; `order-summary`/`order-view` mở rộng; `admin-shell` menu; `settings-form` 2 trường; `uploadMedia` kind (UI); tests E2E `home-content`, `checkout-voucher` |
+| **Phase 8 — Ảnh vuông và biến thể** | — | T-803–804 migrations, `types`, validators, actions, queries, `tests/**`, `e2e/**` | T-805–806 shop, admin, components và `use-cart.ts` |
 
 - File dùng chung chỉ `devops` sửa; `src/components/ui/**` devops cài lần đầu.
 - **Phase 7 — tránh trùng file:** backend làm trước migration + validators + types + actions + queries (T-702, T-705 phần backend); frontend chỉ import (T-703, T-704, T-705 phần frontend). File `src/server/queries/public.ts`, `src/types/domain.ts`, `src/lib/validators/checkout.ts`, `src/server/actions/checkout.ts` chỉ **backend** sửa — frontend không chạm.
@@ -1075,7 +1098,7 @@ const mono = JetBrains_Mono({ subsets: ["latin", "vietnamese"], weight: ["400","
 | US-S02 Shop | `/shop` | `getShopProducts`, `getCategories`, `getBrands` | `catalog_products` | Unit shop; E2E |
 | US-S03 Product | `/product/[slug]` | `getProductBySlug`, `getRelatedProducts` | `products`, `product_images` | E2E; unit |
 | US-S04 Cart | `/cart` | `getSiteSettings` + `computeShippingFee` + `useCart` | `site_settings` | Unit pricing; E2E |
-| US-S05 Checkout | `/checkout` | `getSiteSettings`, `previewCheckout(items, voucherCode?)`, `createOrder` | `create_order` RPC → `orders`, `order_items`, `products.stock`, `vouchers`, `voucher_redemptions` | Unit pricing/checkout/voucher; integration voucher (7); E2E `checkout-cod`/`mock`/`checkout-voucher` |
+| US-S05 Checkout | `/checkout` | `getSiteSettings`, `previewCheckout(items, voucherCode?)`, `createOrder` | `create_order` RPC → `orders`, `order_items`, `products.stock`, `product_variants.stock`, `vouchers`, `voucher_redemptions` | Unit pricing/checkout/voucher; integration voucher (7); E2E `checkout-cod`/`mock`/`checkout-voucher` |
 | US-S06 Xác nhận đơn | `/order/[code]` | `getOrderForConfirmation` | `orders`, `order_items` | Unit order-access; E2E |
 | US-S07 Tra cứu guest | `/track-order` | `lookupOrder` | `orders` (service role) | Unit mask; E2E |
 | US-S08 Auth | `/register`, `/login` | `signUp`, `signIn`, `signOut` | `auth.users`, `profiles` | Unit common; E2E |

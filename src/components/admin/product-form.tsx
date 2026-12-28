@@ -15,6 +15,7 @@ import {
   MAX_PRODUCT_IMAGES,
   type ProductImageItem,
 } from "@/components/admin/image-uploader";
+import { ProductOptionsEditor } from "@/components/admin/product-options-editor";
 import {
   SpecsEditor,
   validateSpecRows,
@@ -29,6 +30,8 @@ import type {
   AdminBrandItem,
   AdminCategoryItem,
   ProductAdminForm,
+  ProductOptionGroup,
+  ProductVariant,
 } from "@/types/domain";
 
 type FieldErrors = Record<string, string[]>;
@@ -79,6 +82,8 @@ const FIELD_ORDER = [
   "stock",
   "specs",
   "images",
+  "optionGroups",
+  "variants",
   "_form",
 ] as const;
 
@@ -93,6 +98,8 @@ const FIELD_ELEMENT_IDS: Record<string, string> = {
   stock: "product-stock",
   specs: "specs-add",
   images: "product-images-input",
+  optionGroups: "product-options-heading",
+  variants: "product-options-heading",
 };
 
 function parseIntegerInput(raw: string): number | null {
@@ -216,9 +223,12 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
   const [isUploading, setIsUploading] = useState(false);
   const [hasSent, setHasSent] = useState(false);
   const [form, setForm] = useState<ProductFormState>(() => createInitialState(product));
+  const [expectedUpdatedAt] = useState(() => product?.updatedAt);
   const [slugEdited, setSlugEdited] = useState(mode === "edit");
   const [specRows, setSpecRows] = useState<SpecRow[]>(() => createInitialSpecRows(product));
   const [images, setImages] = useState<ProductImageItem[]>(() => createInitialImages(product));
+  const [optionGroups, setOptionGroups] = useState<ProductOptionGroup[]>(() => product?.optionGroups ?? []);
+  const [variants, setVariants] = useState<ProductVariant[]>(() => product?.variants ?? []);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [showSpecErrors, setShowSpecErrors] = useState(false);
@@ -304,12 +314,17 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
     if (salePrice === null && salePriceRaw !== "") {
       errors.salePrice = [SALE_PRICE_MESSAGE];
     }
-    if (stock === null || stock > MAX_STOCK) {
+    if (optionGroups.length === 0 && (stock === null || stock > MAX_STOCK)) {
       errors.stock = [STOCK_MESSAGE];
     }
 
+    const activeVariantStock = variants.reduce((sum, variant) => sum + (variant.isActive ? variant.stock : 0), 0);
+    const productStock = optionGroups.length > 0 ? activeVariantStock : stock;
+
     const parsed = productInputSchema.safeParse({
-      ...(mode === "edit" && product ? { id: product.id } : {}),
+      ...(mode === "edit" && product
+        ? { id: product.id, expectedUpdatedAt }
+        : {}),
       name: form.name,
       slug: form.slug,
       description: form.description,
@@ -317,7 +332,7 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
       brandId: form.brandId === "" ? null : form.brandId,
       price: price ?? Number.NaN,
       salePrice,
-      stock: stock ?? Number.NaN,
+      stock: productStock ?? Number.NaN,
       specs: specValidation.specs,
       isFeatured: form.isFeatured,
       isActive: form.isActive,
@@ -326,6 +341,8 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
         alt: image.alt.trim(),
         sortOrder: index,
       })),
+      optionGroups,
+      variants,
     });
 
     if (specValidation.error) {
@@ -669,9 +686,9 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
               id="product-stock"
               name="stock"
               inputMode="numeric"
-              value={form.stock}
+              value={optionGroups.length > 0 ? String(variants.reduce((sum, variant) => sum + (variant.isActive ? variant.stock : 0), 0)) : form.stock}
               onChange={(event) => updateField("stock", event.target.value)}
-              disabled={formDisabled}
+              disabled={formDisabled || optionGroups.length > 0}
               required
               autoComplete="off"
               placeholder="0"
@@ -684,12 +701,28 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
               className={`${inputClassName} font-mono`}
             />
             <p id="product-stock-hint" className="mt-1 text-xs text-muted-foreground">
-              Số nguyên từ 0 đến 99.999. Tồn kho 0 nghĩa là hết hàng.
+              {optionGroups.length > 0
+                ? "Tổng tự tính từ tồn của các tổ hợp đang bán."
+                : "Số nguyên từ 0 đến 99.999. Tồn kho 0 nghĩa là hết hàng."}
             </p>
             <FieldError id="product-stock-error" messages={fieldErrors.stock} />
           </div>
         </div>
       </section>
+
+      <ProductOptionsEditor
+        groups={optionGroups}
+        variants={variants}
+        images={images}
+        disabled={formDisabled}
+        onChange={(nextGroups, nextVariants) => {
+          setOptionGroups(nextGroups);
+          setVariants(nextVariants);
+          clearFieldError("optionGroups");
+          clearFieldError("variants");
+        }}
+      />
+      <FieldError id="product-options-error" messages={fieldErrors.optionGroups ?? fieldErrors.variants} />
 
       <section aria-labelledby="product-specs-heading" className="border border-border bg-card">
         <div className="border-b border-border px-5 py-4 sm:px-7 sm:py-5">
@@ -733,6 +766,13 @@ export function ProductForm({ mode, product, categories, brands }: ProductFormPr
             setImages={setImages}
             onUploadingChange={setIsUploading}
             onEdit={() => clearFieldError("images")}
+            onRemove={(storagePath) => {
+              setOptionGroups((current) => current.map((group) => ({
+                ...group,
+                values: group.values.map((value) => value.imagePath === storagePath ? { ...value, imagePath: null } : value),
+              })));
+              setVariants((current) => current.map((variant) => variant.imagePath === storagePath ? { ...variant, imagePath: null } : variant));
+            }}
             disabled={formDisabled}
             errors={fieldErrors.images}
           />

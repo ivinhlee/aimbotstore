@@ -17,8 +17,8 @@ export type AddCartItem = CartLine;
 export type CartContextValue = {
   items: CartLine[];
   addItem: (item: AddCartItem) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string) => void;
+  updateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
+  removeItem: (productId: string, variantId?: string | null) => void;
   clearCart: () => void;
   count: number;
   subtotal: number;
@@ -54,6 +54,8 @@ export function sanitizeIsActive(value: unknown): boolean | undefined {
 export function sanitizeCartLine(line: CartLine): CartLine {
   const sanitized: CartLine = {
     productId: line.productId,
+    ...(line.variantId ? { variantId: line.variantId } : {}),
+    ...(line.variantLabel ? { variantLabel: line.variantLabel } : {}),
     slug: line.slug,
     name: line.name,
     imageUrl: line.imageUrl,
@@ -68,6 +70,8 @@ export function sanitizeCartLine(line: CartLine): CartLine {
 }
 
 function applySnapshot(target: CartLine, source: CartLine): void {
+  if (source.variantLabel) target.variantLabel = source.variantLabel;
+  else delete target.variantLabel;
   if (source.stock !== undefined) target.stock = source.stock;
   else delete target.stock;
   if (source.isActive !== undefined) target.isActive = source.isActive;
@@ -95,8 +99,14 @@ function isCartLine(value: unknown): value is CartLine {
     typeof value.quantity === "number" &&
     Number.isInteger(value.quantity) &&
     value.quantity >= 1 &&
-    value.quantity <= MAX_QUANTITY
+    value.quantity <= MAX_QUANTITY &&
+    (value.variantId == null || (typeof value.variantId === "string" && UUID_PATTERN.test(value.variantId))) &&
+    (value.variantLabel == null || (typeof value.variantLabel === "string" && value.variantLabel.length <= 255))
   );
+}
+
+function sameLine(a: CartLine, b: CartLine): boolean {
+  return a.productId === b.productId && (a.variantId ?? null) === (b.variantId ?? null);
 }
 
 function normalizeCart(value: unknown): CartLine[] {
@@ -107,7 +117,8 @@ function normalizeCart(value: unknown): CartLine[] {
   for (const candidate of value) {
     if (!isCartLine(candidate)) continue;
 
-    const existing = lines.get(candidate.productId);
+    const key = `${candidate.productId}:${candidate.variantId ?? ""}`;
+    const existing = lines.get(key);
     if (existing) {
       // Dedupe: giữ snapshot của dòng xuất hiện đầu tiên, chỉ cộng dồn quantity.
       existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + candidate.quantity);
@@ -115,7 +126,7 @@ function normalizeCart(value: unknown): CartLine[] {
     }
 
     if (lines.size < MAX_CART_LINES) {
-      lines.set(candidate.productId, sanitizeCartLine(candidate));
+      lines.set(key, sanitizeCartLine(candidate));
     }
   }
 
@@ -196,7 +207,7 @@ function addItem(item: AddCartItem): void {
   const isUnavailable = snapIsActive === false || stockLimit === 0;
 
   const items = getCurrentCart();
-  const existing = items.find((line) => line.productId === item.productId);
+  const existing = items.find((line) => sameLine(line, item));
 
   if (existing) {
     // Luôn ghi đè snapshot bằng giá trị đã sanitize của lần gọi mới nhất (kể cả undefined).
@@ -219,9 +230,10 @@ function addItem(item: AddCartItem): void {
   ]);
 }
 
-function updateQuantity(productId: string, quantity: number): void {
+function updateQuantity(productId: string, quantity: number, variantId?: string | null): void {
   if (
     !UUID_PATTERN.test(productId) ||
+    (variantId != null && !UUID_PATTERN.test(variantId)) ||
     !Number.isInteger(quantity) ||
     quantity < 1 ||
     quantity > MAX_QUANTITY
@@ -230,16 +242,16 @@ function updateQuantity(productId: string, quantity: number): void {
   }
 
   const items = getCurrentCart();
-  const item = items.find((line) => line.productId === productId);
+  const item = items.find((line) => line.productId === productId && (line.variantId ?? null) === (variantId ?? null));
   if (!item) return;
 
   item.quantity = quantity;
   commitCart(items);
 }
 
-function removeItem(productId: string): void {
-  if (!UUID_PATTERN.test(productId)) return;
-  commitCart(getCurrentCart().filter((line) => line.productId !== productId));
+function removeItem(productId: string, variantId?: string | null): void {
+  if (!UUID_PATTERN.test(productId) || (variantId != null && !UUID_PATTERN.test(variantId))) return;
+  commitCart(getCurrentCart().filter((line) => line.productId !== productId || (line.variantId ?? null) !== (variantId ?? null)));
 }
 
 function clearCart(): void {

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Phiên bản** | 1.1 — Final MVP + Phase 7 (D-033/D-034) |
-| **Ngày** | 2026-12-26 |
+| **Phiên bản** | 1.2 — MVP + Phase 8 (T-802–806) |
+| **Ngày** | 2026-12-28 |
 | **Owner** | `architect` (đề xuất) → `boss` chốt |
 | **Trạng thái** | Final MVP — các quyết định đã ghi trong `docs/DECISIONS.md` (D-001 → D-019) |
 
@@ -23,7 +23,7 @@
 ### Mục tiêu MVP
 
 - Khách (kể cả không có tài khoản) xem sản phẩm, thêm vào giỏ, đặt hàng, xem xác nhận và tra cứu lại đơn.
-- Chủ shop quản lý sản phẩm (kèm ảnh, thông số), danh mục, thương hiệu, đơn hàng (trạng thái đơn + thanh toán) và cấu hình cơ bản qua trang admin.
+- Chủ shop quản lý sản phẩm (kèm ảnh, thông số và biến thể tùy chọn), danh mục, thương hiệu, đơn hàng (trạng thái đơn + thanh toán) và cấu hình cơ bản qua trang admin.
 - Trải nghiệm đẹp, responsive, hỗ trợ tiếng Việt đầy đủ (kể cả font), dùng tốt trên mobile.
 - Codebase sạch, có kiểm tra tự động (lint, typecheck, build, test khi có), sẵn sàng deploy Vercel.
 
@@ -31,7 +31,7 @@
 
 - Nhiều người bán (multi-vendor), sàn marketplace (D-001).
 - Cổng thanh toán thật (VNPay, MoMo, Stripe…), hoàn tiền tự động (D-003).
-- Biến thể sản phẩm (màu/switch/phiên bản) — để sau MVP.
+- Giá và khuyến mãi riêng cho từng biến thể, sản phẩm có hơn hai nhóm thuộc tính.
 - Đánh giá sản phẩm, danh sách yêu thích, đa ngôn ngữ, mobile app. *(Mã giảm giá voucher % và bài đăng editorial — trước đây loại trừ — được bổ sung ở Phase 7, xem mục 11.)*
 - Quản lý tồn kho nâng cao (lịch sử nhập/xuất kho, nhiều kho), đặt trước/backorder.
 - Vận chuyển tích hợp đơn vị giao hàng, tính phí theo tỉnh/thành, theo dõi vận đơn.
@@ -78,6 +78,8 @@
 
 - [ ] `/product/[slug]` hiển thị: gallery ảnh (ảnh chính + thumbnail, alt text), tên, thương hiệu, danh mục, giá bán (và giá gốc gạch ngang nếu có `sale_price`), trạng thái còn/hết hàng, mô tả, bảng thông số kỹ thuật dạng key-value (font mono), chọn số lượng + nút "Thêm vào giỏ", khối sản phẩm liên quan (cùng danh mục, active, tối đa 4).
 - [ ] Sản phẩm `is_active = false` hoặc slug không tồn tại → trả trang 404 (hoặc thông báo "Không tìm thấy sản phẩm") không lộ dữ liệu sản phẩm đã ẩn.
+- [ ] Chỉ chọn biến thể ở `/product/[slug]`. Mặc định chọn tổ hợp đang bán đầu tiên còn hàng theo thứ tự giá trị trong từng nhóm. Nhóm đầu cho chọn mọi giá trị có ít nhất một tổ hợp mua được. Khi đổi, giữ giá trị nhóm sau nếu còn hợp lệ, nếu cần thì tự chọn giá trị khả dụng đầu tiên. Vô hiệu hóa tổ hợp thiếu, đã tắt hoặc hết hàng.
+- [ ] Khi đổi lựa chọn, ưu tiên ảnh tổ hợp, sau đó ảnh giá trị đầu tiên có ảnh theo thứ tự nhóm, cuối cùng là ảnh chính của sản phẩm. Hiển thị tồn và giới hạn số lượng theo tổ hợp đã chọn.
 - [ ] Sản phẩm còn hàng: chọn số lượng từ 1 đến `min(99, stock)`; vượt quá bị chặn kèm thông báo; thêm giỏ thành công hiển thị phản hồi rõ ràng và cập nhật số lượng trên icon giỏ.
 - [ ] Sản phẩm hết hàng (`stock = 0`): hiển thị nhãn "Hết hàng", **vô hiệu hóa/ẩn nút thêm giỏ**, không cho thêm vào giỏ (D-017).
 - [ ] SEO: `generateMetadata` có title/description theo tên sản phẩm, canonical URL, ảnh Open Graph; dữ liệu có thể có structured data Product (tùy chọn, không bắt buộc).
@@ -87,6 +89,7 @@
 **Là** khách, **tôi muốn** xem, sửa số lượng và xóa sản phẩm trong giỏ, **để** kiểm soát đơn trước khi thanh toán.
 
 - [ ] Thêm sản phẩm vào giỏ (từ product detail) lưu giỏ ở trình duyệt (localStorage) — giỏ còn sau khi tải lại trang/đóng mở tab; không cần đăng nhập.
+- [ ] Cùng sản phẩm nhưng khác tổ hợp thì tách dòng và sửa, xóa độc lập. Thêm lại cùng lựa chọn thì cộng số lượng. Giỏ cũ vẫn đọc được. Nếu sản phẩm đã chuyển sang bán theo biến thể, yêu cầu khách chọn lại trước khi đặt.
 - [ ] `/cart` hiển thị từng dòng: ảnh, tên, đơn giá hiện tại, số lượng (tăng/giảm hoặc nhập trực tiếp 1–99), thành tiền, nút xóa; tạm tính = tổng thành tiền.
 - [ ] Cập nhật số lượng vượt tồn kho hoặc > 99 bị chặn kèm thông báo; sản phẩm hết hàng/đã ẩn được đánh dấu rõ, không tính vào tạm tính và không được gửi lên khi checkout (server từ chối nếu request vẫn chứa dòng không hợp lệ — mục 5.2).
 - [ ] Giỏ rỗng: trạng thái rỗng + CTA về `/shop`.
@@ -101,7 +104,8 @@
 - [ ] Phương thức thanh toán chọn một trong: **COD**, **Chuyển khoản ngân hàng**, **Mock online** (D-003, D-013). Chọn chuyển khoản → hiển thị thông tin tài khoản từ `site_settings`; mock online → hiển thị bước mô phỏng chọn "Thành công"/"Thất bại".
 - [ ] Mock online "Thất bại": **không tạo đơn**, hiển thị lỗi rõ, giữ nguyên giỏ để thử lại. Mock online "Thành công": tạo đơn với `payment_status = paid`.
 - [ ] Phí vận chuyển và tổng tiền do **server** tính lại từ `site_settings` + giá bán thực tế trong DB; client không thể sửa giá/phí/tổng (tampering bị bỏ qua).
-- [ ] Server kiểm tra tồn kho từng sản phẩm; đủ hàng → tạo đơn + `order_items` (snapshot tên/giá) + trừ kho trong cùng transaction (D-017); thiếu hàng → không tạo đơn, báo rõ sản phẩm nào không đủ.
+- [ ] Server kiểm tra tồn kho từng lựa chọn; đủ hàng → tạo đơn + `order_items` (snapshot tên/giá/phân loại) + trừ kho trong cùng transaction (D-017); thiếu hàng → không tạo đơn, báo rõ sản phẩm nào không đủ.
+- [ ] Hiện phân loại (ví dụ “Màu: Đen · Switch: Red”) từ giỏ đến checkout. Trang xác nhận, tra cứu, chi tiết đơn trong tài khoản và admin dùng nhãn lúc đặt, kể cả sau khi đổi tên. Đơn cũ và sản phẩm thường không cần nhãn.
 - [ ] Đặt hàng thành công → xóa giỏ, chuyển tới trang xác nhận đơn với mã đơn; khách đã đăng nhập thì đơn có `user_id` của họ.
 - [ ] Giỏ rỗng khi vào `/checkout` → hiển thị trạng thái rỗng + CTA về `/shop`, không cho submit.
 - [ ] Chống double-submit: nút đặt hàng bị disabled trong lúc gửi; nhấn lặp không tạo 2 đơn.
@@ -160,6 +164,9 @@
 
 - [ ] `/admin/products`: danh sách sản phẩm (kể cả `is_active = false`) có tìm kiếm theo tên, lọc theo danh mục/trạng thái active, phân trang (ví dụ 20/trang); mỗi dòng có tên, ảnh đại diện, giá, tồn kho, danh mục, trạng thái, thao tác Sửa / Ẩn-Hiện.
 - [ ] `/admin/products/new` và `/admin/products/[id]`: form gồm tên, slug (tự sinh từ tên, cho phép sửa; unique), mô tả, danh mục (bắt buộc, chọn từ danh mục có sẵn), thương hiệu (tùy chọn), giá gốc `price`, giá khuyến mãi `sale_price` (tùy chọn), tồn kho `stock`, nổi bật `is_featured`, hiển thị `is_active`, thông số kỹ thuật (nhiều dòng key-value), ảnh (nhiều ảnh, sắp xếp thứ tự, đặt ảnh chính).
+- [ ] Có thể giữ sản phẩm thường hoặc đặt tên 1–2 nhóm thuộc tính (màu, switch, bề mặt…). Form tạo các tổ hợp để admin nhập tồn, bật/tắt và chọn ảnh từ bộ ảnh sản phẩm cho từng giá trị hoặc tổ hợp. Mọi tổ hợp dùng chung `price` và `sale_price`.
+- [ ] Đổi tên giữ nguyên tổ hợp, ảnh, trạng thái và tồn. Có thể tắt tổ hợp đã có đơn, không được xóa hoặc thay tập giá trị của tổ hợp đó. Chặn chuyển sản phẩm thường sang bán theo biến thể nếu còn đơn thường `pending` hoặc `confirmed`.
+- [ ] Nếu sản phẩm hoặc tồn kho đã thay đổi sau khi mở form, từ chối lưu bản cũ và yêu cầu admin tải lại trang để tránh ghi đè dữ liệu mới.
 - [ ] Validation server-side theo mục 5.11 (đặc biệt `0 < sale_price < price` khi có `sale_price`); lỗi hiển thị cạnh trường; không cho lưu dữ liệu sai.
 - [ ] Upload ảnh lên Supabase Storage (bucket public cho ảnh sản phẩm): chỉ nhận JPEG/PNG/WebP, tối đa 5 MB/ảnh, tối đa 8 ảnh/sản phẩm; hiển thị preview; xóa ảnh khỏi sản phẩm (DB + Storage hoặc đánh dấu không dùng); lỗi upload hiển thị thông báo rõ.
 - [ ] Ẩn sản phẩm (`is_active = false`): sản phẩm biến mất khỏi storefront (kể cả `/product/[slug]` → 404) nhưng vẫn còn trong admin; không xóa cứng sản phẩm đã phát sinh đơn (giữ toàn vẹn dữ liệu đơn cũ nhờ snapshot `order_items`).
@@ -185,7 +192,7 @@
 **Là** admin, **tôi muốn** xem danh sách/chi tiết đơn và cập nhật trạng thái đơn + thanh toán, **để** xử lý đơn từ lúc đặt tới khi giao xong.
 
 - [ ] `/admin/orders`: danh sách đơn mới nhất trước (phân trang 20/trang), lọc theo `order_status`, `payment_status`, `payment_method`, tìm theo mã đơn hoặc SĐT; mỗi dòng hiển thị mã đơn, ngày, khách, tổng tiền, trạng thái đơn, trạng thái thanh toán, phương thức.
-- [ ] `/admin/orders/[id]`: chi tiết đơn gồm thông tin khách (tên, SĐT, email nếu có, địa chỉ, ghi chú), danh sách sản phẩm (snapshot tên/giá/SL/thành tiền), tạm tính, phí ship, tổng tiền, phương thức + trạng thái thanh toán, trạng thái đơn, thời gian tạo/cập nhật.
+- [ ] `/admin/orders/[id]`: chi tiết đơn gồm thông tin khách (tên, SĐT, email nếu có, địa chỉ, ghi chú), danh sách sản phẩm (snapshot tên/phân loại/giá/SL/thành tiền), tạm tính, phí ship, tổng tiền, phương thức + trạng thái thanh toán, trạng thái đơn, thời gian tạo/cập nhật.
 - [ ] Cập nhật trạng thái đơn: chỉ cho phép các chuyển tiếp hợp lệ theo ma trận mục 5.4; nút/option không hợp lệ bị ẩn/disable; server vẫn chặn chuyển trạng thái sai (kể cả gọi action trực tiếp).
 - [ ] Khi chuyển sang `cancelled` (từ `pending`/`confirmed`) → hoàn tồn kho đúng số lượng đã trừ, trong cùng thao tác (D-017); chuyển trạng thái thành công có thông báo.
 - [ ] Cập nhật trạng thái thanh toán: admin chọn `unpaid` / `paid` / `failed` theo quy tắc mục 5.5 (ví dụ COD → `paid` khi đã giao và thu tiền; chuyển khoản → `paid` sau khi đối soát); UI gợi ý quy trình chuẩn, server chỉ kiểm tra giá trị hợp lệ (không chặn cứng theo `order_status`).
@@ -213,9 +220,9 @@
 
 ### 5.2. Tồn kho (D-017)
 
-- `products.stock` là số nguyên ≥ 0, là nguồn sự thật duy nhất; admin sửa trực tiếp trong form sản phẩm.
-- **Trừ kho:** ngay khi tạo đơn thành công (cùng transaction với tạo `orders` + `order_items`). Với từng sản phẩm: yêu cầu `stock >= quantity`; thiếu → rollback toàn bộ, trả lỗi nêu tên sản phẩm, không tạo đơn, không trừ sản phẩm khác.
-- **Hoàn kho:** khi admin chuyển đơn từ `pending` hoặc `confirmed` sang `cancelled` → cộng lại `stock` đúng số lượng trong `order_items` (cùng transaction với đổi trạng thái). Các trường hợp khác không hoàn kho.
+- Sản phẩm thường dùng `products.stock` do admin nhập. Sản phẩm có biến thể dùng `product_variants.stock` cho từng tổ hợp. `products.stock` là tổng tồn các tổ hợp đang bật, chỉ đọc trên form.
+- **Trừ kho** trong giao dịch tạo đơn. Kiểm tra từng lựa chọn, trừ đúng tổ hợp và tổng tồn. Nếu thiếu, sai hoặc bỏ trống biến thể bắt buộc thì từ chối toàn bộ đơn, giữ nguyên kho.
+- **Hoàn kho** đúng một lần khi hủy từ `pending` hoặc `confirmed`, trong giao dịch đổi trạng thái. Hoàn về đúng tổ hợp kể cả khi đã tắt. Tổng tồn chỉ tăng cho sản phẩm thường hoặc tổ hợp đang bật.
 - **Hết hàng (`stock = 0`):** sản phẩm active vẫn hiển thị với nhãn "Hết hàng"; ẩn/vô hiệu hóa nút thêm giỏ ở product detail và chặn thêm vào giỏ ở client; server kiểm tra lại khi checkout. Không hỗ trợ đặt trước/backorder.
 - Giỏ hàng có thể chứa sản phẩm vừa hết hàng/đã ẩn (do thay đổi từ tab khác/admin): tại giỏ/checkout sản phẩm được đánh dấu rõ và **không tính vào tạm tính**, không gửi lên khi checkout; nếu request vẫn chứa dòng không hợp lệ (hết hàng, đã ẩn, không tồn tại, vượt tồn kho) → server từ chối toàn bộ đơn kèm thông báo yêu cầu xóa/giảm sản phẩm đó.
 - Không có lịch sử nhập/xuất kho ở MVP.
@@ -324,7 +331,7 @@ Giá trị chính thức (lưu tiếng Anh trong DB, hiển thị tiếng Việt
 | Mật khẩu | Bắt buộc khi đăng ký; 8–72 ký tự; xác nhận mật khẩu phải khớp; không cắt khoảng trắng |
 | Địa chỉ giao hàng (`shipping_address`) | Trim; bắt buộc; 5–200 ký tự (số nhà, đường, phường/xã, quận/huyện, tỉnh/thành) |
 | Ghi chú đơn (`note`) | Optional; tối đa 500 ký tự |
-| Số lượng (giỏ/đơn) | Số nguyên 1–99; khi checkout phải ≤ `products.stock` hiện tại (server kiểm tra) |
+| Số lượng (giỏ/đơn) | Số nguyên 1–99 sau khi gộp theo sản phẩm và biến thể, tối đa bằng tồn hiện tại của lựa chọn đó |
 | Mã đơn (tra cứu) | Trim + uppercase; regex `^AB-\d{8}-[2-9A-HJ-NP-Z]{4}$` |
 | Ô tìm kiếm `q` | Optional; trim; tối đa 100 ký tự |
 | Filter giá `min`, `max` | Optional; số nguyên VND ≥ 0; nếu cả hai có thì `min ≤ max` (nếu ngược → bỏ lọc/ báo lỗi thân thiện) |
@@ -334,7 +341,8 @@ Giá trị chính thức (lưu tiếng Anh trong DB, hiển thị tiếng Việt
 | Sản phẩm — mô tả | Optional; tối đa 5.000 ký tự |
 | Sản phẩm — `price` | Bắt buộc; số nguyên 1–999.999.999 (VND) |
 | Sản phẩm — `sale_price` | Optional/null; nếu có: số nguyên và `0 < sale_price < price` |
-| Sản phẩm — `stock` | Bắt buộc; số nguyên 0–99.999 |
+| Sản phẩm — tồn kho | Số nguyên 0–99.999 khi nhập, áp dụng cho tồn sản phẩm thường, từng tổ hợp và tổng tồn đang bán |
+| Nhóm và giá trị | 1–10 giá trị mỗi nhóm, tối đa 100 tổ hợp. Tên sau khi bỏ khoảng trắng hai đầu dài 1–50 ký tự. Tên nhóm và tên giá trị trong cùng nhóm không trùng, kể cả khác hoa thường |
 | Sản phẩm — `specs` | Object key-value chuỗi; tối đa 30 dòng; key 1–60 ký tự (không trùng); value tối đa 300 ký tự |
 | Sản phẩm — ảnh | Tối đa 8 ảnh/sản phẩm; file JPEG/PNG/WebP; ≤ 5 MB/ảnh; `alt` tối đa 150 ký tự |
 | Danh mục / thương hiệu — tên | Trim; bắt buộc; 2–60 ký tự; slug cùng quy tắc slug sản phẩm, unique theo bảng |
@@ -349,7 +357,7 @@ Quy ước chung: mọi form validate bằng Zod ở client để phản hồi n
 ### 6.1. Mua hàng (khách hoặc customer)
 
 1. Trang chủ → chọn danh mục/sản phẩm nổi bật hoặc vào `/shop` lọc/tìm/sắp xếp.
-2. Mở `/product/[slug]` → xem ảnh/thông số → chọn số lượng → thêm vào giỏ.
+2. Mở `/product/[slug]` → xem ảnh/thông số → chọn biến thể (nếu có) và số lượng → thêm vào giỏ.
 3. `/cart` → kiểm tra, sửa số lượng/xóa → "Tiến hành thanh toán".
 4. `/checkout` → nhập thông tin giao hàng → chọn COD / chuyển khoản / mock online → đặt hàng.
    - Mock online thất bại → báo lỗi, giữ giỏ, thử lại.
@@ -369,6 +377,7 @@ Quy ước chung: mọi form validate bằng Zod ở client để phản hồi n
 - **Responsive:** mobile-first (375px trở lên), đẹp và dùng được trên mobile / tablet / desktop; không tràn ngang; menu mobile hoạt động; form/bảng admin dùng được trên tablet.
 - **Accessibility:** semantic HTML (`header/nav/main/footer`, heading đúng cấp), label cho mọi input, `aria-*` cho trạng thái lỗi/loading, focus-visible rõ, contrast đủ trên palette tối/sáng, alt text cho ảnh, thao tác bàn phím được với menu/dialog/form.
 - **Font tiếng Việt (D-006):** Cormorant Garamond (display) + Be Vietnam Pro (body) + JetBrains Mono (specs) qua `next/font/google`, `subsets: ["latin", "vietnamese"]`, `display: "swap"`, `<html lang="vi">`; không fallback/nhảy font; kiểm tra dấu tiếng Việt đầy đủ (Đ, ệ, ợ, ữ, ắ, ỹ, ẩ, ộ, ư, ơ…) ở heading, nút, placeholder, bảng mono.
+- **Khung ảnh sản phẩm** vuông 1:1 ở cả cửa hàng và admin, gồm thẻ sản phẩm, menu, thư viện ảnh, giỏ, checkout, ảnh chờ và khung tải. Giữ tỉ lệ riêng của banner và ảnh bài viết.
 - **Hiệu năng:** ảnh qua `next/image` (kích thước/quality hợp lý, `sizes`), ưu tiên Server Components, hạn chế client JS; trang chủ/shop/product tải nhanh trên mạng thường; không N+1 query rõ rệt ở danh sách.
 - **SEO:** metadata cho mọi trang chính (title template, description, Open Graph cơ bản, canonical, `lang="vi"`), `generateMetadata` cho sản phẩm; `robots.txt`/`sitemap` cơ bản (sitemap tùy chọn) và noindex cho `/admin`, `/account`, `/checkout`, `/cart`.
 - **Bảo mật:** validate Zod ở server; kiểm tra role admin/ownership ở server cho mọi action/query; RLS cho Supabase; service role key chỉ server-side, không log; không commit `.env*`; không lộ stack trace/chi tiết DB ra UI; giá/tồn kho/trạng thái luôn tính lại ở server.

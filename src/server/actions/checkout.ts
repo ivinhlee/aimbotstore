@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { cartItemsSchema, checkoutSchema } from "@/lib/validators/checkout";
 import { orderCodeSchema, uuidSchema } from "@/lib/validators/common";
+import { productOptionGroupsSchema, productVariantsRowSchema } from "@/lib/validators/product";
 import { voucherCodeSchema } from "@/lib/validators/voucher";
 import { getMediaUrl } from "@/server/lib/media-url";
 import { ORDER_ACCESS_COOKIE, signOrderAccessToken } from "@/server/lib/order-access";
@@ -36,10 +37,17 @@ const previewProductRowSchema = z.object({
   id: uuidSchema,
   name: z.string().min(1),
   slug: z.string().min(1),
-  effective_price: z.coerce.number().int().safe().positive(),
+  price: z.coerce.number().int().safe().positive(),
+  sale_price: z.coerce.number().int().safe().positive().nullable(),
   stock: z.coerce.number().int().safe().nonnegative(),
   is_active: z.boolean(),
-  primary_image_path: z.string().nullable(),
+  option_groups: productOptionGroupsSchema,
+  product_variants: productVariantsRowSchema,
+  product_images: z.array(z.object({
+    storage_path: z.string(),
+    sort_order: z.number().int(),
+    created_at: z.string(),
+  })),
 });
 const previewProductRowsSchema = z.array(previewProductRowSchema);
 
@@ -61,6 +69,7 @@ const createOrderFailureSchema = z.object({
   code: z.string().min(1),
   message: z.string().optional(),
   product_id: z.string().optional(),
+  variant_id: uuidSchema.nullable().optional(),
   product_name: z.string().optional(),
   available: z.number().int().safe().nonnegative().optional(),
   requested: z.number().int().safe().positive().optional(),
@@ -147,6 +156,7 @@ function mapCreateOrderFailure(failure: CreateOrderFailure): ActionResult<never>
     case "OUT_OF_STOCK": {
       const details: {
         productId?: string;
+        variantId?: string;
         productName?: string;
         available?: number;
         requested?: number;
@@ -155,6 +165,7 @@ function mapCreateOrderFailure(failure: CreateOrderFailure): ActionResult<never>
       if (failure.product_id && uuidSchema.safeParse(failure.product_id).success) {
         details.productId = failure.product_id;
       }
+      if (failure.variant_id) details.variantId = failure.variant_id;
       if (failure.product_name) {
         details.productName = failure.product_name;
       }
@@ -178,10 +189,11 @@ function mapCreateOrderFailure(failure: CreateOrderFailure): ActionResult<never>
       };
     }
     case "PRODUCT_UNAVAILABLE": {
-      const details: { productId?: string } = {};
+      const details: { productId?: string; variantId?: string } = {};
       if (failure.product_id && uuidSchema.safeParse(failure.product_id).success) {
         details.productId = failure.product_id;
       }
+      if (failure.variant_id) details.variantId = failure.variant_id;
 
       return {
         ok: false,
@@ -229,8 +241,8 @@ async function readPreviewProducts(productIds: string[]): Promise<PreviewProduct
   // while letting admins see inactive rows so they can be reported as `inactive` in previews.
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("catalog_products")
-    .select("id, name, slug, effective_price, stock, is_active, primary_image_path")
+    .from("products")
+    .select("id, name, slug, price, sale_price, stock, is_active, option_groups, product_variants(id, value_ids, stock, is_active, image_path), product_images(storage_path, sort_order, created_at)")
     .in("id", productIds);
 
   if (error) {
@@ -246,12 +258,13 @@ async function readPreviewProducts(productIds: string[]): Promise<PreviewProduct
 }
 
 function mapPreviewLine(
-  item: { productId: string; quantity: number },
+  item: { productId: string; variantId?: string | null; quantity: number },
   product: PreviewProductRow | undefined,
 ): CheckoutLine {
   if (!product) {
     return {
       productId: item.productId,
+      ...(item.variantId ? { variantId: item.variantId } : {}),
       name: "Sản phẩm không còn tồn tại",
       slug: "",
       imageUrl: null,
@@ -264,32 +277,48 @@ function mapPreviewLine(
     };
   }
 
-  const unitPrice = product.effective_price;
+  const hasVariants = product.option_groups.length > 0;
+  const variant = hasVariants
+    ? product.product_variants.find((candidate) => candidate.id === item.variantId && candidate.isActive)
+    : undefined;
+  const unavailable = hasVariants ? !variant : Boolean(item.variantId);
+  const stock = hasVariants ? (variant?.stock ?? 0) : product.stock;
+  const selectedValues = product.option_groups.map((group, index) =>
+    group.values.find((value) => value.id === variant?.valueIds[index]),
+  );
+  const variantLabel = variant
+    ? product.option_groups.map((group, index) => `${group.name}: ${selectedValues[index]?.name ?? ""}`).join(" · ")
+    : null;
+  const primaryImagePath = [...product.product_images]
+    .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))[0]?.storage_path;
+  const imagePath = variant?.imagePath ?? selectedValues.find((value) => value?.imagePath)?.imagePath ?? primaryImagePath ?? null;
+  const unitPrice = product.sale_price ?? product.price;
   const lineTotal = unitPrice * item.quantity;
   let status: CheckoutLine["status"];
   let available = 0;
 
-  if (!product.is_active) {
+  if (!product.is_active || unavailable) {
     status = "inactive";
-  } else if (product.stock <= 0) {
+  } else if (stock <= 0) {
     status = "out_of_stock";
-  } else if (product.stock < item.quantity) {
+  } else if (stock < item.quantity) {
     status = "insufficient_stock";
-    available = product.stock;
+    available = stock;
   } else {
     status = "ok";
-    available = product.stock;
+    available = stock;
   }
 
   return {
     productId: item.productId,
+    ...(item.variantId ? { variantId: item.variantId, variantLabel } : {}),
     name: product.name,
     slug: product.slug,
-    imageUrl: toSafeMediaUrl(product.primary_image_path),
+    imageUrl: toSafeMediaUrl(imagePath),
     unitPrice,
     quantity: item.quantity,
     lineTotal,
-    stock: product.stock,
+    stock,
     status,
     available,
   };
@@ -421,6 +450,7 @@ export async function createOrder(
     const { data: rpcData, error: rpcError } = await supabase.rpc("create_order", {
       p_items: data.items.map((item) => ({
         product_id: item.productId,
+        ...(item.variantId ? { variant_id: item.variantId } : {}),
         quantity: item.quantity,
       })),
       p_customer_name: data.customerName,

@@ -1,9 +1,12 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AddToCartForm } from "@/components/shop/add-to-cart-form";
+import {
+  ProductSelectionControls,
+  ProductSelectionGallery,
+  ProductSelectionProvider,
+} from "@/components/shop/product-detail-purchase";
 import { Price } from "@/components/shop/price";
-import { ProductGallery } from "@/components/shop/product-gallery";
 import { ProductSpecsTable } from "@/components/shop/product-specs-table";
 import { RelatedProducts } from "@/components/shop/related-products";
 import {
@@ -144,13 +147,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
       ).slice(0, RELATED_PRODUCTS_LIMIT)
     : [];
 
-  const isOutOfStock = product.stock <= 0;
+  const isOutOfStock = product.optionGroups.length
+    ? !product.variants.some((variant) => variant.isActive && variant.stock > 0)
+    : product.stock <= 0;
   const description = product.description?.trim() ?? "";
   const hasDescription = description.length > 0;
   const hasSpecs = Object.entries(product.specs).some(
     ([key]) => key.trim().length > 0,
   );
-  const primaryImageUrl = product.images[0]?.url ?? null;
   const discountPercent = getDiscountPercent(product.price, product.salePrice);
   const categoryHref = `/shop?category=${product.category.slug}`;
   const brandHref = product.brand
@@ -196,9 +200,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </BreadcrumbList>
       </Breadcrumb>
 
+      <ProductSelectionProvider key={product.id} product={product}>
       <div className="mt-6 grid gap-10 lg:mt-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
         <div className="min-w-0 lg:col-span-7">
-          <ProductGallery images={product.images} productName={product.name} />
+          <ProductSelectionGallery product={product} />
         </div>
 
         <div className="min-w-0 lg:col-span-5">
@@ -257,17 +262,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </p>
 
           <div className="mt-7 border-t border-border pt-7">
-            <AddToCartForm
-              productId={product.id}
-              slug={product.slug}
-              name={product.name}
-              imageUrl={primaryImageUrl}
-              unitPrice={product.effectivePrice}
-              stock={product.stock}
-            />
+            <ProductSelectionControls product={product} />
           </div>
+
         </div>
       </div>
+      </ProductSelectionProvider>
 
       {hasDescription || hasSpecs ? (
         <div className="mt-14 grid gap-10 border-t border-border pt-10 sm:mt-20 sm:pt-14 lg:grid-cols-12 lg:gap-12 xl:gap-16">

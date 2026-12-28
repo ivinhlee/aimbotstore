@@ -367,3 +367,12 @@
   2. `boss` được chạy Supabase CLI (kể cả `db push` migration lên hosted) **khi user đồng ý rõ ràng** cho từng đợt; vẫn cấm `db reset` remote, cấm in/echo secret hoặc truyền `--password` trên command line; dùng `npm run supabase -- <lệnh>` để nạp `.env.local` qua `scripts/supabase.mjs`; không đẩy seed hosted nếu user chưa duyệt riêng.
   3. Trước khi push: bắt buộc `migration list --remote` xác nhận đúng danh sách migration pending; nếu có migration ngoài dự kiến thì dừng, báo user. Sau push: kiểm tra lại `migration list --remote` Local=Remote và ghi bằng chứng (không gồm secret) vào `docs/TASKS.md`.
 - **Hệ quả:** Quyền Supabase CLI không còn chỉ ở `backend`; guardrail "user duyệt rõ trước khi ghi hosted" giữ nguyên (D-032).
+
+
+## D-037 — Chuyển workflow agent sang Codex, giữ OpenCode tạm thời
+
+- **Ngày:** 2026-12-28
+- **Quyết định:** Codex là môi trường làm việc chính. Giữ `AGENTS.md`, `docs/TASKS.md` và các docs hiện tại làm nguồn sự thật; cấu hình Codex ở `.codex/`, skills ở `.agents/skills/`. Giữ `.opencode/` làm fallback cho đến khi user xác nhận Codex smoke test PASS.
+- **Model:** main thread/boss `gpt-6-luna` (`medium` theo yêu cầu mới của user), architect `gpt-6.3-astra` (`high`, có thể chọn `gpt-6.2-astra` nếu cần), backend và QA `gpt-6.2-sol` (`medium`), frontend và devops `gpt-6-luna` (`medium`). Frontend có thể dùng `gpt-6.1-terra` cho task screenshot/layout. QA chỉ review, backend và frontend viết test.
+- **Lý do:** Giữ task board và QA/retry gate đang vận hành, đồng thời phân model theo quota và loại việc.
+- **Hệ quả:** Codex agent prompts là chỉ dẫn ownership, không phải sandbox permission per-agent. Model provider và credentials là user-level config, không commit; xác minh model/runtime bằng Codex smoke trước khi xóa OpenCode config.

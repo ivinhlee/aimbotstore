@@ -23,10 +23,10 @@ export default function ProductLoading() {
         className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16"
       >
         <div className="lg:col-span-7">
-          <Skeleton className="aspect-[4/5] w-full rounded-none" />
+          <Skeleton className="aspect-square w-full rounded-none" />
           <div className="mt-4 grid grid-cols-4 gap-2 sm:gap-3">
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="aspect-[4/5] w-full rounded-none" />
+              <Skeleton key={index} className="aspect-square w-full rounded-none" />
             ))}
           </div>
         </div>
@@ -40,6 +40,12 @@ export default function ProductLoading() {
           <Skeleton className="mt-3 h-12 w-2/3 rounded-none sm:h-14" />
           <Skeleton className="mt-6 h-7 w-40 rounded-none" />
           <Skeleton className="mt-4 h-4 w-28 rounded-none" />
+          <Skeleton className="mt-8 h-3 w-24 rounded-none" />
+          <div className="mt-3 flex gap-2">
+            <Skeleton className="h-11 w-20 rounded-none" />
+            <Skeleton className="h-11 w-24 rounded-none" />
+            <Skeleton className="h-11 w-16 rounded-none" />
+          </div>
           <Skeleton className="mt-8 h-12 w-full max-w-44 rounded-none" />
           <Skeleton className="mt-4 h-12 w-full rounded-none" />
         </div>
@@ -82,7 +88,7 @@ export default function ProductLoading() {
         <div className="mt-8 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-7">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index}>
-              <Skeleton className="aspect-[4/5] w-full rounded-none" />
+              <Skeleton className="aspect-square w-full rounded-none" />
               <Skeleton className="mt-4 h-3 w-16 rounded-none" />
               <Skeleton className="mt-2 h-5 w-4/5 rounded-none" />
               <Skeleton className="mt-3 h-4 w-24 rounded-none" />

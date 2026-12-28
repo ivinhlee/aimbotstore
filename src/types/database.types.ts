@@ -243,6 +243,8 @@ export type Database = {
           product_name: string
           product_price: number
           quantity: number
+          variant_id: string | null
+          variant_label: string | null
         }
         ComputedFields: never
         Insert: {
@@ -253,6 +255,8 @@ export type Database = {
           product_name: string
           product_price: number
           quantity: number
+          variant_id?: string | null
+          variant_label?: string | null
         }
         Update: {
           id?: string
@@ -262,6 +266,8 @@ export type Database = {
           product_name?: string
           product_price?: number
           quantity?: number
+          variant_id?: string | null
+          variant_label?: string | null
         }
         Relationships: [
           {
@@ -284,6 +290,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "products"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_fkey"
+            columns: ["product_id", "variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["product_id", "id"]
           },
         ]
       }
@@ -418,6 +431,49 @@ export type Database = {
           },
         ]
       }
+      product_variants: {
+        Row: {
+          id: string
+          product_id: string
+          value_ids: string[]
+          stock: number
+          is_active: boolean
+          image_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id: string
+          product_id: string
+          value_ids: string[]
+          stock: number
+          is_active?: boolean
+          image_path?: string | null
+        }
+        Update: {
+          id?: string
+          product_id?: string
+          value_ids?: string[]
+          stock?: number
+          is_active?: boolean
+          image_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           brand_id: string | null
@@ -428,6 +484,7 @@ export type Database = {
           is_active: boolean
           is_featured: boolean
           name: string
+          option_groups: Json
           price: number
           sale_price: number | null
           slug: string
@@ -445,6 +502,7 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name: string
+          option_groups?: Json
           price: number
           sale_price?: number | null
           slug: string
@@ -461,6 +519,7 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           name?: string
+          option_groups?: Json
           price?: number
           sale_price?: number | null
           slug?: string

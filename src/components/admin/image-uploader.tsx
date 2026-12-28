@@ -33,6 +33,7 @@ type ImageUploaderProps = {
   setImages: Dispatch<SetStateAction<ProductImageItem[]>>;
   onUploadingChange: (uploading: boolean) => void;
   onEdit: () => void;
+  onRemove?: (storagePath: string) => void;
   disabled?: boolean;
   errors?: string[];
 };
@@ -46,6 +47,7 @@ export function ImageUploader({
   setImages,
   onUploadingChange,
   onEdit,
+  onRemove,
   disabled = false,
   errors,
 }: ImageUploaderProps) {
@@ -166,7 +168,10 @@ export function ImageUploader({
 
   function removeImage(index: number) {
     if (isLocked) return;
+    const removed = images[index];
+    if (!removed) return;
     onEdit();
+    onRemove?.(removed.storagePath);
     setImages((current) => current.filter((_, itemIndex) => itemIndex !== index));
   }
 
@@ -269,7 +274,7 @@ export function ImageUploader({
 
             return (
               <li key={image.key} className="flex flex-col border border-border bg-card">
-                <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-border bg-muted/40">
+                <div className="relative aspect-square w-full overflow-hidden border-b border-border bg-muted/40">
                   {image.url ? (
                     <Image
                       src={image.url}

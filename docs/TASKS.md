@@ -7,7 +7,7 @@
 *Cập nhật: 2026-12-27.*
 
 - **Trạng thái tóm tắt:** Phase 0–5 DONE (**T-505 QA tổng MVP PASS 2026-12-25; MVP ready**); **Phase 7 hoàn tất**: T-705 voucher DONE, T-707 fix featured query DONE, T-708 BLOCKED (lịch sử hover-menu, đã thay bằng T-709 DONE), T-709 mega-menu click-only DONE, T-710 DONE, T-711 banner schedule DONE, T-712/713 DONE, T-714 DONE, T-715 E2E homepage content CRUD DONE, **T-716 fixed featured tabs + order discount + hero inert DONE (QA PASS)**, **T-717 E2E 2 nhóm featured + voucher summary + delete lookup error DONE (QA PASS)**, **T-706 QA Phase 7 DONE — vòng chốt PASS, 7/7 US-P7 PASS**, **T-718/719/720 DONE (QA PASS 2026-12-27)** — unit test m5 (`upsertBanner`/`upsertVoucher`/`upsertFeaturedGroup`, +41 test), `%` voucher ở OrderSummary + panel featured ẩn `max-h-0`, E2E voucher `%` + hero nhiều banner. Gate QA cuối: `lint`/`typecheck` PASS, `test` 28 files/199, `build` 34 routes, E2E 15/15. Commit code/deploy `e7af7b8`; **Production `e7af7b8` READY** (`dpl_9h9vjD9cbCGNp9xGsJejmo1qgdh9`, alias `https://aimbotstore.vercel.app`), Preview cùng commit READY (`dpl_Au6AaVcegb8dNz3mNAMxpo4uNtAV`).
-- **Việc kế tiếp:** T-602/T-604 vẫn REVIEW — Production `e7af7b8` đã deploy + smoke read-only đạt (HTTP/browser/font/runtime 0 lỗi); còn chờ **user xác nhận smoke đăng nhập admin / upload ảnh / đặt đơn thật** (không có tài khoản trong phiên) để chốt AC. Hết nợ Phase 7 (T-718/719/720 đã đóng); `docs/.tmp-test` là file tạm untracked, không commit. Không đọc `.env*`; không tự deploy/push thêm khi chưa có yêu cầu.
+- **Codex migration:** T-801 scaffold `.codex/` + `.agents/skills/` xong, đang REVIEW; CLI model catalog có đủ model IDs. `.opencode/` vẫn là fallback đến khi Codex interactive smoke test PASS.
 
   - ~~(a) Chạy `supabase/seed.sql` trên Supabase hosted `zsafhyhuqikbmozsvvhz`~~ **DONE (2026-12-24):** user chạy SQL Editor; backend xác minh read-only khớp T-204.
   - ~~(b) Tạo test project + env test~~ **DONE (2026-12-24):** project `aimbot test` ref `qrhtaggjuizaayapiuns`; đã push 3 migration + seed + migration fix `202612240001`; integration 31/31 PASS.
@@ -44,6 +44,67 @@
 ```
 
 ---
+
+### T-801 — Chuyển workflow dự án từ OpenCode sang Codex
+- **Owner:** devops; boss điều phối; QA review độc lập.
+- **Trạng thái:** REVIEW
+- **attempts:** 0/2
+- **Mục tiêu:** đưa workflow aimbot sang Codex với `AGENTS.md`/task board hiện có làm nguồn sự thật, giữ `.opencode/` làm fallback đến khi smoke test Codex xong.
+- **Phạm vi/file:** `.codex/**`, `.agents/skills/**`, `AGENTS.md`, `README.md`, `docs/TASKS.md`, `docs/DECISIONS.md`; không sửa app code, `.env*`, hoặc user-level `~/.codex/config.toml`.
+- **Acceptance criteria:**
+  - [x] Tạo các custom agent Codex tương ứng `architect`, `backend`, `frontend`, `qa`, `devops`; giữ main thread làm `boss`; mang theo hướng dẫn vai trò và phạm vi file, nêu rõ đây là chỉ dẫn chứ không phải enforcement sandbox per-agent.
+  - [x] Chuyển skill graphify/Ponytail sang `.agents/skills/`, chuẩn hóa metadata và sửa tham chiếu OpenCode trong `AGENTS.md`/README; giữ nội dung dự án và graphify workflow.
+  - [x] Có project config Codex và rules phù hợp; không đặt credential/provider secret trong repo, không tạo hook không cần thiết; MCP Chrome DevTools được khai báo theo cấu hình cũ.
+  - [x] Mặc định boss `gpt-6-luna` (`medium`) theo yêu cầu mới nhất của user; devops cũng dùng `gpt-6-luna` (`medium`) qua cấu hình riêng. Codex CLI đọc config thành công.
+  - [x] Ghi model preference của các agent còn lại: frontend `gpt-6-luna`, architect `gpt-6.3-astra` (fallback `gpt-6.2-astra`), backend `gpt-6.2-sol`, QA reviewer `gpt-6.2-sol`; frontend visual review có thể override sang `gpt-6.1-terra`. Viết test mới thuộc backend/frontend, QA vẫn chỉ review và không sửa.
+  - [x] Xác minh các model ID có trong `codex debug models`; provider/credential là user-level và không được ghi vào repo.
+  - [x] QA review cấu hình độc lập PASS; `git diff --check` PASS; Codex CLI config parse + model catalog/rules checks PASS.
+  - [x] Codex interactive smoke test PASS: gọi `architect` đọc T-801 thành công, `codex debug prompt-input` PASS, hai skill `.agents/skills/ponytail/SKILL.md` và `graphify/SKILL.md` được liệt kê và đọc được.
+- **Verify:** kiểm tra schema/config agent/rules; `codex execpolicy check` nếu CLI có; Codex smoke (đọc task board, liệt kê/gọi agent theo role, kiểm tra skill discovery) khi model/provider khả dụng; QA review diff. Không cần chạy lint/typecheck/build vì không sửa code app, trừ khi QA thấy lý do cụ thể.
+- **Ghi chú (2026-12-28):** user xác nhận model ID trong bảng là model khả dụng ở Codex; không suy ra model hỗ trợ từ `.opencode/opencode.jsonc`. `codex debug models` trên CLI 0.180.0-alpha.5.1 xác nhận model catalog. Smoke: Codex CLI config parse PASS, `codex debug prompt-input` PASS, gọi architect đọc T-801 PASS, skill Ponytail và Graphify được phát hiện trong `.agents/skills/` và đọc PASS. Provider/credential cá nhân vẫn cấu hình ngoài repo. Giữ `.opencode/` làm fallback cho tới khi dọn migration riêng.
+
+---
+
+## Phase 8 — Ảnh vuông và biến thể sản phẩm
+
+Thiết kế chung đã chốt với architect cho T-802–806
+
+- `domain.ts` export `ProductOptionGroup = { name: string; values: { id: string; name: string; imagePath: string | null }[] }`, `ProductVariant = { id: string; valueIds: string[]; stock: number; isActive: boolean; imagePath: string | null }`. `ProductAdminForm`, `ProductDetail` và input upsert thêm `optionGroups`, `variants` (dữ liệu cũ thiếu cả hai = []). `ProductDetail.images` thêm `storagePath`. Ảnh tham chiếu gallery qua storagePath. Ưu tiên tổ hợp → giá trị theo thứ tự nhóm → ảnh chung.
+- UUID giá trị và tổ hợp tạo bằng crypto.randomUUID khi thêm, giữ khi sửa tên. valueIds theo thứ tự nhóm. 0–2 nhóm, 1–10 giá trị/nhóm, tên trim 1–50, ≤100 tổ hợp, tồn từng tổ hợp và tổng đang bán ≤99.999 khi nhập. Chọn nhóm đầu theo mọi tổ hợp bán được, giữ nhóm sau nếu hợp lệ hoặc tự chọn lại. Nhóm sau lọc theo nhóm đầu.
+- CartLine, CheckoutLine, OrderItemSnapshot thêm `variantId?: string | null`, `variantLabel?: string | null` (ví dụ “Màu: Đen · Switch: Red”). Gửi {productId, variantId?, quantity}, RPC p_items {product_id,variant_id?,quantity}. Thiếu hoặc sai biến thể → PRODUCT_UNAVAILABLE. DB products.option_groups jsonb default [], product_variants(id,product_id,value_ids uuid[],stock,is_active,image_path), order_items.variant_id và variant_label nullable. admin_upsert_product p_product thêm optionGroups, variants camelCase. Khóa sản phẩm trước thay đổi kho. Chặn xóa/đổi tổ hợp đã được đơn tham chiếu, cho phép tắt (hoàn kho nhưng loại khỏi tổng bán). Chặn chuyển sản phẩm thường sang biến thể khi còn đơn thường có thể hủy.
+
+### T-802 — Thiết kế thuộc tính và biến thể
+- **Owner:** architect · **Trạng thái:** DONE · **attempts:** 0/2
+- **Phạm vi:** `docs/ARCHITECTURE.md`, `docs/PRD.md`. Thiết kế contract cho T-803–806.
+- **AC:** Sản phẩm thường hoặc 1–2 nhóm tùy đặt tên, giá bán/khuyến mãi chung, ảnh tùy chọn theo giá trị thuộc tính và tổ hợp, tồn riêng từng tổ hợp. Chốt định danh ổn định, xử lý sửa/xóa, đơn cũ, hủy hoàn kho, quyền truy cập và hành vi UI. Kiểm tra đối chiếu contract và `git diff --check`.
+
+### T-803 — Dữ liệu và giao dịch biến thể
+- **Owner:** backend · **Trạng thái:** DONE · **attempts:** 1/2
+- **Kiểm tra:** Migration 004 áp dụng trên Supabase test, 10/10 migration local=remote. Integration 42/42 PASS sau khi thêm ca từ chối edit unversioned.
+- **QA lần 1:** Khi admin lưu form mở trước giao dịch, số tồn cũ có thể ghi đè lượt mua hoặc hoàn. Kiểm tra phiên bản khi lưu trong khóa sản phẩm và kiểm thử xung đột.
+- **Kiểm tra:** Đã áp dụng `202612280001` và `202612280002` trên Supabase test, 8/8 migration khớp. 40/40 test tích hợp cho tạo đơn, voucher, lưu sản phẩm và biến thể đạt.
+- **Phạm vi:** `supabase/migrations/**`, `tests/integration/**`. Migration mới, lưu sản phẩm nguyên tử, RLS, RPC đặt và hủy đơn.
+- **AC:** Giữ sản phẩm và đơn cũ, khóa và kiểm tra đúng tồn theo tổ hợp, tổng tồn chính xác, snapshot nhãn, trả tồn đúng khi hủy, bảo toàn voucher và idempotency. Thử đầu vào sai, tranh mua, hoàn kho, giỏ nhiều biến thể và quyền. Chỉ ghi DB test theo D-032.
+
+### T-804 — Contract ứng dụng và xác thực
+- **Owner:** backend · **Trạng thái:** DONE · **attempts:** 1/2
+- **QA lần 1:** Truyền phiên bản tồn từ form tới RPC và hiển thị lỗi yêu cầu tải lại khi số tồn đã thay đổi.
+- **Phạm vi:** `src/types/**`, `src/server/**`, `src/lib/validators/**`, `tests/unit/**`, `e2e/**`.
+- **AC:** Admin lưu đủ dữ liệu, public đọc biến thể hợp lệ, kiểm tra ảnh và quyền, giỏ/preview/đặt đơn kiểm tra lại biến thể phía server, hiển thị lựa chọn trong đơn. Test luồng mới và hồi quy.
+
+### T-805 — Ảnh vuông và lựa chọn của khách
+- **Owner:** frontend · **Trạng thái:** DONE · **attempts:** 0/2
+- **Phạm vi:** `src/app/(shop)/**`, `src/components/shop/**`, các component hiển thị sản phẩm/đơn dùng chung, `src/hooks/**`, `src/lib/format/**`.
+- **AC:** Tất cả khung ảnh sản phẩm vuông kể cả placeholder, skeleton và menu. Giữ tỉ lệ banner và editorial. Chỉ chọn ở trang chi tiết, tự chọn tổ hợp đầu còn hàng, chọn được mọi tổ hợp hợp lệ, vô hiệu tổ hợp thiếu/hết, đổi ảnh và giới hạn số lượng theo lựa chọn. Tách dòng giỏ theo biến thể, giữ giỏ cũ, hiển thị lựa chọn tới checkout và đơn hàng.
+
+### T-806 — Quản trị thuộc tính
+- **Owner:** frontend · **Trạng thái:** DONE · **attempts:** 1/2
+- **QA vòng cuối:** T-802–806 PASS. Lưu sản phẩm có biến thể yêu cầu expectedUpdatedAt; form cũ bị từ chối sau đổi tồn. Name wrap responsive. Integration 42/42 và E2E T-804 PASS với migration 004.
+- **QA lần 1:** Gửi kèm phiên bản lúc mở form để tránh ghi đè tồn cũ sau khi có người mua hoặc hủy.
+- **Phạm vi:** `src/app/admin/**`, `src/components/admin/**`.
+- **AC:** Tạo/sửa sản phẩm thường, nhóm thuộc tính tùy chỉnh (màu/switch/bề mặt…), ảnh tùy chọn, quản lý tồn và bật/tắt từng tổ hợp, giá chung, không mất dữ liệu khi sửa. Khung ảnh sản phẩm admin vuông. Đơn admin hiển thị phân loại.
+
+**Verify T-803–806:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, integration và E2E liên quan trên môi trường test, QA độc lập. Kiểm tra responsive và tiếng Việt. Không tự deploy hay chạy migration trên production.
 
 ## Phase 3 — Storefront, Auth, Account
 

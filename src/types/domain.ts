@@ -37,6 +37,7 @@ export type ActionResult<T> =
       fieldErrors?: Record<string, string[]>;
       details?: {
         productId?: string;
+        variantId?: string;
         productName?: string;
         available?: number;
         requested?: number;
@@ -103,6 +104,19 @@ export type ProductCard = {
   brandName: string | null;
 };
 
+export type ProductOptionGroup = {
+  name: string;
+  values: { id: string; name: string; imagePath: string | null }[];
+};
+
+export type ProductVariant = {
+  id: string;
+  valueIds: string[];
+  stock: number;
+  isActive: boolean;
+  imagePath: string | null;
+};
+
 export type ProductDetail = {
   id: string;
   name: string;
@@ -116,7 +130,9 @@ export type ProductDetail = {
   isFeatured: boolean;
   category: { name: string; slug: string };
   brand: { name: string; slug: string } | null;
-  images: { id: string; url: string; alt: string; sortOrder: number }[];
+  images: { id: string; url: string; alt: string; sortOrder: number; storagePath: string }[];
+  optionGroups: ProductOptionGroup[];
+  variants: ProductVariant[];
   createdAt: string;
 };
 
@@ -132,6 +148,8 @@ export type ShopParams = {
 
 export type CartLine = {
   productId: string;
+  variantId?: string | null;
+  variantLabel?: string | null;
   slug: string;
   name: string;
   imageUrl: string | null;
@@ -144,6 +162,8 @@ export type CartLine = {
 
 export type CheckoutLine = {
   productId: string;
+  variantId?: string | null;
+  variantLabel?: string | null;
   name: string;
   slug: string;
   imageUrl: string | null;
@@ -169,6 +189,8 @@ export type CheckoutSummary = {
 export type OrderItemSnapshot = {
   id: string;
   productId: string;
+  variantId?: string | null;
+  variantLabel?: string | null;
   productName: string;
   productPrice: number;
   quantity: number;
@@ -246,6 +268,7 @@ export type AdminOrderRow = {
 
 export type ProductAdminForm = {
   id: string;
+  updatedAt: string;
   name: string;
   slug: string;
   description: string | null;
@@ -257,6 +280,8 @@ export type ProductAdminForm = {
   specs: Record<string, string>;
   isFeatured: boolean;
   isActive: boolean;
+  optionGroups: ProductOptionGroup[];
+  variants: ProductVariant[];
   images: {
     id: string;
     storagePath: string;

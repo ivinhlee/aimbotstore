@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 
 type AddToCartFormProps = {
   productId: string;
+  variantId?: string | null;
+  variantLabel?: string | null;
   slug: string;
   name: string;
   imageUrl: string | null;
@@ -25,6 +27,8 @@ const MAX_ORDER_QUANTITY = 99;
 
 export function AddToCartForm({
   productId,
+  variantId = null,
+  variantLabel = null,
   slug,
   name,
   imageUrl,
@@ -40,6 +44,9 @@ export function AddToCartForm({
     MAX_ORDER_QUANTITY,
     Math.max(0, Math.floor(stock)),
   );
+  const displayedQuantityText = Number(quantityText) > maxQuantity
+    ? String(maxQuantity || 1)
+    : quantityText;
   const isOutOfStock = maxQuantity <= 0;
   const inputId = `product-quantity-${productId}`;
   const hintId = `product-quantity-hint-${productId}`;
@@ -84,13 +91,13 @@ export function AddToCartForm({
 
   function handleDecrease() {
     setFeedback(null);
-    const current = parseQuantity(quantityText);
+    const current = parseQuantity(displayedQuantityText);
     applyClampedQuantity((current ?? 1) - 1);
   }
 
   function handleIncrease() {
     setFeedback(null);
-    const current = parseQuantity(quantityText);
+    const current = parseQuantity(displayedQuantityText);
     const base = current ?? 0;
     if (base >= maxQuantity) {
       setQuantityText(String(maxQuantity));
@@ -149,7 +156,7 @@ export function AddToCartForm({
     event.preventDefault();
     if (!hydrated) return;
 
-    const requested = parseQuantity(quantityText);
+    const requested = parseQuantity(displayedQuantityText);
     if (requested === null || requested < 1 || requested > maxQuantity) {
       setQuantityError(`Vui lòng nhập số lượng từ 1 đến ${maxQuantity}.`);
       setFeedback(null);
@@ -157,7 +164,7 @@ export function AddToCartForm({
     }
 
     const existingQuantity =
-      items.find((line) => line.productId === productId)?.quantity ?? 0;
+      items.find((line) => line.productId === productId && (line.variantId ?? null) === variantId)?.quantity ?? 0;
     const remaining = Math.max(0, maxQuantity - existingQuantity);
 
     if (remaining === 0) {
@@ -172,6 +179,8 @@ export function AddToCartForm({
     const quantityToAdd = Math.min(requested, remaining);
     addItem({
       productId,
+      variantId,
+      variantLabel,
       slug,
       name,
       imageUrl,
@@ -190,7 +199,7 @@ export function AddToCartForm({
     });
   }
 
-  const currentQuantity = parseQuantity(quantityText);
+  const currentQuantity = parseQuantity(displayedQuantityText);
   const atMinimum = currentQuantity !== null && currentQuantity <= 1;
   const atMaximum = currentQuantity !== null && currentQuantity >= maxQuantity;
 
@@ -225,7 +234,7 @@ export function AddToCartForm({
               min={1}
               max={maxQuantity}
               step={1}
-              value={quantityText}
+              value={displayedQuantityText}
               onChange={handleQuantityChange}
               onBlur={handleQuantityBlur}
               aria-invalid={quantityError !== null}

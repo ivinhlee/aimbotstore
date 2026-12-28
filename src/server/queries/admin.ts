@@ -10,7 +10,7 @@ import {
   paymentMethodSchema,
   paymentStatusSchema,
 } from "@/lib/validators/order";
-import { adminProductFiltersSchema } from "@/lib/validators/product";
+import { adminProductFiltersSchema, productOptionGroupsSchema, productVariantsRowSchema } from "@/lib/validators/product";
 import { getCurrentUser } from "@/server/auth";
 import { DEFAULT_SITE_SETTINGS, HOME_LIMITS, PAGINATION } from "@/server/constants";
 import { sanitizeSearchQuery } from "@/server/lib/filter-escape";
@@ -36,11 +36,11 @@ const stockSchema = z.number().int().safe().nonnegative();
 const ORDER_SUMMARY_SELECT =
   "id, order_code, order_status, payment_method, payment_status, total, created_at, order_items(quantity)";
 const ORDER_DETAIL_SELECT =
-  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total)";
+  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total, variant_id, variant_label)";
 const ADMIN_PRODUCT_SELECT =
   "id, name, slug, primary_image_path, price, sale_price, stock, category_id, category_name, is_active, is_featured, updated_at";
 const ADMIN_PRODUCT_DETAIL_SELECT =
-  "id, name, slug, description, category_id, brand_id, price, sale_price, stock, specs, is_featured, is_active, product_images(id, storage_path, alt, sort_order, created_at)";
+  "id, name, slug, description, category_id, brand_id, price, sale_price, stock, specs, is_featured, is_active, updated_at, option_groups, product_variants(id, value_ids, stock, is_active, image_path), product_images(id, storage_path, alt, sort_order, created_at)";
 const ADMIN_ORDER_SELECT =
   "id, order_code, created_at, customer_name, phone, total, order_status, payment_status, payment_method";
 
@@ -106,6 +106,8 @@ const orderDetailRowSchema = z.object({
       id: uuidSchema,
       product_id: uuidSchema,
       product_name: z.string(),
+      variant_id: z.string().uuid().nullable(),
+      variant_label: z.string().nullable(),
       product_price: amountSchema,
       quantity: z.number().int().safe().positive(),
       line_total: amountSchema,
@@ -139,6 +141,7 @@ const productImageRowSchema = z.object({
 
 const productAdminRowSchema = z.object({
   id: uuidSchema,
+  updated_at: z.iso.datetime({ offset: true }),
   name: z.string(),
   slug: z.string(),
   description: z.string().nullable(),
@@ -151,6 +154,8 @@ const productAdminRowSchema = z.object({
   is_featured: z.boolean(),
   is_active: z.boolean(),
   product_images: z.array(productImageRowSchema),
+  option_groups: productOptionGroupsSchema,
+  product_variants: productVariantsRowSchema,
 });
 
 const adminOrderRowSchema = z.object({
@@ -325,6 +330,8 @@ function mapOrderDetail(value: unknown): OrderDetail | null {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
+      variantId: item.variant_id,
+      variantLabel: item.variant_label,
       productPrice: item.product_price,
       quantity: item.quantity,
       lineTotal: item.line_total,
@@ -354,6 +361,7 @@ function mapAdminProductRow(row: z.infer<typeof adminProductRowSchema>): AdminPr
 function mapProductAdminRow(row: z.infer<typeof productAdminRowSchema>): ProductAdminForm {
   return {
     id: row.id,
+    updatedAt: row.updated_at,
     name: row.name,
     slug: row.slug,
     description: row.description,
@@ -374,6 +382,8 @@ function mapProductAdminRow(row: z.infer<typeof productAdminRowSchema>): Product
         alt: image.alt,
         sortOrder: image.sort_order,
       })),
+    optionGroups: row.option_groups,
+    variants: row.product_variants,
   };
 }
 

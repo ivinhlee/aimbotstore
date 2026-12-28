@@ -251,13 +251,13 @@ export function CartView({ siteSettings }: CartViewProps) {
           <ul aria-label="Sản phẩm trong giỏ hàng" className="divide-y divide-border">
             {checkedLines.map(({ item, isInvalid, invalidReason, needsConfirmation }) => (
               <CartLineItem
-                key={item.productId}
+                key={`${item.productId}:${item.variantId ?? ""}`}
                 item={item}
                 isInvalid={isInvalid}
                 invalidReason={invalidReason}
                 needsConfirmation={needsConfirmation}
-                onQuantityChange={(quantity) => updateQuantity(item.productId, quantity)}
-                onRemove={() => removeItem(item.productId)}
+                onQuantityChange={(quantity) => updateQuantity(item.productId, quantity, item.variantId)}
+                onRemove={() => removeItem(item.productId, item.variantId)}
               />
             ))}
           </ul>

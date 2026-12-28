@@ -40,6 +40,8 @@ const orderDetailRowSchema = z.object({
       id: z.string().uuid(),
       product_id: z.string().uuid(),
       product_name: z.string(),
+      variant_id: z.string().uuid().nullable(),
+      variant_label: z.string().nullable(),
       product_price: amountSchema,
       quantity: z.number().int().safe().positive(),
       line_total: amountSchema,
@@ -48,7 +50,7 @@ const orderDetailRowSchema = z.object({
 });
 
 const ORDER_DETAIL_SELECT =
-  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total)";
+  "id, order_code, user_id, customer_name, phone, email, shipping_address, note, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at, updated_at, order_items(id, product_id, product_name, product_price, quantity, line_total, variant_id, variant_label)";
 
 function mapOrderDetail(value: unknown): OrderDetail | null {
   if (value === null) return null;
@@ -81,6 +83,8 @@ function mapOrderDetail(value: unknown): OrderDetail | null {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
+      variantId: item.variant_id,
+      variantLabel: item.variant_label,
       productPrice: item.product_price,
       quantity: item.quantity,
       lineTotal: item.line_total,

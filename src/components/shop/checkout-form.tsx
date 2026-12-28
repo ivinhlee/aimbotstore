@@ -49,6 +49,7 @@ type CheckoutFormProps = {
 
 type PreviewItem = {
   productId: string;
+  variantId?: string | null;
   quantity: number;
 };
 
@@ -113,14 +114,10 @@ function parseCartSignature(signature: string): PreviewItem[] {
 
   const items: PreviewItem[] = [];
   for (const entry of signature.split("|")) {
-    const separator = entry.lastIndexOf(":");
-    if (separator <= 0) continue;
-
-    const productId = entry.slice(0, separator);
-    const quantity = Number(entry.slice(separator + 1));
+    const [productId, variantId, rawQuantity] = entry.split(":");
+    const quantity = Number(rawQuantity);
     if (!productId || !Number.isInteger(quantity) || quantity < 1) continue;
-
-    items.push({ productId, quantity });
+    items.push({ productId, ...(variantId ? { variantId } : {}), quantity });
   }
 
   return items;
@@ -277,6 +274,7 @@ function CheckoutLineRow({ line }: { line: CheckoutLine }) {
           <p className="mt-1 font-mono text-xs text-muted-foreground">
             {line.quantity} <span aria-hidden="true">×</span> {formatVND(line.unitPrice)}
           </p>
+          {line.variantLabel ? <p className="mt-1 break-words text-xs text-muted-foreground">{line.variantLabel}</p> : null}
         </div>
         <p className="shrink-0 font-mono text-sm tabular-nums">{formatVND(line.lineTotal)}</p>
       </div>
@@ -317,8 +315,8 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
   const tokenRef = useRef<string | null>(null);
   const tokenSignatureRef = useRef<string | null>(null);
 
-  // Khóa giỏ (productId:quantity) — ổn định qua các lần render khi giỏ không đổi.
-  const cartSignature = items.map((item) => `${item.productId}:${item.quantity}`).join("|");
+  // Khóa giỏ theo sản phẩm và biến thể — ổn định qua các lần render khi giỏ không đổi.
+  const cartSignature = items.map((item) => `${item.productId}:${item.variantId ?? ""}:${item.quantity}`).join("|");
   const previewItems = useMemo(() => parseCartSignature(cartSignature), [cartSignature]);
   const requestKey = `${cartSignature}#${previewNonce}#${voucherCode ?? ""}`;
 
@@ -832,7 +830,7 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
               {summary ? <>
               <ul aria-label="Sản phẩm trong đơn hàng" className="mt-5 divide-y divide-border">
                 {summary.lines.map((line) => (
-                  <CheckoutLineRow key={line.productId} line={line} />
+                  <CheckoutLineRow key={`${line.productId}:${line.variantId ?? ""}`} line={line} />
                 ))}
               </ul>
 

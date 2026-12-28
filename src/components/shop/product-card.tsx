@@ -42,7 +42,7 @@ export function ProductCard({
         href={`/product/${product.slug}`}
         className="group flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
       >
-        <div className="relative aspect-[4/5] overflow-hidden border border-border bg-muted transition-colors group-hover:border-champagne">
+        <div className="relative aspect-square overflow-hidden border border-border bg-muted transition-colors group-hover:border-champagne">
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}

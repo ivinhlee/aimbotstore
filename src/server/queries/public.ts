@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
 import { isSafeInternalPath, slugSchema } from "@/lib/validators/common";
+import { productOptionGroupsSchema, productVariantsRowSchema } from "@/lib/validators/product";
 import { createPublicClient } from "@/lib/supabase/public";
 import { DEFAULT_SITE_SETTINGS, HOME_LIMITS, PAGINATION } from "@/server/constants";
 import { escapeIlike } from "@/server/lib/filter-escape";
@@ -110,6 +111,8 @@ type ProductImageAltRow = {
   created_at: string;
 };
 type ProductDetailRow = {
+  option_groups: unknown;
+  product_variants: unknown;
   id: string;
   name: string;
   slug: string;
@@ -444,7 +447,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id, name, slug, description, price, sale_price, stock, specs, is_featured, created_at, categories(name, slug), brands(name, slug), product_images(id, storage_path, alt, sort_order, created_at)")
+    .select("id, name, slug, description, price, sale_price, stock, specs, is_featured, created_at, option_groups, product_variants(id, value_ids, stock, is_active, image_path), categories(name, slug), brands(name, slug), product_images(id, storage_path, alt, sort_order, created_at)")
     .eq("slug", safeSlug)
     .eq("is_active", true)
     .maybeSingle();
@@ -468,12 +471,15 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
     stock: row.stock,
     specs: mapSpecs(row.specs),
     isFeatured: row.is_featured,
+    optionGroups: productOptionGroupsSchema.parse(row.option_groups),
+    variants: productVariantsRowSchema.parse(row.product_variants).filter((variant) => variant.isActive),
     category: { name: row.categories.name, slug: row.categories.slug },
     brand: row.brands ? { name: row.brands.name, slug: row.brands.slug } : null,
     images: [...row.product_images]
       .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
       .map((image) => ({
         id: image.id,
+        storagePath: image.storage_path,
         url: safeMediaUrl(image.storage_path) ?? "",
         alt: image.alt,
         sortOrder: image.sort_order,
