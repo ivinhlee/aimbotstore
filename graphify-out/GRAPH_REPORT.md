@@ -1,7 +1,7 @@
-# Graph Report - project  (2026-12-28)
+# Graph Report - project  (2026-12-29)
 
 ## Corpus Check
-- 256 files · ~205,176 words
+- 256 files · ~205,337 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 12 file(s) not represented in the graph (top: .toml 6, (none) 2, .rules 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 117,618 input · 7,065 output
 
 ## Graph Freshness
-- Built from commit: `1995fbab`
+- Built from commit: `104822e7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -125,14 +125,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Backend Agent` --references--> `supabase/migrations/`  [INFERRED]
   .opencode/agents/backend.md → docs/ARCHITECTURE.md
-- `public.create_order()` --writes_to--> `strict`  [EXTRACTED]
-  supabase/migrations/202612280001_product_variants.sql → tsconfig.json
-- `public.admin_update_order_status()` --writes_to--> `strict`  [EXTRACTED]
-  supabase/migrations/202612280001_product_variants.sql → tsconfig.json
-- `public.admin_update_order_status()` --writes_to--> `strict`  [EXTRACTED]
-  supabase/migrations/202612280003_product_variant_edit_guard.sql → tsconfig.json
+- `handleTitleChange()` --calls--> `slugify()`  [EXTRACTED]
+  src/components/admin/editorial-form.tsx → src/lib/validators/common.ts
 - `handleUpload()` --calls--> `uploadMedia()`  [EXTRACTED]
   src/components/admin/editorial-form.tsx → src/server/actions/upload.ts
+- `handleUpload()` --calls--> `uploadMedia()`  [EXTRACTED]
+  src/components/admin/brand-manager.tsx → src/server/actions/upload.ts
+- `handleUpload()` --calls--> `uploadMedia()`  [EXTRACTED]
+  src/components/admin/category-manager.tsx → src/server/actions/upload.ts
 
 ## Import Cycles
 - None detected.
@@ -499,16 +499,16 @@ Nodes (3): item, { mockProductQuery, mockVoucherQuery, mockAdminClient }, produc
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `next` to `cart-view.tsx`, `queries/admin.ts`, `brand-manager.tsx`, `admin-products.ts`, `queries/public.ts`, `shop/page.tsx`, `admin-orders.ts`, `domain.ts`, `admin-catalog.ts`, `product-form.tsx`, `order-summary.tsx`, `[slug]/page.tsx`, `package.json`, `getCurrentUser`, `app/error.tsx`, `product-options-editor.tsx`, `actions/checkout.ts`, `dependencies`, `admin/orders/page.tsx`, `next`, `order-status-actions.tsx`, `CheckoutForm`, `admin-vouchers.ts`, `use-cart.ts`, `actions/auth.ts`, `react`, `src_lib_utils_cn`, `editorial/page.tsx`, `src/proxy.ts`, `upload.ts`, `shop-filters.tsx`, `global-error.tsx`, `createClient`, `opengraph-image.tsx`, `brand-manager.tsx`, `settings-form.tsx`, `account/layout.tsx`, `admin-settings.ts`, `products/new/page.tsx`, `safeMediaUrl`, `product-detail-purchase.tsx`, `editorial/[slug]/page.tsx`, `product-filters.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `ensureAdmin`, `(shop)/error.tsx`, `vouchers/page.tsx`, `admin/orders/[id]/page.tsx`, `checkout/page.tsx`?**
-  _High betweenness centrality (0.116) - this node is a cross-community bridge._
+  _High betweenness centrality (0.158) - this node is a cross-community bridge._
 - **What connects `Admin Brands Page`, `Admin Categories Page`, `Admin Orders Page` to the rest of the system?**
   _22 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `cart-view.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `react` to `cart-view.tsx`, `brand-manager.tsx`, `admin-products.ts`, `shop/page.tsx`, `next`, `admin-orders.ts`, `button.tsx`, `domain.ts`, `product-form.tsx`, `order-summary.tsx`, `[slug]/page.tsx`, `package.json`, `getCurrentUser`, `product-options-editor.tsx`, `dependencies`, `admin/orders/page.tsx`, `next`, `order-status-actions.tsx`, `CheckoutForm`, `dropdown-menu.tsx`, `use-cart.ts`, `actions/auth.ts`, `src_lib_utils_cn`, `editorial/page.tsx`, `upload.ts`, `shop-filters.tsx`, `select.tsx`, `brand-manager.tsx`, `settings-form.tsx`, `account/layout.tsx`, `table.tsx`, `products/new/page.tsx`, `product-detail-purchase.tsx`, `editorial/[slug]/page.tsx`, `product-filters.tsx`, `products/[id]/page.tsx`, `banners/page.tsx`, `ensureAdmin`, `vouchers/page.tsx`, `admin/orders/[id]/page.tsx`, `checkout/page.tsx`?**
-  _High betweenness centrality (0.090) - this node is a cross-community bridge._
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Should `queries/admin.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06451612903225806 - nodes in this community are weakly interconnected._
 - **Why does `zod` connect `common.ts` to `queries/admin.ts`, `helpers.ts`, `admin-products.ts`, `queries/public.ts`, `admin-orders.ts`, `admin-catalog.ts`, `product-form.tsx`, `package.json`, `getCurrentUser`, `actions/checkout.ts`, `dependencies`, `admin/orders/page.tsx`, `admin-vouchers.ts`, `actions/auth.ts`, `account.ts`, `upload.ts`, `createClient`, `settings-form.tsx`, `admin-settings.ts`, `settings.ts`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `202612220001_schema.sql` be split into smaller, more focused modules?**
   _Cohesion score 0.1425287356321839 - nodes in this community are weakly interconnected._

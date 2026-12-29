@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1798458550.5065222,
-    "seen": 1798459493.461478,
-    "ast_hash": "385fc6bb653f5eca74388d5df7986348",
+    "mtime": 1798532355.1432803,
+    "seen": 1798532370.071343,
+    "ast_hash": "d3f8ef18aa3dd7554391ec2be7597ad2",
     "semantic_hash": ""
   },
   "docs/TASKS_ARCHIVE.md": {
@@ -1411,9 +1411,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/voucher-manager.tsx": {
-    "mtime": 1798227578.8978994,
-    "seen": 1798260634.3774893,
-    "ast_hash": "d0d74c768bdb912edfd10a03018d1c0b",
+    "mtime": 1798532279.7343223,
+    "seen": 1798532370.0710392,
+    "ast_hash": "e1fd4e46ac8e04030be6ff6ebc82dd77",
     "semantic_hash": ""
   },
   "src/components/shop/editorial-strip.tsx": {
