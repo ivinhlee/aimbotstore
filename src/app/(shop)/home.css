@@ -1,0 +1,14 @@
+:has(> #main-content [data-aimbot-home]) > header {
+  --background: #fff;
+  --border: #e5e5e5;
+  --foreground: #111;
+  --muted-foreground: #525252;
+  --popover: #fff;
+  --popover-foreground: #111;
+  --primary: #a63f14;
+  --ring: #a63f14;
+}
+
+:has(> #main-content [data-aimbot-home]) > header a[href="/"] > .bg-champagne {
+  background-color: #f36b2b;
+}

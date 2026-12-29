@@ -57,7 +57,7 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
     <section
       aria-label="Banner khuyến mãi"
       aria-roledescription="băng chuyền"
-      className="relative bg-obsidian text-ivory"
+      className="relative bg-white text-[#111111]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -83,23 +83,23 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
               ) : null}
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/40 to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-white via-white/45 to-transparent"
               />
               <div className="relative mt-auto w-full px-6 pb-12 sm:px-10 md:pb-16 lg:px-14">
-                <p className="flex items-center gap-3 font-mono text-[0.65rem] tracking-[0.22em] text-champagne">
-                  <span aria-hidden="true" className="h-px w-8 bg-champagne" />
+                <p className="flex items-center gap-3 font-mono text-xs tracking-[0.22em] text-[#b94313]">
+                  <span aria-hidden="true" className="h-px w-8 bg-[#f36b2b]" />
                   AIMBOT · ƯU ĐÃI
                 </p>
                 <h2 className="mt-4 max-w-3xl font-display text-[clamp(2.4rem,7vw,5rem)] leading-[1.02] font-medium tracking-[-0.03em]">
                   {banner.title}
                 </h2>
                 {banner.subtitle?.trim() ? (
-                  <p className="mt-4 max-w-xl text-sm leading-7 text-ivory/80 sm:text-base">
+                  <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-700 sm:text-base">
                     {banner.subtitle}
                   </p>
                 ) : null}
                 {banner.href ? (
-                  <span className="mt-7 inline-flex min-h-12 items-center gap-3 bg-ivory px-6 text-sm font-medium tracking-[0.04em] text-obsidian transition-colors group-hover:bg-champagne">
+                  <span className="mt-7 inline-flex min-h-12 items-center gap-3 bg-[#f36b2b] px-6 text-sm font-semibold text-[#111111] transition-colors group-hover:bg-[#ff8b52]">
                     Khám phá ngay
                     <ArrowUpRight aria-hidden="true" className="size-4" />
                   </span>
@@ -133,8 +133,8 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
                 aria-label={`Chuyển đến banner ${i + 1}: ${banner.title}`}
                 aria-current={i === index}
                 onClick={() => goTo(i)}
-                className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne ${
-                  i === index ? "w-7 bg-champagne" : "w-2 bg-ivory/40 hover:bg-ivory/70"
+                className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f36b2b] ${
+                  i === index ? "w-7 bg-[#f36b2b]" : "w-2 bg-neutral-400 hover:bg-neutral-600"
                 }`}
               />
             ))}
@@ -144,7 +144,7 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
               type="button"
               aria-label="Banner trước"
               onClick={() => goTo(index - 1)}
-              className="inline-flex size-11 items-center justify-center border border-ivory/30 text-ivory transition-colors hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne"
+              className="inline-flex size-11 items-center justify-center border border-neutral-400 text-[#111111] transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f36b2b]"
             >
               <ChevronLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
             </button>
@@ -152,7 +152,7 @@ export function HeroBanner({ banners }: { banners: BannerItem[] }) {
               type="button"
               aria-label="Banner tiếp theo"
               onClick={() => goTo(index + 1)}
-              className="inline-flex size-11 items-center justify-center border border-ivory/30 text-ivory transition-colors hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-champagne"
+              className="inline-flex size-11 items-center justify-center border border-neutral-400 text-[#111111] transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f36b2b]"
             >
               <ChevronRight aria-hidden="true" className="size-5" strokeWidth={1.5} />
             </button>

@@ -154,6 +154,23 @@ Thiết kế chung đã chốt với architect cho T-802–806
 
 **Verify T-803–806:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, integration và E2E liên quan trên môi trường test, QA độc lập. Kiểm tra responsive và tiếng Việt. Không tự deploy hay chạy migration trên production.
 
+### T-810 — Redesign storefront với Impeccable
+- **Owner:** frontend; boss điều phối; QA review độc lập.
+- **Trạng thái:** IN_PROGRESS
+- **attempts:** 1/2
+- **Mục tiêu:** Thay visual world hiện tại cho storefront theo hướng mới, giữ sản phẩm, nội dung thật, chức năng và luồng mua hàng.
+- **Phạm vi/file:** `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/surfaces/**`, `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/components/shop/**`, `src/components/shared/**`, `public/**` khi cần asset được cấp phép; không redesign `/admin` trong task này.
+- **Acceptance criteria:**
+  - [x] Chốt Loadout Album qua Impeccable decision round; comp-first, nền trắng/cam, hướng ATK precision × luxury restraint.
+  - [x] Chốt mẫu 3 Collaboration Story: Hero → TenZ → album gear → danh mục.
+  - [x] Dựng trang chủ theo mẫu 3 và dùng GSAP cho chuyển động theo cuộn. Có đường mua nhanh, ảnh sản phẩm lấy từ dữ liệu hiện có, ảnh chiến dịch thay riêng, và chế độ giảm chuyển động.
+  - [ ] Áp dụng nhất quán trên home, shop/listing, product detail, cart, checkout, account/order surfaces; không thay behavior nghiệp vụ.
+  - [ ] Dùng đúng assets/claims được phép; hỗ trợ mobile/desktop, keyboard/accessibility và đầy đủ dấu tiếng Việt.
+  - [ ] Rendered review ở viewport chính, sửa lỗi phát hiện được; QA PASS.
+- **Verify:** Impeccable shot/detect, `npm run lint`, `npm run typecheck`, `npm run build`; smoke storefront và QA review.
+- **Ghi chú:** Người dùng đã xác nhận audience gồm game thủ và người mới build setup; positioning ưu tiên trải nghiệm premium, đáng tin; hợp tác TenZ đã chốt và có quyền dùng assets, nhưng tên/asset cụ thể sẽ gửi sau. Hướng Loadout Album giữ nền trắng `#FFFFFF` + cam `#F36B2B`. Mẫu Collaboration Story đã được chọn cho trang chủ. Devops đã thêm GSAP.
+- **Review trang chủ:** QA PASS sau khi giữ đủ các nhóm sản phẩm nổi bật, trả khung ảnh về hình vuông và sửa tương phản. Lint, typecheck và build qua. Render local desktop/mobile, kiểm tra lại mobile với giảm chuyển động bật/tắt và không có lỗi console. Chưa xác minh bàn phím, chưa có ảnh TenZ được cấp phép trong repo. Phần storefront còn lại tiếp tục trong T-810.
+
 ## Phase 3 — Storefront, Auth, Account
 
 > Backend nền trước (T-301 → T-304), frontend chạy song song khi task backend tương ứng xong. Không giao 2 worker cùng sửa 1 file: `(shop)/layout.tsx` chỉ frontend sửa (T-313 được sửa để bọc `CartProvider`).

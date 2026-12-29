@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, PackageOpen } from "lucide-react";
 import { EmptyState } from "@/components/shop/empty-state";
 import { EditorialStrip } from "@/components/shop/editorial-strip";
-import { FeaturedTabs, type FeaturedTab } from "@/components/shop/featured-tabs";
 import { HeroBanner } from "@/components/shop/hero-banner";
+import { HomeGearAlbum } from "@/components/shop/home-gear-album";
+import { HomeCollaborationStory } from "@/components/shop/home-collaboration-story";
+import { HomeScrollMotion } from "@/components/shop/home-scroll-motion";
+import { Price } from "@/components/shop/price";
 import { ProductGrid } from "@/components/shop/product-grid";
 import { SectionHeading } from "@/components/shop/section-heading";
 import { TrustStrip } from "@/components/shop/trust-strip";
@@ -15,6 +19,7 @@ import {
   getHomeData,
   getPublishedEditorialPosts,
 } from "@/server/queries/public";
+import "./home.css";
 
 export const metadata: Metadata = {
   title: "Gaming gear tinh tuyển",
@@ -59,24 +64,35 @@ const brandPillars = [
 
 export default async function HomePage() {
   return (
-    <div>
-      <Suspense fallback={<HeroFallback />}>
-        <HeroSection />
-      </Suspense>
-      <Suspense fallback={null}>
-        <FeaturedSection />
-      </Suspense>
-      <Suspense fallback={null}>
-        <EditorialSection />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CollectionsSection />
-      </Suspense>
-      <Suspense fallback={null}>
-        <AboutSection />
-      </Suspense>
-      <TrustStrip />
-    </div>
+    <HomeScrollMotion>
+      <div data-aimbot-home className="bg-white text-[#111111] [--accent:#f36b2b] [--background:#fff] [--border:#e5e5e5] [--card:#fff] [--foreground:#111] [--muted:#f5f5f5] [--muted-foreground:#525252] [--primary:#a63f14] [--primary-foreground:#fff] [--ring:#a63f14]">
+        <Suspense fallback={<HeroFallback />}>
+          <HeroSection />
+        </Suspense>
+        <HomeCollaborationStory />
+        <Suspense fallback={null}>
+          <FeaturedSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NewestSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CampaignSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <EditorialSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AboutSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CategorySection />
+        </Suspense>
+        <div className="[&_.bg-champagne]:bg-[#f36b2b] [&_.text-champagne]:text-[#f36b2b]">
+          <TrustStrip />
+        </div>
+      </div>
+    </HomeScrollMotion>
   );
 }
 
@@ -84,92 +100,90 @@ function HeroFallback() {
   return (
     <div
       aria-hidden="true"
-      className="aspect-[4/5] w-full bg-obsidian sm:aspect-[16/10] md:aspect-[16/6]"
+      className="aspect-[4/5] w-full bg-white sm:aspect-[16/10] md:aspect-[16/6]"
     />
   );
 }
 
 async function HeroSection() {
-  const banners = await getActiveBanners();
-  if (banners.length === 0) {
-    return (
-      <section
-        aria-labelledby="home-title"
-        className="relative isolate flex min-h-[min(74vh,48rem)] flex-col justify-center overflow-hidden border-b border-border bg-obsidian py-20 text-ivory sm:py-28"
-      >
-        <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-          <p className="flex items-center gap-3 font-mono text-[0.65rem] tracking-[0.22em] text-champagne sm:text-xs">
-            <span aria-hidden="true" className="h-px w-8 bg-champagne" />
-            GAMING GEAR · TUYỂN CHỌN TINH TẾ
-          </p>
+  const { featured } = await getHomeData();
+  const product = featured[0];
+  return (
+    <section
+      aria-labelledby="home-title"
+      className="border-b border-neutral-200 bg-white text-[#111111]"
+    >
+      <div className="mx-auto grid min-h-[min(76vh,52rem)] w-full max-w-7xl items-center gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12 lg:px-10">
+        <div>
           <h1
             id="home-title"
-            className="mt-7 max-w-4xl font-display text-[clamp(3.2rem,12vw,7.5rem)] leading-[0.95] font-medium tracking-[-0.035em]"
+            className="mt-6 max-w-2xl font-display text-[clamp(3rem,7vw,6.25rem)] leading-[0.92] tracking-[-0.045em]"
           >
-            Chính xác trong
-            <br />
-            từng chuyển động.
+            Thiết bị gaming cho sự <span className="text-[#f36b2b]">chính xác.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-sm leading-7 text-ivory/75 sm:text-base sm:leading-8">
-            Khám phá gaming gear hiệu năng cao, được tuyển chọn cho những phiên
-            chơi tập trung và khác biệt.
+          <p className="mt-6 max-w-lg text-base leading-7 text-neutral-700">
+            Khám phá gaming gear được chọn lọc cho khả năng kiểm soát và cảm
+            giác nhất quán trong từng trận đấu.
           </p>
-          <div className="mt-9 flex flex-col gap-3 min-[420px]:flex-row">
+          <div className="mt-8 flex flex-wrap gap-3">
             <Link
               href="/shop"
-              className="inline-flex min-h-12 items-center justify-center gap-3 bg-ivory px-6 text-sm font-medium tracking-[0.04em] text-obsidian transition-colors hover:bg-champagne focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+              className="inline-flex min-h-12 items-center gap-3 bg-[#f36b2b] px-5 text-sm font-semibold text-[#111111] transition-colors hover:bg-[#ff8b52] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f36b2b]"
             >
-              Khám phá cửa hàng
+              Mua sắm ngay
               <ArrowUpRight aria-hidden="true" className="size-4" />
             </Link>
             <Link
-              href="/track-order"
-              className="inline-flex min-h-12 items-center justify-center gap-3 border border-ivory/30 px-6 text-sm font-medium tracking-[0.04em] text-ivory transition-colors hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+              href="/shop?sort=featured"
+              className="inline-flex min-h-12 items-center gap-3 border border-[#111111] px-5 text-sm font-semibold transition-colors hover:bg-[#111111] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f36b2b]"
             >
-              Tra cứu đơn hàng
+              Xem gear nổi bật
             </Link>
           </div>
+          {product ? (
+            <p className="mt-8 text-sm text-neutral-600">
+              Đang xem <span className="font-semibold text-[#111111]">{product.name}</span>
+              <span className="mx-2 text-[#f36b2b]">/</span>
+              <Price price={product.price} salePrice={product.salePrice} />
+            </p>
+          ) : null}
         </div>
-      </section>
-    );
-  }
-  return <HeroBanner banners={banners} />;
-}
-
-async function FeaturedSection() {
-  const { groups, fallback } = await getFeaturedGroups();
-  const tabs: FeaturedTab[] =
-    groups.length > 0
-      ? groups.slice(0, 4).map((group) => ({
-          id: group.id,
-          name: group.name,
-          description: group.description,
-          products: group.products,
-        }))
-      : fallback.length > 0
-        ? [{ id: "featured", name: "Nổi bật", description: null, products: fallback }]
-        : [];
-  if (tabs.length === 0) return null;
-
-  return (
-    <section
-      aria-labelledby="home-featured-heading"
-      className="border-b border-border py-14 sm:py-20"
-    >
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-        <SectionHeading
-          id="home-featured-heading"
-          eyebrow="NỔI BẬT"
-          title="Sản phẩm nổi bật"
-          description="Những thiết bị được aimbot chọn lọc cho độ chính xác và cảm giác sử dụng vượt trội."
-          action={{ href: "/shop?sort=featured", label: "Xem tất cả" }}
-        />
-        <div className="mt-9 sm:mt-12">
-          <FeaturedTabs tabs={tabs} />
+        <div className="relative aspect-square overflow-hidden bg-neutral-50">
+          {product?.imageUrl ? (
+            <Image
+              src={product.imageUrl}
+              alt={product.imageAlt.trim() || product.name}
+              fill
+              sizes="(min-width: 1024px) 58vw, 100vw"
+              loading="eager"
+              fetchPriority="high"
+              className="object-cover"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center font-mono text-xs tracking-[0.2em] text-neutral-500">
+              AIMBOT · GAMING GEAR
+            </div>
+          )}
+          <span aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 h-2 w-24 bg-[#f36b2b] sm:w-36" />
         </div>
       </div>
     </section>
   );
+}
+
+async function CampaignSection() {
+  const banners = await getActiveBanners();
+  if (banners.length === 0) return null;
+  return (
+    <section aria-label="Chiến dịch đang diễn ra" className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
+      <HeroBanner banners={banners} />
+    </section>
+  );
+}
+
+async function FeaturedSection() {
+  const { groups, fallback } = await getFeaturedGroups();
+  return <HomeGearAlbum products={groups[0]?.products ?? fallback} groups={groups} />;
 }
 
 async function EditorialSection() {
@@ -181,55 +195,45 @@ async function EditorialSection() {
   );
 }
 
-async function CollectionsSection() {
-  const { newest, categories } = await getHomeData();
+async function CategorySection() {
+  const { categories } = await getHomeData();
   const categoryShortcuts = categories.slice(0, MAX_CATEGORY_SHORTCUTS);
-  const newestProducts = newest.slice(0, 8);
-  const isEmpty = categoryShortcuts.length === 0 && newestProducts.length === 0;
-
   return (
     <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
       {categoryShortcuts.length > 0 ? (
         <section
           aria-labelledby="home-categories-heading"
-          className="border-b border-border py-14 sm:py-20"
+          data-home-story
+          className="border-t border-neutral-200 py-14 sm:py-20"
         >
           <SectionHeading
             id="home-categories-heading"
             eyebrow="DANH MỤC"
             title="Chọn theo phong cách chơi"
-            description="Từ chuột, bàn phím đến tai nghe — bắt đầu từ danh mục bạn cần cho trận đấu tiếp theo."
             action={{ href: "/shop", label: "Xem tất cả sản phẩm" }}
           />
           <ul
             role="list"
+            data-home-reveal
             className="mt-9 grid grid-cols-1 gap-3 sm:mt-11 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
           >
-            {categoryShortcuts.map((category, index) => (
+            {categoryShortcuts.map((category) => (
               <li key={category.id} className="h-full">
                 <Link
                   href={`/shop?category=${category.slug}`}
-                  className="group flex h-full min-h-40 flex-col justify-between gap-6 border border-border bg-card p-5 transition-colors hover:border-champagne focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-44 sm:p-6"
+                  className="group flex h-full min-h-40 flex-col justify-between gap-6 border border-neutral-200 bg-white p-5 transition-colors hover:border-[#f36b2b] hover:bg-orange-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f36b2b] sm:min-h-44 sm:p-6"
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <span
-                      aria-hidden="true"
-                      className="font-mono text-[0.65rem] tracking-[0.2em] text-muted-foreground"
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="size-4 shrink-0 text-primary transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                      strokeWidth={1.5}
-                    />
-                  </div>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 self-end text-[#b94313] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    strokeWidth={1.5}
+                  />
                   <div>
-                    <h3 className="font-display text-[1.65rem] leading-tight font-medium tracking-[-0.01em] text-foreground sm:text-2xl">
+                    <h3 className="font-display text-[1.65rem] leading-tight font-medium tracking-[-0.01em] text-[#111111] sm:text-2xl">
                       {category.name}
                     </h3>
                     {category.description?.trim() ? (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-muted-foreground sm:text-sm">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-neutral-600 sm:text-sm">
                         {category.description.trim()}
                       </p>
                     ) : null}
@@ -240,7 +244,17 @@ async function CollectionsSection() {
           </ul>
         </section>
       ) : null}
+    </div>
+  );
+}
 
+async function NewestSection() {
+  const { newest, categories } = await getHomeData();
+  const newestProducts = newest.slice(0, 8);
+  const isEmpty = categories.length === 0 && newestProducts.length === 0;
+
+  return (
+    <div className="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
       {newestProducts.length > 0 ? (
         <section
           aria-labelledby="home-newest-heading"
@@ -283,10 +297,10 @@ async function AboutSection() {
   return (
     <div className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
       <section aria-labelledby="home-about-heading">
-        <div className="overflow-hidden bg-forest px-6 py-12 text-ivory sm:px-10 sm:py-16 lg:px-14">
+        <div className="overflow-hidden bg-[#111111] px-6 py-12 text-white sm:px-10 sm:py-16 lg:px-14">
           <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
             <div>
-              <p className="font-mono text-[0.65rem] font-medium tracking-[0.22em] text-champagne">
+              <p className="font-mono text-[0.65rem] font-medium tracking-[0.22em] text-[#f36b2b]">
                 TRIẾT LÝ AIMBOT
               </p>
               <h2
@@ -295,26 +309,26 @@ async function AboutSection() {
               >
                 Thiết bị đúng, cho từng thao tác có chủ đích.
               </h2>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-ivory/75 sm:text-base sm:leading-8">
+              <p className="mt-5 max-w-xl text-sm leading-7 text-neutral-300 sm:text-base sm:leading-8">
                 aimbot tin rằng một bộ gear tốt không cần ồn ào. Mỗi sản phẩm
                 đều được chọn lọc dựa trên độ hoàn thiện, cảm giác sử dụng và sự
                 ổn định trong những phút giây quan trọng nhất.
               </p>
-              <p className="mt-4 max-w-xl text-sm leading-7 text-ivory/75 sm:text-base sm:leading-8">
+              <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-300 sm:text-base sm:leading-8">
                 Từ lúc chọn thiết bị đến khi đơn hàng được giao tới tay, mọi chi
                 tiết đều được chuẩn bị để bạn tập trung trọn vẹn vào trận đấu.
               </p>
               <div className="mt-8 flex flex-col gap-3 min-[420px]:flex-row">
                 <Link
                   href="/shop"
-                  className="inline-flex min-h-12 items-center justify-center gap-3 bg-ivory px-6 text-sm font-medium tracking-[0.04em] text-obsidian transition-colors hover:bg-ivory/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+                  className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#f36b2b] px-6 text-sm font-medium tracking-[0.04em] text-[#111111] transition-colors hover:bg-[#ff8b52] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f36b2b]"
                 >
                   Khám phá bộ sưu tập
                   <ArrowUpRight aria-hidden="true" className="size-4" />
                 </Link>
                 <Link
                   href="/track-order"
-                  className="inline-flex min-h-12 items-center justify-center border border-ivory/30 px-6 text-sm font-medium tracking-[0.04em] text-ivory transition-colors hover:bg-ivory/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-champagne"
+                  className="inline-flex min-h-12 items-center justify-center border border-white/30 px-6 text-sm font-medium tracking-[0.04em] text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f36b2b]"
                 >
                   Tra cứu đơn hàng
                 </Link>
@@ -323,20 +337,20 @@ async function AboutSection() {
 
             <ul
               role="list"
-              className="border-t border-ivory/15 lg:border-t-0 lg:border-l lg:pl-12"
+              className="border-t border-white/15 lg:border-t-0 lg:border-l lg:pl-12"
             >
               {brandPillars.map((pillar) => (
                 <li
                   key={pillar.index}
-                  className="border-b border-ivory/15 py-5 last:border-b-0 last:pb-0 lg:py-6"
+                  className="border-b border-white/15 py-5 last:border-b-0 last:pb-0 lg:py-6"
                 >
-                  <p className="font-mono text-[0.65rem] font-medium tracking-[0.2em] text-champagne">
+                  <p className="font-mono text-[0.65rem] font-medium tracking-[0.2em] text-[#f36b2b]">
                     {pillar.index}
                   </p>
                   <h3 className="mt-2 font-display text-2xl leading-tight font-medium tracking-[-0.01em]">
                     {pillar.title}
                   </h3>
-                  <p className="mt-2 max-w-md text-sm leading-7 text-ivory/75">
+                  <p className="mt-2 max-w-md text-sm leading-7 text-neutral-300">
                     {pillar.description}
                   </p>
                 </li>
