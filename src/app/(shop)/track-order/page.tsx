@@ -1,6 +1,7 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { Suspense } from "react";
 import { LookupOrderForm } from "@/components/shop/lookup-order-form";
+import "../purchase-theme.css";
 
 const TRACK_ORDER_DESCRIPTION =
   "Tra cứu đơn hàng aimbot bằng mã đơn và số điện thoại đã dùng khi đặt hàng — xem lại trạng thái giao hàng và thanh toán bất cứ lúc nào.";
@@ -70,7 +71,7 @@ function LookupOrderFallback() {
 
 export default function TrackOrderPage({ searchParams }: TrackOrderPageProps) {
   return (
-    <section className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+    <section className="purchase-theme mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
       <div className="mx-auto max-w-3xl">
         <p className="font-mono text-[0.65rem] tracking-[0.22em] text-champagne">
           AIMBOT / THEO DÕI ĐƠN HÀNG

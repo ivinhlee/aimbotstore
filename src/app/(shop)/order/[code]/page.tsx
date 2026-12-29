@@ -8,6 +8,7 @@ import { orderCodeSchema } from "@/lib/validators/common";
 import { getOrderForConfirmation } from "@/server/queries/orders";
 import { getSiteSettings } from "@/server/queries/public";
 import { notFound } from "next/navigation";
+import "../../purchase-theme.css";
 
 // Trang xác nhận đơn là riêng tư (cookie/token hoặc chủ đơn) — không index.
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
   if (!order) {
     const lookupHref = `/track-order?code=${encodeURIComponent(parsedCode.data)}`;
     return (
-      <section className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
+      <section className="purchase-theme mx-auto w-full max-w-3xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
         <p className="font-mono text-[0.65rem] tracking-[0.22em] text-champagne">
           AIMBOT / BẢO MẬT ĐƠN HÀNG
         </p>
@@ -42,7 +43,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
           </p>
           <Link
             href={lookupHref}
-            className="mt-7 inline-flex min-h-11 items-center gap-3 bg-forest px-5 text-sm font-medium text-ivory transition-colors hover:bg-forest/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="mt-7 inline-flex min-h-11 items-center gap-3 bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Xác minh bằng số điện thoại
             <ArrowRight aria-hidden="true" className="size-4" />
@@ -57,7 +58,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
     order.paymentMethod === "bank_transfer" ? await getSiteSettings() : null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+    <section className="purchase-theme mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
       <div className="mb-8 border-b border-border pb-7 sm:mb-10 sm:flex sm:items-end sm:justify-between sm:gap-8">
         <div>
           <p className="font-mono text-[0.65rem] tracking-[0.22em] text-champagne">
@@ -78,14 +79,14 @@ export default async function OrderPage({ params }: OrderPageProps) {
       {siteSettings ? (
         <section
           aria-labelledby="bank-transfer-heading"
-          className="mb-8 border border-forest/25 bg-forest/[0.045] p-5 sm:mb-10 sm:p-8"
+          className="mb-8 border border-primary/25 bg-secondary p-5 sm:mb-10 sm:p-8"
         >
           <div className="flex items-start gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center border border-forest/20 bg-background text-forest">
+            <span className="flex size-11 shrink-0 items-center justify-center border border-primary/25 bg-background text-[#b94313]">
               <Landmark aria-hidden="true" className="size-5" strokeWidth={1.5} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[0.65rem] tracking-[0.18em] text-forest">
+              <p className="font-mono text-xs tracking-[0.18em] text-[#b94313]">
                 THANH TOÁN CHUYỂN KHOẢN
               </p>
               <h2 id="bank-transfer-heading" className="mt-1 font-display text-2xl font-medium sm:text-3xl">
@@ -96,7 +97,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
               </p>
 
               {siteSettings.bankName || siteSettings.bankAccountNumber || siteSettings.bankAccountHolder ? (
-                <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-forest/15 pt-5 sm:grid-cols-2">
+                <dl className="mt-6 grid gap-x-8 gap-y-4 border-t border-primary/20 pt-5 sm:grid-cols-2">
                   <div>
                     <dt className="text-xs text-muted-foreground">Ngân hàng</dt>
                     <dd className="mt-1 font-medium">{siteSettings.bankName || "Đang cập nhật"}</dd>
@@ -113,15 +114,15 @@ export default async function OrderPage({ params }: OrderPageProps) {
                   </div>
                 </dl>
               ) : (
-                <p className="mt-5 border-t border-forest/15 pt-4 text-sm text-muted-foreground">
+                <p className="mt-5 border-t border-primary/20 pt-4 text-sm text-muted-foreground">
                   Thông tin ngân hàng hiện chưa được cấu hình. Vui lòng liên hệ shop trước khi chuyển khoản.
                 </p>
               )}
 
-              <dl className="mt-5 border-t border-forest/15 pt-4">
+              <dl className="mt-5 border-t border-primary/20 pt-4">
                 <div>
                   <dt className="text-xs text-muted-foreground">Nội dung chuyển khoản</dt>
-                  <dd className="mt-1 font-mono font-semibold tracking-wide text-forest">
+                  <dd className="mt-1 font-mono font-semibold tracking-wide text-[#b94313]">
                     {view.orderCode}
                   </dd>
                 </div>
@@ -132,7 +133,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
                   href={siteSettings.bankQrUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-5 inline-flex min-h-11 items-center border-b border-forest/40 text-sm font-medium text-forest underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="mt-5 inline-flex min-h-11 items-center border-b border-primary/50 text-sm font-medium text-[#b94313] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   Mở mã QR chuyển khoản
                 </a>
@@ -147,7 +148,7 @@ export default async function OrderPage({ params }: OrderPageProps) {
         Muốn xem lại đơn sau này? Hãy dùng mã đơn và số điện thoại đặt hàng tại{" "}
         <Link
           href={`/track-order?code=${encodeURIComponent(view.orderCode)}`}
-          className="font-medium text-forest underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="font-medium text-[#b94313] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           trang tra cứu đơn hàng
         </Link>

@@ -15,7 +15,7 @@ type OrdersListProps = {
 
 const paymentStatusStyles: Record<PaymentStatus, string> = {
   unpaid: "border-champagne/50 bg-champagne/10 text-foreground",
-  paid: "border-forest/30 bg-forest/10 text-forest",
+  paid: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
   failed: "border-destructive/35 bg-destructive/10 text-destructive",
 };
 
@@ -30,7 +30,7 @@ export function OrdersList({ items, page, totalPages, total }: OrdersListProps) 
         </p>
         <Link
           href="/shop"
-          className="mt-6 inline-flex min-h-11 items-center gap-3 bg-forest px-5 text-xs font-semibold tracking-[0.12em] text-ivory transition-colors hover:bg-obsidian focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-6 inline-flex min-h-11 items-center gap-3 bg-primary px-5 text-xs font-semibold tracking-[0.12em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           KHÁM PHÁ SẢN PHẨM
           <ArrowRight aria-hidden="true" className="size-4" />

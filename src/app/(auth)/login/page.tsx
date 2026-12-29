@@ -35,10 +35,7 @@ async function LoginContent({ searchParams }: { searchParams: LoginSearchParams 
 
   return (
     <>
-      <p className="text-[0.68rem] font-semibold tracking-[0.22em] text-muted-foreground">
-        TÀI KHOẢN CỦA BẠN
-      </p>
-      <h1 className="mt-3 font-display text-4xl font-medium tracking-[-0.02em] sm:text-5xl">
+      <h1 className="font-display text-4xl font-medium tracking-[-0.02em] sm:text-5xl">
         Chào mừng trở lại.
       </h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">

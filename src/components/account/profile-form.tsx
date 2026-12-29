@@ -138,7 +138,7 @@ export function ProfileForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-12 items-center justify-center gap-3 bg-forest px-6 text-xs font-semibold tracking-[0.14em] text-ivory transition-colors hover:bg-obsidian focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-65"
+          className="inline-flex min-h-12 items-center justify-center gap-3 bg-primary px-6 text-xs font-semibold tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-65"
         >
           {pending ? "ĐANG LƯU…" : "LƯU THAY ĐỔI"}
           {!pending ? <span aria-hidden="true">↗</span> : null}

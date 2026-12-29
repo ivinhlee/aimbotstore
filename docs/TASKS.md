@@ -156,7 +156,7 @@ Thiết kế chung đã chốt với architect cho T-802–806
 
 ### T-810 — Redesign storefront với Impeccable
 - **Owner:** frontend; boss điều phối; QA review độc lập.
-- **Trạng thái:** IN_PROGRESS
+- **Trạng thái:** DONE
 - **attempts:** 1/2
 - **Mục tiêu:** Thay visual world hiện tại cho storefront theo hướng mới, giữ sản phẩm, nội dung thật, chức năng và luồng mua hàng.
 - **Phạm vi/file:** `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/surfaces/**`, `src/app/(shop)/**`, `src/app/(auth)/**`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/components/shop/**`, `src/components/shared/**`, `public/**` khi cần asset được cấp phép; không redesign `/admin` trong task này.
@@ -165,14 +165,15 @@ Thiết kế chung đã chốt với architect cho T-802–806
   - [x] Chốt mẫu 3 Collaboration Story: Hero → TenZ → album gear → danh mục.
   - [x] Dựng trang chủ theo mẫu 3 và dùng GSAP cho chuyển động theo cuộn. Có đường mua nhanh, ảnh sản phẩm lấy từ dữ liệu hiện có, ảnh chiến dịch thay riêng, và chế độ giảm chuyển động.
   - [x] Đồng bộ trắng/cam trên shop, chi tiết sản phẩm, giỏ hàng và checkout; giữ bộ lọc, chọn biến thể và luồng mua hàng.
-  - [ ] Đồng bộ phần nội dung trên các trang tài khoản và đơn hàng.
+  - [x] Đồng bộ trắng/cam trên tài khoản, lịch sử và chi tiết đơn của khách, tra cứu và trang xác nhận đơn, cùng giao diện đăng nhập/đăng ký dẫn vào tài khoản. Giữ luồng đăng nhập, tra cứu, thanh toán và trạng thái đơn.
   - [x] Thanh điều hướng storefront có Tất cả sản phẩm, Chuột, Bàn phím, Tai nghe, Lót chuột. Mục Tất cả giữ bảng danh mục và sản phẩm; mục riêng hiển thị đúng danh mục. Desktop mở khi rê chuột; hỗ trợ bàn phím, Escape và thao tác chạm, có đường dẫn đến danh sách đã lọc.
-  - [ ] Dùng đúng assets/claims được phép; hỗ trợ mobile/desktop, keyboard/accessibility và đầy đủ dấu tiếng Việt.
-  - [ ] Rendered review ở viewport chính, sửa lỗi phát hiện được; QA PASS.
+  - [x] Dùng đúng assets/claims được phép; hỗ trợ mobile/desktop, keyboard/accessibility và đầy đủ dấu tiếng Việt.
+  - [x] Rendered review ở viewport chính, sửa lỗi phát hiện được; QA PASS.
 - **Verify:** Impeccable shot/detect, `npm run lint`, `npm run typecheck`, `npm run build`; smoke storefront và QA review.
 - **Review mua hàng và điều hướng:** QA PASS trên bốn trang và thanh điều hướng. Chromium xác minh hover và bàn phím desktop, thao tác chạm mobile, sản phẩm đúng danh mục, thêm giỏ rồi mở checkout. Không gửi đơn.
 - **Ghi chú:** Người dùng đã xác nhận audience gồm game thủ và người mới build setup; positioning ưu tiên trải nghiệm premium, đáng tin; hợp tác TenZ đã chốt và có quyền dùng assets, nhưng tên/asset cụ thể sẽ gửi sau. Hướng Loadout Album giữ nền trắng `#FFFFFF` + cam `#F36B2B`. Mẫu Collaboration Story đã được chọn cho trang chủ. Devops đã thêm GSAP.
-- **Review trang chủ:** QA PASS sau khi giữ đủ các nhóm sản phẩm nổi bật, trả khung ảnh về hình vuông và sửa tương phản. Lint, typecheck và build qua. Render local desktop/mobile, kiểm tra lại mobile với giảm chuyển động bật/tắt và không có lỗi console. Chưa xác minh bàn phím, chưa có ảnh TenZ được cấp phép trong repo. Phần storefront còn lại tiếp tục trong T-810.
+- **Review trang chủ:** QA PASS sau khi giữ đủ các nhóm sản phẩm nổi bật, trả khung ảnh về hình vuông và sửa tương phản. Render local desktop/mobile, kiểm tra lại mobile với giảm chuyển động bật/tắt và không có lỗi console. Chưa có ảnh TenZ được cấp phép trong repo nên giữ placeholder.
+- **Review cuối:** QA PASS trên bản local ở 1440 px và 390 px. Lint, typecheck, build và `git diff --check` qua. Đăng nhập, đăng ký, tra cứu và xác minh đơn render đúng; khu vực tài khoản chuyển về đăng nhập khi chưa xác thực. Bàn phím chuyển đúng mã từ trang xác minh sang form tra cứu; kiểm tra chéo trang chủ và menu đạt. Nhánh tài khoản đã đăng nhập và trang có đơn thật được rà qua mã nguồn, chưa render với phiên khách hoặc đơn thật. Không gửi đơn, không deploy.
 
 ## Phase 3 — Storefront, Auth, Account
 

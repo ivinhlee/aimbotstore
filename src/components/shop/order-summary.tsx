@@ -15,7 +15,7 @@ type OrderSummaryProps = {
 
 const paymentStatusStyles: Record<PaymentStatus, string> = {
   unpaid: "border-champagne/50 bg-champagne/10 text-foreground",
-  paid: "border-forest/30 bg-forest/10 text-forest",
+  paid: "border-emerald-700/30 bg-emerald-50 text-emerald-800",
   failed: "border-destructive/35 bg-destructive/10 text-destructive",
 };
 

@@ -13,3 +13,7 @@ Product photos and prices follow the catalog. The campaign uses a separate image
 Shop, product details, cart, and checkout use white surfaces, orange accents, and neutral borders. Keep error, stock, and payment states legible independently of color. Reuse the catalog images in square previews.
 
 The header gives direct access to all products and the four main gear categories. The desktop panel opens on hover or through its button. The all-products panel keeps the category index, while a category button previews only products in that category. Each panel links to its full listing. The mobile drawer provides the same destinations through touch.
+
+## Account and orders
+
+Account, sign-in, registration, and customer order views reuse the purchase palette and typography. Order and payment status labels keep their text and semantic colors. Order numbers and totals remain easy to scan, with primary actions using orange and dark text.

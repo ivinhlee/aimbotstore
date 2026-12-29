@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import "../(shop)/purchase-theme.css";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -8,14 +9,14 @@ export const metadata: Metadata = {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="purchase-theme flex min-h-screen flex-col">
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between border-b border-border/80 px-5 py-5 sm:px-8 lg:px-12">
         <Link
           href="/"
           aria-label="aimbot — về trang chủ"
           className="font-display text-3xl font-semibold leading-none tracking-[0.08em] text-foreground focus-visible:outline-offset-4"
         >
-          aimbot<span className="text-accent">.</span>
+          aimbot<span className="text-[#b94313]">.</span>
         </Link>
         <Link
           href="/shop"
@@ -34,7 +35,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <p className="font-display text-5xl font-medium leading-[1.08] tracking-[-0.025em] xl:text-6xl">
             Tập trung vào
             <br />
-            từng <span className="italic text-forest">chuyển động.</span>
+            từng <span className="italic text-[#f36b2b]">chuyển động.</span>
           </p>
           <p className="mt-7 max-w-sm text-sm leading-7 text-muted-foreground">
             Không gian dành cho những lựa chọn chính xác — từ thiết bị phù hợp
