@@ -1,0 +1,60 @@
+.purchase-theme,
+body:has(.purchase-theme) {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --primary: #f36b2b;
+  --primary-foreground: #111111;
+  --secondary: #fff0e8;
+  --secondary-foreground: #111111;
+  --muted: #f4f4f2;
+  --muted-foreground: #555555;
+  --accent: #fff0e8;
+  --accent-foreground: #111111;
+  --destructive: #b42318;
+  --border: #ddddda;
+  --input: #c9c9c4;
+  --ring: #b94313;
+}
+
+body:has(.purchase-theme),
+.purchase-theme {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+.purchase-theme :where(.bg-obsidian) {
+  background-color: #ffffff;
+}
+
+.purchase-theme :where(.text-obsidian, .text-ivory) {
+  color: #111111;
+}
+
+.purchase-theme :where(.text-primary, [class~="hover:text-primary"]:hover) {
+  color: #b94313;
+}
+
+.purchase-theme :where(.bg-ivory, .bg-champagne, .bg-forest) {
+  background-color: #f36b2b;
+}
+
+.purchase-theme :where(.text-champagne, .text-forest) {
+  color: #b94313;
+}
+
+.purchase-theme :where(.border-champagne, .border-forest) {
+  border-color: #f36b2b;
+}
+
+.purchase-theme :where(.border-obsidian) {
+  border-color: #111111;
+}
+
+.purchase-theme :where([class~="bg-champagne/10"]) {
+  background-color: rgb(243 107 43 / 10%);
+}

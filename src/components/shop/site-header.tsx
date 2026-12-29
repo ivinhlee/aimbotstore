@@ -31,34 +31,34 @@ export async function SiteHeader() {
   })));
 
   return (
-    <header className="relative z-10 border-b border-border/80 bg-background">
+    <header className="relative z-10 border-b border-neutral-200 bg-white text-[#111111]">
       {promoText && promoHref ? (
         <Link
           href={promoHref}
-          className="block bg-obsidian py-2 text-center text-xs tracking-[0.08em] text-ivory transition-colors hover:text-champagne focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-champagne"
+          className="block bg-[#111111] py-2 text-center text-xs tracking-[0.08em] text-white transition-colors hover:text-[#ff9a6c] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#ff9a6c]"
         >
           {promoText}
         </Link>
       ) : null}
-      <div className="mx-auto flex min-h-18 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <div className="mx-auto flex min-h-18 w-full max-w-[92rem] items-center justify-between gap-3 px-5 sm:px-8 lg:px-8 2xl:px-10">
         <Link
           href="/"
           aria-label="aimbot — về trang chủ"
           className="group inline-flex min-h-11 shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <span aria-hidden="true" className="h-7 w-px bg-champagne" />
-          <span className="font-display text-[1.9rem] leading-none font-semibold tracking-[0.04em] text-foreground">
+          <span aria-hidden="true" className="h-7 w-px bg-[#f36b2b]" />
+          <span className="font-display text-[1.9rem] leading-none font-semibold tracking-[0.04em] text-[#111111]">
             aimbot
           </span>
         </Link>
 
-        <nav aria-label="Điều hướng chính" className="hidden items-center gap-8 lg:flex">
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-5 xl:gap-7 lg:flex">
           {categories.length > 0 ? (
             <CategoryMegaMenu menus={categoryMenus} />
           ) : (
             <Link
               href="/shop"
-              className="min-h-11 content-center text-xs tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="min-h-11 content-center text-sm text-neutral-700 transition-colors hover:text-[#a63f14] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63f14]"
             >
               Cửa hàng
             </Link>
@@ -67,7 +67,7 @@ export async function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="min-h-11 content-center text-xs tracking-[0.12em] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              className="min-h-11 content-center text-sm text-neutral-700 transition-colors hover:text-[#a63f14] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63f14]"
             >
               {item.label}
             </Link>
@@ -77,7 +77,7 @@ export async function SiteHeader() {
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <Link
             href="/cart"
-            className="relative inline-flex size-11 items-center justify-center text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="relative inline-flex size-11 items-center justify-center text-[#111111] transition-colors hover:text-[#a63f14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f14]"
           >
             <ShoppingBag aria-hidden="true" className="size-5" strokeWidth={1.5} />
             <CartCount />
@@ -86,14 +86,14 @@ export async function SiteHeader() {
           <Sheet>
             <SheetTrigger
               aria-label="Mở menu điều hướng"
-              className="inline-flex size-11 items-center justify-center border border-border text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
+              className="inline-flex size-11 items-center justify-center border border-neutral-300 text-[#111111] transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f14] lg:hidden"
             >
               <Menu aria-hidden="true" className="size-5" strokeWidth={1.5} />
             </SheetTrigger>
             <SheetContent
               side="right"
               showCloseButton={false}
-              className="w-[min(88vw,24rem)] gap-0 border-l border-border bg-background p-0"
+              className="w-[min(88vw,24rem)] gap-0 border-l border-neutral-200 bg-white p-0 text-[#111111]"
             >
               <SheetHeader className="border-b border-border px-6 py-7">
                 <SheetTitle className="font-display text-3xl font-medium tracking-wide">
@@ -111,10 +111,11 @@ export async function SiteHeader() {
                 <span className="sr-only">Đóng menu</span>
               </SheetClose>
               <nav aria-label="Điều hướng trên thiết bị di động" className="px-6 py-3">
-                {categoryMenus.length > 0 ? <div className="border-b border-border/80 py-2"><CategoryMegaMenu menus={categoryMenus} mobile /></div> : <SheetClose render={<Link href="/shop" className="flex min-h-12 items-center border-b border-border/80 text-sm">Cửa hàng</Link>} />}
+                {categoryMenus.length > 0 ? <div className="border-b border-neutral-200 py-2"><CategoryMegaMenu menus={categoryMenus} mobile /></div> : <SheetClose nativeButton={false} render={<Link href="/shop" className="flex min-h-12 items-center border-b border-neutral-200 text-sm">Cửa hàng</Link>} />}
                 {navigation.map((item, index) => (
                   <SheetClose
                     key={item.href}
+                    nativeButton={false}
                     render={
                       <Link
                         href={item.href}
@@ -130,6 +131,7 @@ export async function SiteHeader() {
                   </SheetClose>
                 ))}
                 <SheetClose
+                  nativeButton={false}
                   render={
                     <Link
                       href="/cart"

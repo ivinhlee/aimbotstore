@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { CheckoutForm, type CheckoutPrefill } from "@/components/shop/checkout-form";
 import { getCurrentUser } from "@/server/auth";
 import { getSiteSettings } from "@/server/queries/public";
+import "../purchase-theme.css";
 
 const CHECKOUT_DESCRIPTION =
   "Hoàn tất đặt hàng aimbot: xác nhận thông tin nhận hàng, chọn phương thức thanh toán và kiểm tra lại giỏ hàng trước khi đặt.";
@@ -66,7 +67,7 @@ export default function CheckoutPage() {
   return (
     <section
       aria-labelledby="checkout-heading"
-      className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-20"
+      className="purchase-theme mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14 lg:px-10 lg:py-20"
     >
       <div className="border-b border-border pb-7 sm:pb-9">
         <Link

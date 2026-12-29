@@ -11,6 +11,7 @@ import { parseShopParams } from "@/lib/validators/shop";
 import { PAGINATION } from "@/server/constants";
 import { getBrands, getCategories, getShopProducts } from "@/server/queries/public";
 import type { ShopParams } from "@/types/domain";
+import "../purchase-theme.css";
 
 const SHOP_DESCRIPTION =
   "Khám phá chuột, bàn phím, tai nghe, lót chuột và phụ kiện gaming gear cao cấp tại aimbot. Lọc theo danh mục, thương hiệu, khoảng giá và sắp xếp theo nhu cầu.";
@@ -265,7 +266,7 @@ async function ShopResults({ searchParams }: ShopPageProps) {
 
 export default function ShopPage({ searchParams }: ShopPageProps) {
   return (
-    <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
+    <div className="purchase-theme mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10">
       <header className="border-b border-border pb-8 sm:pb-10">
         <p className="flex items-center gap-3 font-mono text-[0.65rem] tracking-[0.22em] text-primary sm:text-xs">
           <span aria-hidden="true" className="h-px w-8 bg-champagne" />

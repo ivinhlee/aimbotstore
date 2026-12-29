@@ -1,4 +1,5 @@
 import type { Metadata, ResolvingMetadata } from "next";
+import "../../purchase-theme.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -162,7 +163,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     : null;
 
   return (
-    <article className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
+    <article className="purchase-theme mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-12 lg:px-10">
       <Breadcrumb aria-label="Đường dẫn trang">
         <BreadcrumbList className="gap-1.5 text-xs tracking-[0.02em] sm:text-[0.8rem]">
           <BreadcrumbItem>

@@ -164,10 +164,13 @@ Thiết kế chung đã chốt với architect cho T-802–806
   - [x] Chốt Loadout Album qua Impeccable decision round; comp-first, nền trắng/cam, hướng ATK precision × luxury restraint.
   - [x] Chốt mẫu 3 Collaboration Story: Hero → TenZ → album gear → danh mục.
   - [x] Dựng trang chủ theo mẫu 3 và dùng GSAP cho chuyển động theo cuộn. Có đường mua nhanh, ảnh sản phẩm lấy từ dữ liệu hiện có, ảnh chiến dịch thay riêng, và chế độ giảm chuyển động.
-  - [ ] Áp dụng nhất quán trên home, shop/listing, product detail, cart, checkout, account/order surfaces; không thay behavior nghiệp vụ.
+  - [x] Đồng bộ trắng/cam trên shop, chi tiết sản phẩm, giỏ hàng và checkout; giữ bộ lọc, chọn biến thể và luồng mua hàng.
+  - [ ] Đồng bộ phần nội dung trên các trang tài khoản và đơn hàng.
+  - [x] Thanh điều hướng storefront có Tất cả sản phẩm, Chuột, Bàn phím, Tai nghe, Lót chuột. Mục Tất cả giữ bảng danh mục và sản phẩm; mục riêng hiển thị đúng danh mục. Desktop mở khi rê chuột; hỗ trợ bàn phím, Escape và thao tác chạm, có đường dẫn đến danh sách đã lọc.
   - [ ] Dùng đúng assets/claims được phép; hỗ trợ mobile/desktop, keyboard/accessibility và đầy đủ dấu tiếng Việt.
   - [ ] Rendered review ở viewport chính, sửa lỗi phát hiện được; QA PASS.
 - **Verify:** Impeccable shot/detect, `npm run lint`, `npm run typecheck`, `npm run build`; smoke storefront và QA review.
+- **Review mua hàng và điều hướng:** QA PASS trên bốn trang và thanh điều hướng. Chromium xác minh hover và bàn phím desktop, thao tác chạm mobile, sản phẩm đúng danh mục, thêm giỏ rồi mở checkout. Không gửi đơn.
 - **Ghi chú:** Người dùng đã xác nhận audience gồm game thủ và người mới build setup; positioning ưu tiên trải nghiệm premium, đáng tin; hợp tác TenZ đã chốt và có quyền dùng assets, nhưng tên/asset cụ thể sẽ gửi sau. Hướng Loadout Album giữ nền trắng `#FFFFFF` + cam `#F36B2B`. Mẫu Collaboration Story đã được chọn cho trang chủ. Devops đã thêm GSAP.
 - **Review trang chủ:** QA PASS sau khi giữ đủ các nhóm sản phẩm nổi bật, trả khung ảnh về hình vuông và sửa tương phản. Lint, typecheck và build qua. Render local desktop/mobile, kiểm tra lại mobile với giảm chuyển động bật/tắt và không có lỗi console. Chưa xác minh bàn phím, chưa có ảnh TenZ được cấp phép trong repo. Phần storefront còn lại tiếp tục trong T-810.
 

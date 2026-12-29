@@ -7,3 +7,9 @@ The Loadout Album uses white surfaces, near-black text, and orange `#F36B2B` as 
 The approved composition opens with the AIMBOT introduction and a direct path to the shop. The scroll sequence then leads through the TenZ collaboration, the gear album, and the existing categories. GSAP adds movement within the chapters. The same content and links work with motion disabled.
 
 Product photos and prices follow the catalog. The campaign uses a separate image slot. Use the TenZ placeholder until the collection assets are available.
+
+## Shopping and navigation
+
+Shop, product details, cart, and checkout use white surfaces, orange accents, and neutral borders. Keep error, stock, and payment states legible independently of color. Reuse the catalog images in square previews.
+
+The header gives direct access to all products and the four main gear categories. The desktop panel opens on hover or through its button. The all-products panel keeps the category index, while a category button previews only products in that category. Each panel links to its full listing. The mobile drawer provides the same destinations through touch.
