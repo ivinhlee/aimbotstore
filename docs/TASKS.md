@@ -97,6 +97,22 @@
 
 ---
 
+### T-809 — Chẩn đoán lỗi lưu cài đặt cửa hàng
+- **Owner:** backend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** Sửa payload URL tùy chọn để lưu được settings và ghi mã lỗi Supabase an toàn khi có lỗi tương tự.
+- **Phạm vi/file:** `src/server/actions/admin-settings.ts`.
+- **Acceptance criteria:**
+  - [ ] Ô URL tùy chọn rỗng lưu JSON string rỗng, không gửi SQL NULL vào cột `value` NOT NULL.
+  - [ ] Log phân biệt lỗi ghi Supabase với lỗi ngoài dự kiến, chỉ gồm error class/code; không log message/details hoặc payload cài đặt.
+  - [ ] Phản hồi lỗi hiện tại cho khách/admin không lộ chi tiết DB.
+- **Verify:** `npm run lint`, `npm run typecheck`; QA review bảo mật log.
+- **Ghi chú:** Production trả “Đã có lỗi xảy ra, vui lòng thử lại”; schema và quyền/RLS khớp. `site_settings.value` là JSONB NOT NULL; action đang gửi `null` cho URL tùy chọn, nghi gây lỗi khi batch upsert promo keys chưa tồn tại.
+- **QA:** PASS review tĩnh; `npm run lint`, `npm run typecheck`, `git diff --check` PASS. Chưa xác nhận thao tác Save hoặc mã lỗi runtime production.
+
+---
+
 ## Phase 8 — Ảnh vuông và biến thể sản phẩm
 
 Thiết kế chung đã chốt với architect cho T-802–806

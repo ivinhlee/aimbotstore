@@ -24,11 +24,6 @@ function validationFailure(error: ZodError): ActionResult<never> {
   };
 }
 
-function logUnexpectedError(error: unknown): void {
-  const errorName = error instanceof Error ? error.name : "UnknownError";
-  console.error(`[admin-settings.updateSiteSettings] Unexpected server error (${errorName})`);
-}
-
 export async function updateSiteSettings(input: unknown): Promise<ActionResult<null>> {
   const parsed = siteSettingsSchema.safeParse(input);
   if (!parsed.success) {
@@ -61,11 +56,12 @@ export async function updateSiteSettings(input: unknown): Promise<ActionResult<n
       { key: "bank_name", value: settings.bankName ?? "" },
       { key: "bank_account_number", value: settings.bankAccountNumber ?? "" },
       { key: "bank_account_holder", value: settings.bankAccountHolder ?? "" },
-      { key: "bank_qr_url", value: settings.bankQrUrl || null },
+      // PostgREST maps JSON null in the payload to SQL NULL, but value is NOT NULL.
+      { key: "bank_qr_url", value: settings.bankQrUrl ?? "" },
       { key: "shipping_fee", value: settings.shippingFee },
       { key: "free_shipping_threshold", value: settings.freeShippingThreshold },
       { key: "promo_nav_text", value: settings.promoNavText ?? "" },
-      { key: "promo_nav_href", value: settings.promoNavHref || null },
+      { key: "promo_nav_href", value: settings.promoNavHref ?? "" },
     ];
 
     const supabase = await createClient();
@@ -74,7 +70,10 @@ export async function updateSiteSettings(input: unknown): Promise<ActionResult<n
       .upsert(rows, { onConflict: "key" });
 
     if (error) {
-      logUnexpectedError(error);
+      const code = /^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(error.code)
+        ? error.code
+        : "unknown";
+      console.error(`[admin-settings.updateSiteSettings] Supabase upsert failed (${code})`);
       return {
         ok: false,
         code: "INTERNAL",
@@ -85,7 +84,8 @@ export async function updateSiteSettings(input: unknown): Promise<ActionResult<n
     updateTag("site-settings");
     return { ok: true, data: null };
   } catch (error) {
-    logUnexpectedError(error);
+    const errorClass = error instanceof Error ? error.constructor.name : "UnknownError";
+    console.error(`[admin-settings.updateSiteSettings] Unexpected server error (${errorClass})`);
     return {
       ok: false,
       code: "INTERNAL",
