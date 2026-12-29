@@ -799,9 +799,9 @@
     "semantic_hash": ""
   },
   "src/server/actions/admin-settings.ts": {
-    "mtime": 1798227578.9264462,
-    "seen": 1798260634.3776326,
-    "ast_hash": "85405344e92fee5d7259a5e13e1692a0",
+    "mtime": 1798536727.4530334,
+    "seen": 1798536828.1166098,
+    "ast_hash": "4674c7bf18f1704b54c69654d533b23e",
     "semantic_hash": ""
   },
   "src/server/actions/auth.ts": {
@@ -1141,9 +1141,9 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1798532355.1432803,
-    "seen": 1798532370.071343,
-    "ast_hash": "d3f8ef18aa3dd7554391ec2be7597ad2",
+    "mtime": 1798536819.752359,
+    "seen": 1798536828.1167643,
+    "ast_hash": "7d7f50037910ce3e04b30aae1883aef1",
     "semantic_hash": ""
   },
   "docs/TASKS_ARCHIVE.md": {
@@ -1411,9 +1411,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/voucher-manager.tsx": {
-    "mtime": 1798532279.7343223,
-    "seen": 1798532370.0710392,
-    "ast_hash": "e1fd4e46ac8e04030be6ff6ebc82dd77",
+    "mtime": 1798532455.7609994,
+    "seen": 1798532508.6025155,
+    "ast_hash": "a6710bdeefb5c4c25b49852441fdd5c9",
     "semantic_hash": ""
   },
   "src/components/shop/editorial-strip.tsx": {
