@@ -81,6 +81,22 @@
 
 ---
 
+### T-808 — Sửa nhập trần giảm giá voucher
+- **Owner:** frontend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** Cho phép nhập trần giảm giá hoặc để trống, gửi đúng number/null cho validator.
+- **Phạm vi/file:** `src/components/admin/voucher-manager.tsx`.
+- **Acceptance criteria:**
+  - [ ] Có thể nhập và sửa số tiền trần giảm giá; xóa hết thì được hiểu là không giới hạn.
+  - [ ] Submit gửi number hoặc null phù hợp schema, không tác động giới hạn lượt dùng hay trường khác.
+  - [ ] Giữ nguyên kiểm tra số nguyên dương và giới hạn phía server.
+- **Verify:** `npm run lint`, `npm run typecheck`, test liên quan nếu có.
+- **Ghi chú:** QA T-807 nhận thấy trường này còn truyền chuỗi khi có giá trị.
+- **QA:** PASS review tĩnh; `git diff --check` PASS. Chưa chạy lint/typecheck/build/test hoặc browser theo chỉ định.
+
+---
+
 ## Phase 8 — Ảnh vuông và biến thể sản phẩm
 
 Thiết kế chung đã chốt với architect cho T-802–806
