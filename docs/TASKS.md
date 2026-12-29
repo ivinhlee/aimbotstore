@@ -65,6 +65,22 @@
 
 ---
 
+### T-807 — Sửa nhập giới hạn lượt dùng voucher
+- **Owner:** frontend
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** Cho phép nhập/xóa số ở trường giới hạn lượt dùng; validator nhận đúng number hoặc null khi bỏ trống.
+- **Phạm vi/file:** `src/components/admin/voucher-manager.tsx`; test UI/logic liên quan nếu đã có.
+- **Acceptance criteria:**
+  - [ ] Có thể nhập số, sửa/xóa giá trị và bỏ trống giới hạn lượt dùng.
+  - [ ] Submit gửi number hoặc null phù hợp schema, lỗi validation cũ biến mất khi dữ liệu hợp lệ.
+  - [ ] Không đổi hành vi các trường số khác hoặc giới hạn phía server.
+- **Verify:** `npm run lint`, `npm run typecheck`, test liên quan nếu có.
+- **Ghi chú:** Ảnh user cho thấy nhập `3` nhưng validation báo `expected number, received string`.
+- **QA:** PASS review tĩnh; `git diff --check` PASS. Chưa chạy lint/typecheck/build/test hoặc browser theo chỉ định.
+
+---
+
 ## Phase 8 — Ảnh vuông và biến thể sản phẩm
 
 Thiết kế chung đã chốt với architect cho T-802–806

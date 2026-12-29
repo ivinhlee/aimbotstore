@@ -105,7 +105,7 @@ export function VoucherManager({ vouchers }: { vouchers: VoucherAdminRow[] }) {
       discountPercent: discountPercent.trim() === "" ? Number.NaN : Number(discountPercent),
       minSubtotal: minSubtotal.trim() === "" ? 0 : Number(minSubtotal),
       maxDiscount: maxDiscount || null,
-      usageLimit: usageLimit || null,
+      usageLimit: usageLimit.trim() === "" ? null : Number(usageLimit),
       isActive,
       startsAt: startsAt || null,
       endsAt: endsAt || null,
