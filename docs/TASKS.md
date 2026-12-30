@@ -207,6 +207,20 @@ Thiết kế chung đã chốt với architect cho T-802–806
 - **Verify:** rà giao dịch giá/đơn, lint, typecheck, build, QA; migration production chỉ theo yêu cầu triển khai riêng.
 - **Review:** QA mã nguồn, lint, typecheck và build PASS. Đã kiểm tra checkout local với giỏ hai sản phẩm trước migration. Luồng cũ vẫn hoạt động, phần cấu hình combo bị ẩn cho đến khi schema có cột combo. Còn cần áp dụng migration và kiểm tra combo cùng voucher trên môi trường thử được phép.
 
+### T-814 — Trung tính hóa admin và thêm nền gradient cho trang sự kiện
+- **Owner:** frontend; boss điều phối; QA review độc lập.
+- **Trạng thái:** REVIEW
+- **attempts:** 0/2
+- **Mục tiêu:** giảm sắc vàng ở giao diện quản trị và cho phép cấu hình nền trang sự kiện dạng đơn sắc hoặc gradient như mẫu.
+- **Phạm vi/file:** `src/app/globals.css`, `src/components/admin/admin-shell.tsx`, `src/components/admin/featured-campaign-form.tsx`, `src/components/shop/featured-campaign.tsx`, `src/lib/validators/featured-campaign.ts`; cập nhật `docs/ARCHITECTURE.md`. Không đổi palette storefront ngoài trang admin và trang sự kiện.
+- **Acceptance criteria:**
+  - [ ] Surface admin dùng nền, viền và trạng thái trung tính hơn; bỏ sắc champagne khỏi shell/nav admin, giữ forest làm màu hành động và không đổi storefront.
+  - [ ] Form sự kiện có chọn Solid/Gradient; gradient chọn Linear/Radial, hai màu đầu/cuối và preview phản ánh ngay lựa chọn.
+  - [ ] `/featured` render đúng nền đơn sắc/gradient; chữ và controls giữ tương phản, responsive và accessible.
+  - [ ] Cấu hình cũ trong `site_settings.featured_campaign` đọc được với mặc định đơn sắc; không cần migration database.
+- **Verify:** review diff và UI; `npm run lint`, `npm run typecheck`, `npm run build` theo QA gate.
+- **Review:** QA rà soát tĩnh PASS, `git diff --check` PASS. Chưa chạy lint/typecheck/build hoặc kiểm tra trình duyệt.
+
 ## Phase 3 — Storefront, Auth, Account
 
 > Backend nền trước (T-301 → T-304), frontend chạy song song khi task backend tương ứng xong. Không giao 2 worker cùng sửa 1 file: `(shop)/layout.tsx` chỉ frontend sửa (T-313 được sửa để bọc `CartProvider`).

@@ -59,7 +59,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div data-admin className="min-h-screen bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <aside className="hidden min-h-screen flex-col bg-obsidian text-ivory lg:sticky lg:top-0 lg:flex lg:h-screen">
         <Link
           href="/admin"

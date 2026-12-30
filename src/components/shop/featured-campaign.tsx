@@ -19,8 +19,10 @@ function contrast(first: string, second: string) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-function readableColor(background: string) {
-  return contrast("#000000", background) >= contrast("#FFFFFF", background) ? "#000000" : "#FFFFFF";
+function readableColor(...backgrounds: string[]) {
+  const minimumContrast = (foreground: string) =>
+    Math.min(...backgrounds.map((background) => contrast(foreground, background)));
+  return minimumContrast("#000000") >= minimumContrast("#FFFFFF") ? "#000000" : "#FFFFFF";
 }
 
 function Countdown({ endsAt, accent }: { endsAt: string | null; accent: string }) {
@@ -73,9 +75,25 @@ function Countdown({ endsAt, accent }: { endsAt: string | null; accent: string }
 }
 
 export function FeaturedCampaign({ campaign, products }: Props) {
-  const textColor = readableColor(campaign.backgroundColor);
-  const mutedColor = contrast("#666666", campaign.backgroundColor) >= 4.5 ? "#666666" : textColor;
-  const accentTextColor = contrast(campaign.accentColor, campaign.backgroundColor) >= 4.5 ? campaign.accentColor : textColor;
+  const backgroundColors = campaign.backgroundMode === "gradient"
+    ? [campaign.backgroundColor, campaign.gradientEndColor]
+    : [campaign.backgroundColor];
+  const textColor = readableColor(...backgroundColors);
+  const contentSurface = campaign.backgroundMode === "solid"
+    ? campaign.backgroundColor
+    : textColor === "#FFFFFF" ? "#0A0A0B" : "#FFFFFF";
+  const gearAccentTextColor = contrast(campaign.accentColor, contentSurface) >= 4.5
+    ? campaign.accentColor
+    : textColor;
+  const mutedColor = backgroundColors.every((background) => contrast("#666666", background) >= 4.5) ? "#666666" : textColor;
+  const accentTextColor = backgroundColors.every((background) => contrast(campaign.accentColor, background) >= 4.5)
+    ? campaign.accentColor
+    : textColor;
+  const campaignBackground = campaign.backgroundMode === "gradient"
+    ? campaign.gradientType === "radial"
+      ? `radial-gradient(circle, ${campaign.backgroundColor} 0%, ${campaign.gradientEndColor} 100%)`
+      : `linear-gradient(135deg, ${campaign.backgroundColor} 0%, ${campaign.gradientEndColor} 100%)`
+    : campaign.backgroundColor;
   const categories = [...new Map(products.filter((item) => item.category).map(({ category }) => [category!.slug, category!])).values()];
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const visibleProducts = activeCategory === null ? products : products.filter(({ category }) => category?.slug === activeCategory);
@@ -92,10 +110,13 @@ export function FeaturedCampaign({ campaign, products }: Props) {
   }
 
   return (
-    <div style={{ backgroundColor: campaign.backgroundColor, color: textColor, "--campaign-accent": campaign.accentColor } as React.CSSProperties}>
+    <div style={{ background: campaignBackground, color: textColor, "--campaign-accent": campaign.accentColor } as React.CSSProperties}>
       <section className="relative overflow-hidden border-b border-current/15">
         <div className={campaign.layout === "grid" ? "mx-auto grid min-h-[min(76vh,52rem)] w-full max-w-7xl items-end gap-10 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1fr_0.8fr] lg:items-center lg:px-10" : "mx-auto flex min-h-[min(76vh,52rem)] w-full max-w-7xl flex-col justify-center gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:px-10"}>
-          <div className="max-w-3xl">
+          <div
+            className="max-w-3xl border border-current/10 p-5 sm:p-7"
+            style={{ backgroundColor: textColor === "#FFFFFF" ? "rgba(10, 10, 11, 0.94)" : "rgba(255, 255, 255, 0.94)" }}
+          >
             <h1 className="mt-6 max-w-full break-words font-display text-5xl leading-[0.96] tracking-[-0.035em] sm:text-7xl lg:text-[6rem]">{campaign.title}</h1>
             {campaign.description ? <p className="mt-6 max-w-2xl text-lg leading-8" style={{ color: mutedColor }}>{campaign.description}</p> : null}
             <Countdown endsAt={campaign.endsAt} accent={accentTextColor} />
@@ -110,13 +131,14 @@ export function FeaturedCampaign({ campaign, products }: Props) {
       </section>
 
       <section id="campaign-gear" aria-labelledby="campaign-gear-title" className="mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-10">
+        <div className="border border-current/10 p-5 sm:p-8" style={{ backgroundColor: contentSurface, color: textColor }}>
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div><h2 id="campaign-gear-title" className="font-display text-4xl tracking-[-0.025em] sm:text-5xl">Chọn món gear của bạn</h2></div>
           {products.length ? <p className="font-mono text-sm" style={{ color: mutedColor }}>{products.length} sản phẩm</p> : null}
         </div>
         {products.length ? <>
           <div role="group" aria-label="Lọc sản phẩm theo danh mục" onKeyDown={moveCategory} className="mt-8 flex gap-3 overflow-x-auto border-b border-current/15 pb-3">
-          {[{ slug: null, name: "Tất cả" }, ...categories].map(({ slug, name }) => <button key={slug === null ? "tab-all" : `category:${slug}`} id={slug === null ? "campaign-tab-all" : `campaign-tab-category-${slug}`} type="button" aria-pressed={activeCategory === slug} onClick={() => setActiveCategory(slug)} className="min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2" style={{ borderColor: activeCategory === slug ? accentTextColor : "transparent", color: activeCategory === slug ? accentTextColor : textColor, outlineColor: accentTextColor }}>{name}</button>)}
+          {[{ slug: null, name: "Tất cả" }, ...categories].map(({ slug, name }) => <button key={slug === null ? "tab-all" : `category:${slug}`} id={slug === null ? "campaign-tab-all" : `campaign-tab-category-${slug}`} type="button" aria-pressed={activeCategory === slug} onClick={() => setActiveCategory(slug)} className="min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2" style={{ borderColor: activeCategory === slug ? gearAccentTextColor : "transparent", color: activeCategory === slug ? gearAccentTextColor : textColor, outlineColor: gearAccentTextColor }}>{name}</button>)}
           </div>
           <div className={campaign.layout === "rail" ? "mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:thin]" : "mt-8 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"}>
             {visibleProducts.map(({ product }) => (
@@ -124,14 +146,14 @@ export function FeaturedCampaign({ campaign, products }: Props) {
                 key={product.id}
                 className={campaign.layout === "rail" ? "w-[min(78vw,19rem)] shrink-0 snap-start px-3 pb-4 pt-3 sm:w-[min(42vw,21rem)]" : "min-w-0 px-3 pb-4 pt-3"}
                 style={{
-                  backgroundColor: campaign.backgroundColor,
                   color: textColor,
-                  ["--campaign-accent" as string]: campaign.accentColor,
-                  ["--campaign-accent-contrast" as string]: readableColor(campaign.accentColor),
-                  ["--campaign-focus" as string]: accentTextColor,
+                  backgroundColor: contentSurface,
+                  ["--campaign-accent" as string]: gearAccentTextColor,
+                  ["--campaign-accent-contrast" as string]: readableColor(gearAccentTextColor),
+                  ["--campaign-focus" as string]: gearAccentTextColor,
                   ["--campaign-text" as string]: textColor,
                   ["--campaign-muted" as string]: mutedColor,
-                  ["--campaign-placeholder" as string]: `color-mix(in srgb, ${textColor} 6%, ${campaign.backgroundColor})`,
+                  ["--campaign-placeholder" as string]: `color-mix(in srgb, ${textColor} 6%, ${contentSurface})`,
                   ["--campaign-border" as string]: `color-mix(in srgb, ${textColor} 20%, ${campaign.backgroundColor})`,
                   ["--foreground" as string]: textColor,
                   ["--muted-foreground" as string]: mutedColor,
@@ -142,7 +164,8 @@ export function FeaturedCampaign({ campaign, products }: Props) {
               </div>
             ))}
           </div>
-        </> : <div className="mt-8 border border-dashed border-current/20 px-6 py-16 text-center"><p className="font-display text-3xl">Sản phẩm đang được chuẩn bị</p><p className="mx-auto mt-3 max-w-lg leading-7" style={{ color: mutedColor }}>Bộ sưu tập sẽ xuất hiện tại đây khi gear được chọn trong phần quản trị.</p><Link href="/shop" className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4" style={{ color: accentTextColor, outlineColor: accentTextColor }}>Khám phá cửa hàng <ArrowUpRight aria-hidden="true" className="size-4" /></Link></div>}
+        </> : <div className="mt-8 border border-dashed border-current/20 px-6 py-16 text-center"><p className="font-display text-3xl">Sản phẩm đang được chuẩn bị</p><p className="mx-auto mt-3 max-w-lg leading-7" style={{ color: mutedColor }}>Bộ sưu tập sẽ xuất hiện tại đây khi gear được chọn trong phần quản trị.</p><Link href="/shop" className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4" style={{ color: gearAccentTextColor, outlineColor: gearAccentTextColor }}>Khám phá cửa hàng <ArrowUpRight aria-hidden="true" className="size-4" /></Link></div>}
+        </div>
       </section>
     </div>
   );

@@ -21,7 +21,10 @@ export const featuredCampaignSchema = z.object({
   imageUrl: campaignImageUrlSchema.nullable(),
   endsAt: z.iso.datetime({ error: "Thời gian kết thúc không hợp lệ." }).nullable(),
   groupId: uuidSchema.nullable(),
+  backgroundMode: z.enum(["solid", "gradient"], { error: "Kiểu nền không hợp lệ." }).default("solid"),
   backgroundColor: hexColorSchema,
+  gradientEndColor: hexColorSchema.default("#FFFFFF"),
+  gradientType: z.enum(["linear", "radial"], { error: "Kiểu chuyển màu không hợp lệ." }).default("linear"),
   accentColor: hexColorSchema,
   layout: z.enum(["grid", "rail"], { error: "Bố cục không hợp lệ." }),
 });
@@ -34,7 +37,10 @@ export const DEFAULT_FEATURED_CAMPAIGN: FeaturedCampaign = {
   imageUrl: null,
   endsAt: null,
   groupId: null,
+  backgroundMode: "solid",
   backgroundColor: "#FFFFFF",
+  gradientEndColor: "#FFFFFF",
+  gradientType: "linear",
   accentColor: "#F36B2B",
   layout: "grid",
 };

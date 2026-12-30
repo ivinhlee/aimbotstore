@@ -45,6 +45,50 @@ function fieldErrorsFrom(issues: { path: PropertyKey[]; message: string }[]): Fi
   return errors;
 }
 
+function isHexColor(value: string): boolean {
+  return /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function ColorField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={`${id}-hex`} className={labelClassName}>{label}</label>
+      <div className="mt-1.5 flex items-center gap-3">
+        <input
+          id={`${id}-picker`}
+          type="color"
+          value={isHexColor(value) ? value : "#FFFFFF"}
+          onChange={(event) => onChange(event.target.value.toUpperCase())}
+          aria-label={`Chọn ${label.toLowerCase()}`}
+          className="size-11 shrink-0 cursor-pointer border border-border bg-background p-1"
+        />
+        <Input
+          id={`${id}-hex`}
+          value={value}
+          maxLength={7}
+          onChange={(event) => onChange(event.target.value.toUpperCase())}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className="min-h-11 rounded-none border-border bg-background font-mono text-sm focus-visible:ring-forest/30"
+        />
+      </div>
+      {error ? <p id={`${id}-error`} className="mt-1 text-xs text-destructive">{error}</p> : null}
+    </div>
+  );
+}
+
 export function FeaturedCampaignForm({ campaign, groups }: { campaign: FeaturedCampaign; groups: CampaignGroup[] }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -54,12 +98,22 @@ export function FeaturedCampaignForm({ campaign, groups }: { campaign: FeaturedC
   const [imageUrl, setImageUrl] = useState(campaign.imageUrl ?? "");
   const [endsAt, setEndsAt] = useState(toVietnamLocal(campaign.endsAt));
   const [groupId, setGroupId] = useState(campaign.groupId ?? "");
+  const [backgroundMode, setBackgroundMode] = useState(campaign.backgroundMode);
   const [backgroundColor, setBackgroundColor] = useState(campaign.backgroundColor);
+  const [gradientEndColor, setGradientEndColor] = useState(campaign.gradientEndColor);
+  const [gradientType, setGradientType] = useState(campaign.gradientType);
   const [accentColor, setAccentColor] = useState(campaign.accentColor);
   const [layout, setLayout] = useState<FeaturedCampaign["layout"]>(campaign.layout);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const activeGroup = groups.find((group) => group.id === groupId);
   const selectedGroupExists = !groupId || Boolean(activeGroup);
+  const previewStartColor = isHexColor(backgroundColor) ? backgroundColor : "#FFFFFF";
+  const previewEndColor = isHexColor(gradientEndColor) ? gradientEndColor : "#FFFFFF";
+  const previewBackground = backgroundMode === "solid"
+    ? previewStartColor
+    : gradientType === "radial"
+      ? `radial-gradient(circle, ${previewStartColor} 0%, ${previewEndColor} 100%)`
+      : `linear-gradient(135deg, ${previewStartColor} 0%, ${previewEndColor} 100%)`;
 
   function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -97,7 +151,10 @@ export function FeaturedCampaignForm({ campaign, groups }: { campaign: FeaturedC
       imageUrl: imageUrl.trim() || null,
       endsAt: vietnamLocalToIso(endsAt),
       groupId: groupId || null,
+      backgroundMode,
       backgroundColor,
+      ...(backgroundMode === "gradient" ? { gradientEndColor } : {}),
+      gradientType,
       accentColor,
       layout,
     });
@@ -181,13 +238,70 @@ export function FeaturedCampaignForm({ campaign, groups }: { campaign: FeaturedC
             <p className="mt-1 text-xs leading-5 text-muted-foreground">Để trống nếu sự kiện chưa có ngày kết thúc.</p>
             {fieldErrors.endsAt?.[0] ? <p className="mt-1 text-xs text-destructive">{fieldErrors.endsAt[0]}</p> : null}
           </div>
-          <fieldset>
-            <legend className={labelClassName}>MÀU TRANG</legend>
-            <div className="mt-1.5 flex flex-wrap gap-4">
-              <label htmlFor="campaign-background" className="flex min-h-11 items-center gap-2 border border-border bg-background px-2 text-xs">Nền <input id="campaign-background" type="color" value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value.toUpperCase())} aria-label="Màu nền" className="size-7 cursor-pointer border-0 bg-transparent p-0" /> <span className="font-mono">{backgroundColor}</span></label>
-              <label htmlFor="campaign-accent" className="flex min-h-11 items-center gap-2 border border-border bg-background px-2 text-xs">Nhấn <input id="campaign-accent" type="color" value={accentColor} onChange={(event) => setAccentColor(event.target.value.toUpperCase())} aria-label="Màu nhấn" className="size-7 cursor-pointer border-0 bg-transparent p-0" /> <span className="font-mono">{accentColor}</span></label>
+          <fieldset className="sm:col-span-2">
+            <legend className={labelClassName}>MÀU NỀN</legend>
+            <div role="group" aria-label="Loại màu nền" className="mt-2 flex flex-wrap gap-2">
+              {(["solid", "gradient"] as const).map((mode) => (
+                <label key={mode} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm ${backgroundMode === mode ? "border-forest bg-forest/10 text-forest" : "border-border bg-background"}`}>
+                  <input type="radio" name="campaign-background-mode" value={mode} checked={backgroundMode === mode} onChange={() => setBackgroundMode(mode)} className="accent-forest" />
+                  {mode === "solid" ? "Màu đơn sắc" : "Màu chuyển sắc"}
+                </label>
+              ))}
             </div>
-            {fieldErrors.backgroundColor?.[0] || fieldErrors.accentColor?.[0] ? <p className="mt-1 text-xs text-destructive">{fieldErrors.backgroundColor?.[0] ?? fieldErrors.accentColor?.[0]}</p> : null}
+            {backgroundMode === "gradient" ? (
+              <div className="mt-4">
+                <fieldset>
+                  <legend className={labelClassName}>KIỂU CHUYỂN SẮC</legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {(["linear", "radial"] as const).map((type) => (
+                      <label key={type} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 border px-3 text-sm ${gradientType === type ? "border-forest bg-forest/10 text-forest" : "border-border bg-background"}`}>
+                        <input type="radio" name="campaign-gradient-type" value={type} checked={gradientType === type} onChange={() => setGradientType(type)} className="accent-forest" />
+                        {type === "linear" ? "Tuyến tính" : "Tỏa tròn"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+            ) : null}
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ColorField
+                id="campaign-background-start"
+                label={backgroundMode === "gradient" ? "MÀU ĐẦU" : "MÀU NỀN"}
+                value={backgroundColor}
+                onChange={setBackgroundColor}
+                error={fieldErrors.backgroundColor?.[0]}
+              />
+              {backgroundMode === "gradient" ? (
+                <ColorField
+                  id="campaign-background-end"
+                  label="MÀU CUỐI"
+                  value={gradientEndColor}
+                  onChange={setGradientEndColor}
+                  error={fieldErrors.gradientEndColor?.[0]}
+                />
+              ) : null}
+              <ColorField
+                id="campaign-accent"
+                label="MÀU NHẤN"
+                value={accentColor}
+                onChange={setAccentColor}
+                error={fieldErrors.accentColor?.[0]}
+              />
+            </div>
+            <div className="mt-4 flex items-center justify-between gap-4 border border-border bg-muted/40 p-3">
+              <div className="min-w-0 flex-1">
+                <p className={labelClassName}>XEM TRƯỚC</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {backgroundMode === "solid" ? `Đơn sắc · ${previewStartColor}` : `${gradientType === "radial" ? "Tỏa tròn" : "Tuyến tính"} · ${previewStartColor} → ${previewEndColor}`}
+                </p>
+              </div>
+              <div
+                role="img"
+                aria-label={`Xem trước nền ${backgroundMode === "solid" ? "đơn sắc" : gradientType === "radial" ? "tỏa tròn" : "tuyến tính"}`}
+                className="h-12 w-20 shrink-0 border border-border"
+                style={{ background: previewBackground }}
+              />
+            </div>
           </fieldset>
           <fieldset className="sm:col-span-2">
             <legend className={labelClassName}>BỐ CỤC HIỂN THỊ</legend>
