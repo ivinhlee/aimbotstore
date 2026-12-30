@@ -1120,3 +1120,12 @@ Ghi chú: nếu user muốn editorial có trang listing `/editorial` (hiện ch�
 - **D-033 còn Proposed** — boss/user review thiết kế §3.11–3.14, §6.5–6.7, §7.5–7.6 rồi mới chuyển Accepted và mở T-702.
 - **D-034 đã Accepted (2026-12-26)** — 4 rule voucher đã phản ánh nhất quán ở §3.15–3.17, §5.8, §6.5–6.6, §12. Không cần chốt thêm gì.
 - Giả định D-033 đã ghi trong thiết kế: `featured_groups` không slug/trang riêng; editorial không trang listing. Đổi ý → sửa page map trước khi code.
+
+## 18. Chiến dịch nổi bật (T-811)
+
+`/featured` là trang riêng cho AIMBOT × TenZ, liên kết từ header và khối hợp tác trên home; các nhóm nổi bật hiện tại giữ vai trò của chúng tại home. `/admin/featured` thêm phần cấu hình và chọn lại một nhóm hiện có. Thao tác thêm, bớt và sắp xếp gear tiếp tục dùng quản lý nhóm sẵn có.
+
+- Cấu hình là một JSON object ở key `featured_campaign` trong `site_settings`. Không có migration hoặc dữ liệu seed. Bảng được đọc công khai và ghi qua RLS admin. Nút lưu công bố ngay nội dung hợp lệ; chỉ lưu nội dung dùng để công bố, không lưu bản nháp riêng, token hoặc secret. Admin action kiểm tra quyền rồi mới upsert và invalidates cache chiến dịch.
+- `FeaturedCampaign`: `title: string`, `description: string`, `imageUrl: string | null`, `endsAt: string | null` (ISO UTC; nhập và hiển thị theo Asia/Ho_Chi_Minh), `groupId: string | null`, `backgroundColor: string`, `accentColor: string` (hex sáu chữ số), `layout: "grid" | "rail"`. Mặc định tiêu đề AIMBOT × TenZ, nền trắng, nhấn cam, dạng lưới. Khi chưa có giờ/ảnh, giữ trạng thái chờ. Khi hết hạn, hiển thị trạng thái kết thúc và giữ các gear còn hiển thị.
+- Backend xuất `getFeaturedCampaign(): Promise<FeaturedCampaign>`, `getFeaturedCampaignProducts(groupId: string | null): Promise<FeaturedCampaignProduct[]>` từ `src/server/queries/featured-campaign.ts` và `saveFeaturedCampaign(input: unknown): Promise<ActionResult<null>>` từ `src/server/actions/featured-campaign.ts`. Validator và default/type dùng chung trong `src/lib/validators/featured-campaign.ts`.
+- `FeaturedCampaignProduct` là `{ product: ProductCard; category: { slug: string; name: string } | null }`. Chỉ lấy nhóm hoạt động và sản phẩm công khai theo thứ tự nhóm; nhóm tắt/xóa hoặc chưa gắn thì hiện danh sách rỗng. Dùng dữ liệu giá/tồn từ catalog. Cache sản phẩm kết nối tag `featured` và `products` hiện có.

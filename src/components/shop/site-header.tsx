@@ -63,6 +63,12 @@ export async function SiteHeader() {
               Cửa hàng
             </Link>
           )}
+          <Link
+            href="/featured"
+            className="min-h-11 content-center font-semibold text-[#a63f14] transition-colors hover:text-[#7f300f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63f14]"
+          >
+            AIMBOT × TenZ
+          </Link>
           {navigation.map((item) => (
             <Link
               key={item.href}
@@ -112,6 +118,13 @@ export async function SiteHeader() {
               </SheetClose>
               <nav aria-label="Điều hướng trên thiết bị di động" className="px-6 py-3">
                 {categoryMenus.length > 0 ? <div className="border-b border-neutral-200 py-2"><CategoryMegaMenu menus={categoryMenus} mobile /></div> : <SheetClose nativeButton={false} render={<Link href="/shop" className="flex min-h-12 items-center border-b border-neutral-200 text-sm">Cửa hàng</Link>} />}
+                <SheetClose
+                  nativeButton={false}
+                  render={<Link href="/featured" className="group flex min-h-16 w-full items-center justify-between border-b border-border/80 text-left text-sm font-semibold tracking-[0.08em] text-[#a63f14] transition-colors hover:text-[#7f300f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63f14]" />}
+                >
+                  <span>AIMBOT × TenZ</span>
+                  <ArrowUpRight aria-hidden="true" className="size-4" />
+                </SheetClose>
                 {navigation.map((item, index) => (
                   <SheetClose
                     key={item.href}

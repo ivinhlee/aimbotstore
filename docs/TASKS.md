@@ -175,6 +175,20 @@ Thiết kế chung đã chốt với architect cho T-802–806
 - **Review trang chủ:** QA PASS sau khi giữ đủ các nhóm sản phẩm nổi bật, trả khung ảnh về hình vuông và sửa tương phản. Render local desktop/mobile, kiểm tra lại mobile với giảm chuyển động bật/tắt và không có lỗi console. Chưa có ảnh TenZ được cấp phép trong repo nên giữ placeholder.
 - **Review cuối:** QA PASS trên bản local ở 1440 px và 390 px. Lint, typecheck, build và `git diff --check` qua. Đăng nhập, đăng ký, tra cứu và xác minh đơn render đúng; khu vực tài khoản chuyển về đăng nhập khi chưa xác thực. Bàn phím chuyển đúng mã từ trang xác minh sang form tra cứu; kiểm tra chéo trang chủ và menu đạt. Nhánh tài khoản đã đăng nhập và trang có đơn thật được rà qua mã nguồn, chưa render với phiên khách hoặc đơn thật. Không gửi đơn, không deploy.
 
+### T-811 — Trang nổi bật AIMBOT × TenZ
+- **Owner:** architect thiết kế, backend + frontend triển khai, QA độc lập.
+- **Trạng thái:** DONE
+- **attempts:** 1/2
+- **Mục tiêu:** mở trang sự kiện từ thanh điều hướng và phần TenZ trên trang chủ; tự cấu hình nội dung và gear trong admin.
+- **Phạm vi:** `/featured`, cấu hình trong `/admin/featured`, liên kết header/trang chủ, validator/action/query chiến dịch. Dùng lại bảng `site_settings` và nhóm nổi bật để triển khai không cần migration. Hợp đồng tại §18 của ARCHITECTURE.
+- **Acceptance criteria:**
+  - [x] Trang sự kiện có ảnh chiến dịch tùy chọn, nội dung, đếm ngược theo giờ kết thúc cài đặt (giờ Việt Nam trong admin), và trạng thái khi chưa đặt giờ hoặc hết hạn.
+  - [x] Admin → Nổi bật có phần cấu hình sự kiện, dùng lại nhóm nổi bật để thêm, bỏ và sắp xếp gear. Admin chỉnh ảnh, nội dung, màu nền/màu nhấn và bố cục trên cùng màn hình. Trang công khai hiển thị đúng gear được chọn, phân loại theo danh mục, ảnh vuông và dữ liệu giá/tồn thật.
+  - [x] Chỉ admin được ghi cấu hình, dữ liệu công khai không chứa bản nháp riêng, và trạng thái thiếu tài sản không có ngày/ảnh giả.
+- **Verify:** lint, typecheck, build, rà CSS responsive và timer, QA độc lập. Production theo yêu cầu triển khai riêng.
+- **Vận hành:** trong Admin → Nổi bật, tạo hoặc sửa nhóm đang bật (tối đa 12 gear). Chọn nhóm trong khối AIMBOT × TenZ, tải ảnh hoặc dán URL HTTPS, tùy chỉnh giờ kết thúc, màu và bố cục, rồi lưu. Lưu cập nhật trang công khai; giá và tồn kho vẫn quản lý tại catalog.
+- **Review:** QA PASS cho luồng công khai mặc định, liên kết menu và trang chủ, desktop 1440/mobile 390, cùng review quyền admin, truy vấn nhóm, đếm ngược, múi giờ và màu qua mã. Lint, typecheck, build và detector của trang công khai qua. Chưa có cấu hình sự kiện thật để thử lưu/tải ảnh trong phiên admin hoặc đếm ngược và lọc nhóm trên dữ liệu đã công bố.
+
 ## Phase 3 — Storefront, Auth, Account
 
 > Backend nền trước (T-301 → T-304), frontend chạy song song khi task backend tương ứng xong. Không giao 2 worker cùng sửa 1 file: `(shop)/layout.tsx` chỉ frontend sửa (T-313 được sửa để bọc `CartProvider`).

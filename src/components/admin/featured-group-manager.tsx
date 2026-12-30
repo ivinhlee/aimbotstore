@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type FormEvent } from "react";
+import { useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImageOff, LoaderCircle, Pencil, Plus, Search, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -53,9 +53,11 @@ function getFieldErrors(error: { issues: { path: PropertyKey[]; message: string 
 export function FeaturedGroupManager({
   groups,
   products,
+  campaignPanel,
 }: {
   groups: AdminFeaturedGroup[];
   products: ProductOption[];
+  campaignPanel?: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -201,6 +203,8 @@ export function FeaturedGroupManager({
           THÊM NHÓM
         </Button>
       </header>
+
+      {campaignPanel}
 
       <section className="mt-7" aria-labelledby="featured-list-heading">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">

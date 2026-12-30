@@ -17,3 +17,7 @@ The header gives direct access to all products and the four main gear categories
 ## Account and orders
 
 Account, sign-in, registration, and customer order views reuse the purchase palette and typography. Order and payment status labels keep their text and semantic colors. Order numbers and totals remain easy to scan, with primary actions using orange and dark text.
+
+## Featured campaign
+
+The campaign pairs the collaboration title and end time with a reserved space for campaign art. Selected gear follows in category tabs. The administrator can choose a grid or a horizontally scrollable row and change the campaign background and accent. Product cards retain real catalog photography, square previews, prices and stock labels. The storefront header and the homepage collaboration link to the campaign.

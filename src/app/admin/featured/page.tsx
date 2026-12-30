@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import { FeaturedGroupManager } from "@/components/admin/featured-group-manager";
-import { getAdminFeaturedGroups, getAdminProducts } from "@/server/queries/admin";
+import { getAdminFeaturedGroups, getAdminFeaturedProductOptions } from "@/server/queries/admin";
+import { getFeaturedCampaign } from "@/server/queries/featured-campaign";
+import { FeaturedCampaignForm } from "@/components/admin/featured-campaign-form";
 
 export const metadata: Metadata = {
   title: "Nhóm nổi bật",
@@ -37,20 +39,17 @@ export default function AdminFeaturedPage() {
 }
 
 async function AdminFeaturedContent() {
-  const [groups, products] = await Promise.all([
+  const [groups, products, campaign] = await Promise.all([
     getAdminFeaturedGroups(),
-    getAdminProducts({ page: 1 }),
+    getAdminFeaturedProductOptions(),
+    getFeaturedCampaign(),
   ]);
 
   return (
     <FeaturedGroupManager
       groups={groups}
-      products={products.items.map((product) => ({
-        id: product.id,
-        name: product.name,
-        slug: product.slug,
-        imageUrl: product.primaryImageUrl,
-      }))}
+      campaignPanel={<FeaturedCampaignForm campaign={campaign} groups={groups} />}
+      products={products}
     />
   );
 }

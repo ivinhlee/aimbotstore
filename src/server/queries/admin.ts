@@ -824,6 +824,40 @@ const adminFeaturedGroupRowSchema = z.object({
   ),
 });
 
+const featuredProductOptionRowsSchema = z.array(
+  adminProductRowSchema.pick({ id: true, name: true, slug: true, primary_image_path: true }),
+);
+
+export async function getAdminFeaturedProductOptions(): Promise<
+  { id: string; name: string; slug: string; imageUrl: string | null }[]
+> {
+  await ensureAdmin();
+
+  const supabase = await createClient();
+  const options: { id: string; name: string; slug: string; imageUrl: string | null }[] = [];
+  const pageSize = 500;
+  let total: number | null = null;
+
+  while (total === null || options.length < total) {
+    const offset = options.length;
+    const { data, error, count } = await supabase
+      .from("catalog_products")
+      .select("id, name, slug, primary_image_path", offset === 0 ? { count: "exact" } : undefined)
+      .order("name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    throwIfQueryError(error, "Failed to read featured product options.");
+
+    if (offset === 0) total = count;
+    const rows = featuredProductOptionRowsSchema.parse(data ?? []);
+    if (!rows.length) break;
+    for (const row of rows) {
+      options.push({ id: row.id, name: row.name, slug: row.slug, imageUrl: safeMediaUrl(row.primary_image_path) });
+    }
+  }
+  return options;
+}
+
 export async function getAdminFeaturedGroups(): Promise<
   {
     id: string;
