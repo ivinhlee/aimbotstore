@@ -1,3 +1,4 @@
+import { withOrderComboColumns } from "@/server/queries/featured-combo";
 import "server-only";
 
 import { io } from "next/cache";
@@ -29,6 +30,8 @@ const orderDetailRowSchema = z.object({
   order_status: orderStatusSchema,
   subtotal: amountSchema,
   discount_amount: amountSchema,
+  combo_discount_amount: amountSchema.default(0),
+  combo_group_name: z.string().nullable().default(null),
   voucher_code: z.string().nullable(),
   voucher_discount_percent: z.number().int().nullable(),
   shipping_fee: amountSchema,
@@ -75,6 +78,8 @@ function mapOrderDetail(value: unknown): OrderDetail | null {
     note: row.note,
     subtotal: row.subtotal,
     discountAmount: row.discount_amount,
+    comboDiscountAmount: row.combo_discount_amount,
+    comboGroupName: row.combo_group_name,
     voucherCode: row.voucher_code,
     voucherDiscountPercent: row.voucher_discount_percent,
     shippingFee: row.shipping_fee,
@@ -111,7 +116,7 @@ export async function getOrderForConfirmation(code: unknown): Promise<OrderDetai
     const adminClient = createAdminClient();
     const { data, error } = await adminClient
       .from("orders")
-      .select(ORDER_DETAIL_SELECT)
+      .select(await withOrderComboColumns(ORDER_DETAIL_SELECT))
       .eq("order_code", orderCode)
       .maybeSingle();
 
@@ -135,7 +140,7 @@ export async function getOrderForConfirmation(code: unknown): Promise<OrderDetai
 
   const { data, error } = await serverClient
     .from("orders")
-    .select(ORDER_DETAIL_SELECT)
+    .select(await withOrderComboColumns(ORDER_DETAIL_SELECT))
     .eq("order_code", orderCode)
     .maybeSingle();
 

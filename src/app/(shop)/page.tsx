@@ -19,6 +19,8 @@ import {
   getHomeData,
   getPublishedEditorialPosts,
 } from "@/server/queries/public";
+import { getFeaturedCampaign } from "@/server/queries/featured-campaign";
+import { getFeaturedGroupHomeVisibility } from "@/server/queries/featured-home";
 import "./home.css";
 
 export const metadata: Metadata = {
@@ -183,7 +185,20 @@ async function CampaignSection() {
 
 async function FeaturedSection() {
   const { groups, fallback } = await getFeaturedGroups();
-  return <HomeGearAlbum products={groups[0]?.products ?? fallback} groups={groups} />;
+  if (groups.length === 0) {
+    return <HomeGearAlbum products={fallback} groups={groups} />;
+  }
+
+  const [campaign, visibility] = await Promise.all([
+    getFeaturedCampaign(),
+    getFeaturedGroupHomeVisibility(groups.map(({ id }) => id)),
+  ]);
+  const visibleGroups = groups.filter(
+    ({ id }) => visibility[id] ?? id !== campaign.groupId,
+  );
+  if (visibleGroups.length === 0) return null;
+
+  return <HomeGearAlbum products={visibleGroups[0].products} groups={visibleGroups} />;
 }
 
 async function EditorialSection() {

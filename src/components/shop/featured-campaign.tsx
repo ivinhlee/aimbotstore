@@ -104,7 +104,7 @@ export function FeaturedCampaign({ campaign, products }: Props) {
             </a>
           </div>
           <div aria-hidden="true" className={campaign.layout === "grid" ? "relative flex min-h-52 items-center justify-center overflow-hidden border border-current/15 sm:min-h-72" : "relative min-h-40 w-full overflow-hidden border border-current/15 sm:min-h-64"}>
-            {campaign.imageUrl ? <Image src={campaign.imageUrl} alt="" fill unoptimized sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" /> : <span aria-hidden="true" className="absolute inset-5 border border-current/15"><span className="absolute top-1/2 left-1/2 h-12 w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[var(--campaign-accent)]" /><span className="absolute top-1/2 left-1/2 h-12 w-px -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-[var(--campaign-accent)]" /></span>}
+            {campaign.imageUrl ? <Image src={campaign.imageUrl} alt="" fill unoptimized loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" /> : <span aria-hidden="true" className="absolute inset-5 border border-current/15"><span className="absolute top-1/2 left-1/2 h-12 w-px -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[var(--campaign-accent)]" /><span className="absolute top-1/2 left-1/2 h-12 w-px -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-[var(--campaign-accent)]" /></span>}
           </div>
         </div>
       </section>
@@ -119,7 +119,28 @@ export function FeaturedCampaign({ campaign, products }: Props) {
           {[{ slug: null, name: "Tất cả" }, ...categories].map(({ slug, name }) => <button key={slug === null ? "tab-all" : `category:${slug}`} id={slug === null ? "campaign-tab-all" : `campaign-tab-category-${slug}`} type="button" aria-pressed={activeCategory === slug} onClick={() => setActiveCategory(slug)} className="min-h-11 shrink-0 border-b-2 px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2" style={{ borderColor: activeCategory === slug ? accentTextColor : "transparent", color: activeCategory === slug ? accentTextColor : textColor, outlineColor: accentTextColor }}>{name}</button>)}
           </div>
           <div className={campaign.layout === "rail" ? "mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-5 [scrollbar-width:thin]" : "mt-8 grid grid-cols-1 gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"}>
-            {visibleProducts.map(({ product }) => <div key={product.id} className={campaign.layout === "rail" ? "w-[min(78vw,19rem)] shrink-0 snap-start bg-white px-3 pb-4 pt-3 text-[#111111] sm:w-[min(42vw,21rem)]" : "min-w-0 bg-white px-3 pb-4 pt-3 text-[#111111]"}><ProductCard product={product} /></div>)}
+            {visibleProducts.map(({ product }) => (
+              <div
+                key={product.id}
+                className={campaign.layout === "rail" ? "w-[min(78vw,19rem)] shrink-0 snap-start px-3 pb-4 pt-3 sm:w-[min(42vw,21rem)]" : "min-w-0 px-3 pb-4 pt-3"}
+                style={{
+                  backgroundColor: campaign.backgroundColor,
+                  color: textColor,
+                  ["--campaign-accent" as string]: campaign.accentColor,
+                  ["--campaign-accent-contrast" as string]: readableColor(campaign.accentColor),
+                  ["--campaign-focus" as string]: accentTextColor,
+                  ["--campaign-text" as string]: textColor,
+                  ["--campaign-muted" as string]: mutedColor,
+                  ["--campaign-placeholder" as string]: `color-mix(in srgb, ${textColor} 6%, ${campaign.backgroundColor})`,
+                  ["--campaign-border" as string]: `color-mix(in srgb, ${textColor} 20%, ${campaign.backgroundColor})`,
+                  ["--foreground" as string]: textColor,
+                  ["--muted-foreground" as string]: mutedColor,
+                  ["--primary" as string]: accentTextColor,
+                }}
+              >
+                <ProductCard product={product} campaignTone />
+              </div>
+            ))}
           </div>
         </> : <div className="mt-8 border border-dashed border-current/20 px-6 py-16 text-center"><p className="font-display text-3xl">Sản phẩm đang được chuẩn bị</p><p className="mx-auto mt-3 max-w-lg leading-7" style={{ color: mutedColor }}>Bộ sưu tập sẽ xuất hiện tại đây khi gear được chọn trong phần quản trị.</p><Link href="/shop" className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4" style={{ color: accentTextColor, outlineColor: accentTextColor }}>Khám phá cửa hàng <ArrowUpRight aria-hidden="true" className="size-4" /></Link></div>}
       </section>

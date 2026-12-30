@@ -70,6 +70,7 @@ export const featuredGroupInputSchema = z
     description: optionalTrimmed(500),
     sortOrder: z.number().int().min(0, "Thứ tự không được âm").default(0),
     isActive: z.boolean().default(true),
+    comboDiscountPercent: z.number().int().min(1, "Mức giảm combo phải từ 1%").max(99, "Mức giảm combo tối đa 99%").nullable().optional(),
     products: z
       .array(
         z
@@ -85,6 +86,10 @@ export const featuredGroupInputSchema = z
   .refine(
     (data) => new Set(data.products.map((product) => product.productId)).size === data.products.length,
     { message: "Một sản phẩm chỉ được xuất hiện một lần trong nhóm", path: ["products"] },
+  )
+  .refine(
+    (data) => data.comboDiscountPercent == null || data.products.length >= 2,
+    { message: "Combo cần ít nhất 2 sản phẩm khác nhau", path: ["comboDiscountPercent"] },
   );
 
 export const editorialPostInputSchema = z

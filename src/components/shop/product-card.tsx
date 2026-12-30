@@ -13,6 +13,7 @@ type ProductCardProps = {
   imageSizes?: string;
   headingLevel?: "h2" | "h3";
   className?: string;
+  campaignTone?: boolean;
 };
 
 function getDiscountPercent(price: number, salePrice: number | null): number | null {
@@ -29,6 +30,7 @@ export function ProductCard({
   imageSizes = DEFAULT_IMAGE_SIZES,
   headingLevel = "h3",
   className,
+  campaignTone = false,
 }: ProductCardProps) {
   const Heading = headingLevel;
   const isOutOfStock = product.stock <= 0;
@@ -40,9 +42,9 @@ export function ProductCard({
     <article className={cn("h-full", className)}>
       <Link
         href={`/product/${product.slug}`}
-        className="group flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className={cn("group flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring", campaignTone && "focus-visible:outline-[var(--campaign-focus)]")}
       >
-        <div className="relative aspect-square overflow-hidden border border-border bg-muted transition-colors group-hover:border-champagne">
+        <div className={cn("relative aspect-square overflow-hidden border transition-colors", campaignTone ? "border-[var(--campaign-border)] bg-[var(--campaign-placeholder)] group-hover:border-[var(--campaign-accent)]" : "border-border bg-muted group-hover:border-champagne")}>
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}
@@ -56,9 +58,9 @@ export function ProductCard({
               )}
             />
           ) : (
-            <div
+              <div
               aria-hidden="true"
-              className="flex h-full flex-col items-center justify-center gap-2.5 text-muted-foreground"
+                className={cn("flex h-full flex-col items-center justify-center gap-2.5", campaignTone ? "text-[var(--campaign-muted)]" : "text-muted-foreground")}
             >
               <ImageOff className="size-6" strokeWidth={1.25} />
               <span className="font-mono text-[0.6rem] tracking-[0.24em] uppercase">
@@ -70,7 +72,7 @@ export function ProductCard({
           {discountPercent !== null || isOutOfStock ? (
             <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5">
               {discountPercent !== null ? (
-                <span className="inline-flex min-h-6 items-center border border-champagne bg-champagne px-2 font-mono text-[0.62rem] font-medium tracking-[0.06em] text-obsidian">
+                <span className={cn("inline-flex min-h-6 items-center border px-2 font-mono text-[0.62rem] font-medium tracking-[0.06em]", campaignTone ? "border-[var(--campaign-accent)] bg-[var(--campaign-accent)] text-[var(--campaign-accent-contrast)]" : "border-champagne bg-champagne text-obsidian")}>
                   Giảm {discountPercent}%
                 </span>
               ) : null}
@@ -98,7 +100,7 @@ export function ProductCard({
             {product.name}
           </Heading>
           <div className="mt-auto pt-3">
-            <Price price={product.price} salePrice={product.salePrice} />
+              <Price price={product.price} salePrice={product.salePrice} />
           </div>
         </div>
       </Link>

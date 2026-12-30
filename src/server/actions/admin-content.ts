@@ -11,6 +11,7 @@ import {
   featuredGroupInputSchema,
 } from "@/lib/validators/content";
 import { getCurrentUser } from "@/server/auth";
+import { supportsFeaturedCombo } from "@/server/queries/featured-combo";
 import type { ActionResult, ErrorCode } from "@/types/domain";
 import type { Json } from "@/types/database.types";
 
@@ -190,12 +191,23 @@ export async function upsertFeaturedGroup(
     if (!parsedInput.success) return validationFailure(parsedInput.error);
 
     const data = parsedInput.data;
+    const comboAvailable = data.comboDiscountPercent !== undefined && await supportsFeaturedCombo();
+    if (data.comboDiscountPercent != null && !comboAvailable) {
+      const message = "Cần cập nhật cơ sở dữ liệu trước khi bật combo.";
+      return {
+        ok: false,
+        code: "VALIDATION_ERROR",
+        error: message,
+        fieldErrors: { comboDiscountPercent: [message] },
+      };
+    }
     const payload: Json = {
       ...(data.id ? { id: data.id } : {}),
       name: data.name,
       description: data.description,
       sortOrder: data.sortOrder,
       isActive: data.isActive,
+      ...(comboAvailable ? { comboDiscountPercent: data.comboDiscountPercent } : {}),
       products: data.products.map((product) => ({
         productId: product.productId,
         sortOrder: product.sortOrder,

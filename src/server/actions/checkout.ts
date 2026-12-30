@@ -12,6 +12,7 @@ import { voucherCodeSchema } from "@/lib/validators/voucher";
 import { getMediaUrl } from "@/server/lib/media-url";
 import { ORDER_ACCESS_COOKIE, signOrderAccessToken } from "@/server/lib/order-access";
 import { computeShippingFee } from "@/server/lib/pricing";
+import { supportsFeaturedCombo } from "@/server/queries/featured-combo";
 import { getSiteSettings } from "@/server/queries/public";
 import type {
   ActionResult,
@@ -31,6 +32,11 @@ const voucherRowSchema = z.object({
   max_discount: z.number().int().safe().positive().nullable(),
   starts_at: z.string().nullable(),
   ends_at: z.string().nullable(),
+});
+
+const comboQuoteSchema = z.object({
+  combo_discount_amount: z.number().int().safe().nonnegative(),
+  combo_group_name: z.string().min(1).nullable(),
 });
 
 const previewProductRowSchema = z.object({
@@ -369,6 +375,27 @@ export async function previewCheckout(
     );
     const hasInvalidLines = lines.some((line) => line.status !== "ok");
 
+    let comboDiscountAmount = 0;
+    let comboGroupName: string | null = null;
+    if (
+      !hasInvalidLines &&
+      new Set(lines.map(({ productId }) => productId)).size >= 2 &&
+      await supportsFeaturedCombo()
+    ) {
+      const supabase = await createClient();
+      const { data, error } = await supabase.rpc("quote_featured_combo", {
+        p_items: lines.map(({ productId, quantity }) => ({ product_id: productId, quantity })),
+      });
+      if (error) throw error;
+      const quote = comboQuoteSchema.parse(data);
+      if (quote.combo_discount_amount > subtotal) {
+        throw new Error("Checkout combo exceeds the current subtotal.");
+      }
+      comboDiscountAmount = quote.combo_discount_amount;
+      comboGroupName = quote.combo_group_name;
+    }
+    const voucherSubtotal = subtotal - comboDiscountAmount;
+
     const settings = await getSiteSettings();
     const shippingFee = computeShippingFee(subtotal, settings);
 
@@ -394,14 +421,14 @@ export async function previewCheckout(
       ) {
         return voucherFailure("VOUCHER_EXPIRED");
       }
-      if (subtotal < row.min_subtotal) {
+      if (voucherSubtotal < row.min_subtotal) {
         return voucherFailure("VOUCHER_MIN_SUBTOTAL");
       }
 
       discountAmount = Math.min(
-        Math.floor((subtotal * row.discount_percent) / 100),
-        row.max_discount ?? subtotal,
-        subtotal,
+        Math.floor((voucherSubtotal * row.discount_percent) / 100),
+        row.max_discount ?? voucherSubtotal,
+        voucherSubtotal,
       );
       if (discountAmount <= 0) {
         return voucherFailure("VOUCHER_MIN_SUBTOTAL");
@@ -417,8 +444,10 @@ export async function previewCheckout(
         shippingFee,
         freeShippingThreshold: settings.freeShippingThreshold,
         discountAmount,
+        comboDiscountAmount,
+        comboGroupName,
         voucher,
-        total: subtotal - discountAmount + shippingFee,
+        total: voucherSubtotal - discountAmount + shippingFee,
         hasInvalidLines,
       },
     };

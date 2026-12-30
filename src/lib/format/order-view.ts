@@ -8,6 +8,8 @@ export type OrderView = {
   items: OrderItemSnapshot[];
   subtotal: number;
   discountAmount: number;
+  comboDiscountAmount: number;
+  comboGroupName: string | null;
   voucherCode: string | null;
   voucherDiscountPercent: number | null;
   shippingFee: number;
@@ -30,6 +32,8 @@ export function toOrderView(order: OrderDetail | PublicOrder): OrderView {
       items: order.items,
       subtotal: order.subtotal,
       discountAmount: order.discountAmount,
+      comboDiscountAmount: order.comboDiscountAmount,
+      comboGroupName: order.comboGroupName,
       voucherCode: order.voucherCode,
       voucherDiscountPercent: order.voucherDiscountPercent,
       shippingFee: order.shippingFee,
@@ -51,6 +55,8 @@ export function toOrderView(order: OrderDetail | PublicOrder): OrderView {
     items: order.items,
     subtotal: order.subtotal,
     discountAmount: order.discountAmount,
+    comboDiscountAmount: order.comboDiscountAmount,
+    comboGroupName: order.comboGroupName,
     voucherCode: order.voucherCode,
     voucherDiscountPercent: order.voucherDiscountPercent,
     shippingFee: order.shippingFee,

@@ -169,6 +169,24 @@ async function AdminOrderDetailContent({ params }: AdminOrderDetailPageProps) {
                   <dt className="text-muted-foreground">Phí vận chuyển</dt>
                   <dd className="font-mono">{formatVND(order.shippingFee)}</dd>
                 </div>
+                {order.comboDiscountAmount > 0 ? (
+                  <div className="flex items-baseline justify-between gap-4 text-forest">
+                    <dt>Giảm combo{order.comboGroupName ? ` (${order.comboGroupName})` : ""}</dt>
+                    <dd className="font-mono">−{formatVND(order.comboDiscountAmount)}</dd>
+                  </div>
+                ) : null}
+                {order.discountAmount > 0 ? (
+                  <div className="flex items-baseline justify-between gap-4 text-forest">
+                    <dt>
+                      Giảm giá
+                      {order.voucherCode ? ` (${order.voucherCode})` : ""}
+                      {order.voucherDiscountPercent != null
+                        ? ` · ${order.voucherDiscountPercent}%`
+                        : ""}
+                    </dt>
+                    <dd className="font-mono">−{formatVND(order.discountAmount)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
                   <dt className="font-medium">Tổng cộng</dt>
                   <dd className="font-mono text-lg font-semibold text-forest">

@@ -21,6 +21,7 @@ import {
   deleteFeaturedGroup,
   upsertFeaturedGroup,
 } from "@/server/actions/admin-content";
+import { saveFeaturedGroupHomeVisibility } from "@/server/actions/featured-home";
 
 type AdminFeaturedGroup = {
   id: string;
@@ -28,6 +29,7 @@ type AdminFeaturedGroup = {
   description: string | null;
   sortOrder: number;
   isActive: boolean;
+  comboDiscountPercent: number | null;
   products: { productId: string; name: string; slug: string; imageUrl: string | null; sortOrder: number }[];
 };
 
@@ -54,10 +56,16 @@ export function FeaturedGroupManager({
   groups,
   products,
   campaignPanel,
+  homeVisibility,
+  campaignGroupId,
+  comboSupported,
 }: {
   groups: AdminFeaturedGroup[];
   products: ProductOption[];
   campaignPanel?: ReactNode;
+  homeVisibility: Record<string, boolean>;
+  campaignGroupId: string | null;
+  comboSupported: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -67,9 +75,12 @@ export function FeaturedGroupManager({
   const [description, setDescription] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
+  const [comboDiscountPercent, setComboDiscountPercent] = useState("");
   const [selected, setSelected] = useState<{ productId: string; sortOrder: number }[]>([]);
   const [search, setSearch] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [visibility, setVisibility] = useState(homeVisibility);
+  const [visibilityPending, setVisibilityPending] = useState<string | null>(null);
 
   const selectedIds = useMemo(() => new Set(selected.map((item) => item.productId)), [selected]);
   const filteredProducts = useMemo(() => {
@@ -86,6 +97,7 @@ export function FeaturedGroupManager({
     setDescription(group?.description ?? "");
     setSortOrder(String(group?.sortOrder ?? 0));
     setIsActive(group?.isActive ?? true);
+    setComboDiscountPercent(group?.comboDiscountPercent == null ? "" : String(group.comboDiscountPercent));
     setSelected(
       (group?.products ?? []).map((product, index) => ({
         productId: product.productId,
@@ -126,6 +138,7 @@ export function FeaturedGroupManager({
       description,
       sortOrder: sortOrder.trim() === "" ? Number.NaN : Number(sortOrder),
       isActive,
+      ...(comboSupported ? { comboDiscountPercent: comboDiscountPercent.trim() === "" ? null : Number(comboDiscountPercent) } : {}),
       products: selected,
     });
 
@@ -171,6 +184,27 @@ export function FeaturedGroupManager({
         toast.error("Không thể xóa nhóm. Vui lòng thử lại.");
       }
     });
+  }
+
+  async function handleHomeVisibility(groupId: string, showOnHome: boolean) {
+    const previous = visibility[groupId] ?? groupId !== campaignGroupId;
+    setVisibility((current) => ({ ...current, [groupId]: showOnHome }));
+    setVisibilityPending(groupId);
+    try {
+      const result = await saveFeaturedGroupHomeVisibility({ groupId, showOnHome });
+      if (!result.ok) {
+        setVisibility((current) => ({ ...current, [groupId]: previous }));
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Đã lưu tùy chọn hiển thị trang chủ.");
+      router.refresh();
+    } catch {
+      setVisibility((current) => ({ ...current, [groupId]: previous }));
+      toast.error("Không thể lưu tùy chọn hiển thị. Vui lòng thử lại.");
+    } finally {
+      setVisibilityPending(null);
+    }
   }
 
   const productNameById = useMemo(
@@ -255,6 +289,11 @@ export function FeaturedGroupManager({
                       >
                         {group.isActive ? "Đang bật" : "Đang tắt"}
                       </span>
+                      {group.comboDiscountPercent !== null ? (
+                        <span className="inline-flex min-h-6 items-center border border-[#f36b2b]/40 bg-[#f36b2b]/10 px-2 text-xs font-medium text-[#a63f14]">
+                          Combo −{group.comboDiscountPercent}%
+                        </span>
+                      ) : null}
                     </div>
                     {group.description ? (
                       <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{group.description}</p>
@@ -264,6 +303,15 @@ export function FeaturedGroupManager({
                     </p>
                   </div>
                   <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 pt-3 sm:border-t-0 sm:pt-0">
+                    <label className="inline-flex min-h-10 items-center gap-2 border border-border px-3 text-xs">
+                      <Switch
+                        checked={visibility[group.id] ?? group.id !== campaignGroupId}
+                        onCheckedChange={(checked) => void handleHomeVisibility(group.id, checked)}
+                        disabled={visibilityPending !== null}
+                        aria-label={`Hiện nhóm ${group.name} trên trang chủ`}
+                      />
+                      Hiện trên trang chủ
+                    </label>
                     <Button
                       type="button"
                       variant="outline"
@@ -310,6 +358,29 @@ export function FeaturedGroupManager({
             </DialogHeader>
 
             <div className="grid gap-4 px-5 py-5 sm:grid-cols-2 sm:gap-5 sm:px-7">
+              {comboSupported ? <div className="sm:col-span-2">
+                <label htmlFor="featured-combo-discount" className={labelClassName}>GIẢM GIÁ COMBO (%) (TÙY CHỌN)</label>
+                <Input
+                  id="featured-combo-discount"
+                  type="number"
+                  min={1}
+                  max={99}
+                  step={1}
+                  value={comboDiscountPercent}
+                  onChange={(event) => setComboDiscountPercent(event.target.value)}
+                  placeholder="Để trống nếu không áp dụng"
+                  aria-invalid={Boolean(fieldErrors.comboDiscountPercent?.length)}
+                  aria-describedby={fieldErrors.comboDiscountPercent?.length ? "featured-combo-error" : "featured-combo-help"}
+                  className={inputClassName}
+                />
+                <p id="featured-combo-help" className="mt-1.5 text-xs leading-5 text-muted-foreground">
+                  Khách mua ít nhất 1 sản phẩm của mỗi món khác nhau trong nhóm sẽ được giảm theo tỷ lệ đã nhập. Voucher vẫn dùng được sau khi áp dụng giảm combo.
+                </p>
+                {fieldErrors.comboDiscountPercent?.[0] ? <p id="featured-combo-error" className="mt-1.5 text-xs text-destructive">{fieldErrors.comboDiscountPercent[0]}</p> : null}
+                {comboDiscountPercent.trim() !== "" && selected.length < 2 ? (
+                  <p role="alert" className="mt-1.5 text-xs text-destructive">Combo cần ít nhất 2 sản phẩm khác nhau trong nhóm.</p>
+                ) : null}
+              </div> : <p className="sm:col-span-2 text-xs leading-5 text-muted-foreground">Combo khả dụng sau khi cập nhật cơ sở dữ liệu.</p>}
               <div>
                 <label htmlFor="featured-name" className={labelClassName}>TÊN NHÓM</label>
                 <Input

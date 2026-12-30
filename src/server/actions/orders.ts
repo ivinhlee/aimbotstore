@@ -1,5 +1,6 @@
 "use server";
 
+import { withOrderComboColumns } from "@/server/queries/featured-combo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lookupOrderSchema } from "@/lib/validators/checkout";
 import {
@@ -25,6 +26,8 @@ const orderLookupRowSchema = z.object({
   order_status: orderStatusSchema,
   subtotal: amountSchema,
   discount_amount: amountSchema,
+  combo_discount_amount: amountSchema.default(0),
+  combo_group_name: z.string().nullable().default(null),
   voucher_code: z.string().nullable(),
   voucher_discount_percent: z.number().int().nullable(),
   shipping_fee: amountSchema,
@@ -83,7 +86,7 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
     const { data: orderData, error: orderError } = await adminClient
       .from("orders")
       .select(
-        "id, order_code, phone, email, customer_name, shipping_address, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at",
+        await withOrderComboColumns("id, order_code, phone, email, customer_name, shipping_address, payment_method, payment_status, order_status, subtotal, discount_amount, voucher_code, voucher_discount_percent, shipping_fee, total, created_at"),
       )
       .eq("order_code", parsedInput.data.orderCode)
       .maybeSingle();
@@ -131,6 +134,8 @@ export async function lookupOrder(input: unknown): Promise<ActionResult<PublicOr
         })),
         subtotal: order.subtotal,
         discountAmount: order.discount_amount,
+        comboDiscountAmount: order.combo_discount_amount,
+        comboGroupName: order.combo_group_name,
         voucherCode: order.voucher_code,
         voucherDiscountPercent: order.voucher_discount_percent,
         shippingFee: order.shipping_fee,

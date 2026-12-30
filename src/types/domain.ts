@@ -181,6 +181,8 @@ export type CheckoutSummary = {
   shippingFee: number;
   freeShippingThreshold: number;
   discountAmount: number;
+  comboDiscountAmount: number;
+  comboGroupName: string | null;
   voucher: { code: string; discountPercent: number } | null;
   total: number;
   hasInvalidLines: boolean;
@@ -222,6 +224,8 @@ export type OrderDetail = {
   note: string | null;
   subtotal: number;
   discountAmount: number;
+  comboDiscountAmount: number;
+  comboGroupName: string | null;
   voucherCode: string | null;
   voucherDiscountPercent: number | null;
   shippingFee: number;

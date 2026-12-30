@@ -4,6 +4,8 @@ import { Toaster } from "sonner";
 import { FeaturedGroupManager } from "@/components/admin/featured-group-manager";
 import { getAdminFeaturedGroups, getAdminFeaturedProductOptions } from "@/server/queries/admin";
 import { getFeaturedCampaign } from "@/server/queries/featured-campaign";
+import { getFeaturedGroupHomeVisibility } from "@/server/queries/featured-home";
+import { supportsFeaturedCombo } from "@/server/queries/featured-combo";
 import { FeaturedCampaignForm } from "@/components/admin/featured-campaign-form";
 
 export const metadata: Metadata = {
@@ -39,17 +41,22 @@ export default function AdminFeaturedPage() {
 }
 
 async function AdminFeaturedContent() {
-  const [groups, products, campaign] = await Promise.all([
+  const [groups, products, campaign, comboSupported] = await Promise.all([
     getAdminFeaturedGroups(),
     getAdminFeaturedProductOptions(),
     getFeaturedCampaign(),
+    supportsFeaturedCombo(),
   ]);
+  const homeVisibility = await getFeaturedGroupHomeVisibility(groups.map(({ id }) => id));
 
   return (
     <FeaturedGroupManager
       groups={groups}
       campaignPanel={<FeaturedCampaignForm campaign={campaign} groups={groups} />}
       products={products}
+      homeVisibility={homeVisibility}
+      campaignGroupId={campaign.groupId}
+      comboSupported={comboSupported}
     />
   );
 }

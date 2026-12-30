@@ -116,6 +116,12 @@ export function OrderSummary({ order }: OrderSummaryProps) {
                 <dt className="text-muted-foreground">Vận chuyển</dt>
                 <dd className="font-mono">{formatVND(order.shippingFee)}</dd>
               </div>
+              {order.comboDiscountAmount > 0 ? (
+                <div className="flex items-baseline justify-between gap-4 text-forest">
+                  <dt>Giảm combo{order.comboGroupName ? ` (${order.comboGroupName})` : ""}</dt>
+                  <dd className="font-mono">−{formatVND(order.comboDiscountAmount)}</dd>
+                </div>
+              ) : null}
               {order.discountAmount > 0 ? (
                 <div className="flex items-baseline justify-between gap-4 text-forest">
                   <dt>{discountLabel}</dt>

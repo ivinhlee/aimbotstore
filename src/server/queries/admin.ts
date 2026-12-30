@@ -1,3 +1,4 @@
+import { supportsFeaturedCombo, withOrderComboColumns } from "@/server/queries/featured-combo";
 import "server-only";
 
 import { notFound, redirect } from "next/navigation";
@@ -95,6 +96,8 @@ const orderDetailRowSchema = z.object({
   order_status: orderStatusSchema,
   subtotal: amountSchema,
   discount_amount: amountSchema,
+  combo_discount_amount: amountSchema.default(0),
+  combo_group_name: z.string().nullable().default(null),
   voucher_code: z.string().nullable(),
   voucher_discount_percent: z.number().int().nullable(),
   shipping_fee: amountSchema,
@@ -322,6 +325,8 @@ function mapOrderDetail(value: unknown): OrderDetail | null {
     note: row.note,
     subtotal: row.subtotal,
     discountAmount: row.discount_amount,
+    comboDiscountAmount: row.combo_discount_amount,
+    comboGroupName: row.combo_group_name,
     voucherCode: row.voucher_code,
     voucherDiscountPercent: row.voucher_discount_percent,
     shippingFee: row.shipping_fee,
@@ -689,7 +694,7 @@ export async function getAdminOrderById(id: unknown): Promise<OrderDetail | null
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("orders")
-    .select(ORDER_DETAIL_SELECT)
+    .select(await withOrderComboColumns(ORDER_DETAIL_SELECT))
     .eq("id", parsedId.data)
     .maybeSingle();
   throwIfQueryError(error, "Failed to read admin order.");
@@ -804,6 +809,7 @@ const adminFeaturedGroupRowSchema = z.object({
   description: z.string().nullable(),
   sort_order: z.number().int().safe().nonnegative(),
   is_active: z.boolean(),
+  combo_discount_percent: z.number().int().min(1).max(99).nullable().default(null),
   featured_group_products: z.array(
     z.object({
       product_id: uuidSchema,
@@ -865,6 +871,7 @@ export async function getAdminFeaturedGroups(): Promise<
     description: string | null;
     sortOrder: number;
     isActive: boolean;
+    comboDiscountPercent: number | null;
     products: { productId: string; name: string; slug: string; imageUrl: string | null; sortOrder: number }[];
   }[]
 > {
@@ -874,7 +881,7 @@ export async function getAdminFeaturedGroups(): Promise<
   const { data, error } = await supabase
     .from("featured_groups")
     .select(
-      "id, name, description, sort_order, is_active, featured_group_products(product_id, sort_order, products(name, slug, product_images(storage_path, sort_order)))",
+      `id, name, description, sort_order, is_active, featured_group_products(product_id, sort_order, products(name, slug, product_images(storage_path, sort_order)))${await supportsFeaturedCombo() ? ", combo_discount_percent" : ""}`,
     )
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
@@ -891,6 +898,7 @@ export async function getAdminFeaturedGroups(): Promise<
     description: row.description,
     sortOrder: row.sort_order,
     isActive: row.is_active,
+    comboDiscountPercent: row.combo_discount_percent,
     products: [...row.featured_group_products]
       .sort((a, b) => a.sort_order - b.sort_order || a.product_id.localeCompare(b.product_id))
       .flatMap((entry) =>

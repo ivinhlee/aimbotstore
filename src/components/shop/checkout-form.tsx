@@ -843,6 +843,14 @@ export function CheckoutForm({ siteSettings, prefill }: CheckoutFormProps) {
                   <dt className="text-muted-foreground">Phí vận chuyển</dt>
                   <dd className="font-mono tabular-nums">{formatVND(summary.shippingFee)}</dd>
                 </div>
+                {summary.comboDiscountAmount > 0 ? (
+                  <div className="flex items-baseline justify-between gap-4 text-forest">
+                    <dt>Giảm combo{summary.comboGroupName ? ` (${summary.comboGroupName})` : ""}</dt>
+                    <dd className="font-mono tabular-nums">
+                      −{formatVND(summary.comboDiscountAmount)}
+                    </dd>
+                  </div>
+                ) : null}
                 {summary.discountAmount > 0 ? <div className="flex items-baseline justify-between gap-4 text-forest">
                   <dt>Giảm giá {summary.voucher?.code ? `(${summary.voucher.code})` : ""}</dt>
                   <dd className="font-mono tabular-nums">−{formatVND(summary.discountAmount)}</dd>

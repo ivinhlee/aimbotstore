@@ -162,6 +162,7 @@ export type Database = {
       }
       featured_groups: {
         Row: {
+          combo_discount_percent: number | null
           created_at: string
           description: string | null
           id: string
@@ -172,6 +173,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          combo_discount_percent?: number | null
           created_at?: string
           description?: string | null
           id?: string
@@ -181,6 +183,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          combo_discount_percent?: number | null
           created_at?: string
           description?: string | null
           id?: string
@@ -302,6 +305,8 @@ export type Database = {
       }
       orders: {
         Row: {
+          combo_discount_amount: number
+          combo_group_name: string | null
           client_token: string | null
           created_at: string
           customer_name: string
@@ -329,6 +334,8 @@ export type Database = {
           client_token?: string | null
           created_at?: string
           customer_name: string
+          combo_discount_amount?: number
+          combo_group_name?: string | null
           discount_amount?: number
           email?: string | null
           id?: string
@@ -352,6 +359,8 @@ export type Database = {
           client_token?: string | null
           created_at?: string
           customer_name?: string
+          combo_discount_amount?: number
+          combo_group_name?: string | null
           discount_amount?: number
           email?: string | null
           id?: string
@@ -772,6 +781,7 @@ export type Database = {
             Returns: Json
           }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      quote_featured_combo: { Args: { p_items: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

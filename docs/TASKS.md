@@ -189,6 +189,24 @@ Thiết kế chung đã chốt với architect cho T-802–806
 - **Vận hành:** trong Admin → Nổi bật, tạo hoặc sửa nhóm đang bật (tối đa 12 gear). Chọn nhóm trong khối AIMBOT × TenZ, tải ảnh hoặc dán URL HTTPS, tùy chỉnh giờ kết thúc, màu và bố cục, rồi lưu. Lưu cập nhật trang công khai; giá và tồn kho vẫn quản lý tại catalog.
 - **Review:** QA PASS cho luồng công khai mặc định, liên kết menu và trang chủ, desktop 1440/mobile 390, cùng review quyền admin, truy vấn nhóm, đếm ngược, múi giờ và màu qua mã. Lint, typecheck, build và detector của trang công khai qua. Chưa có cấu hình sự kiện thật để thử lưu/tải ảnh trong phiên admin hoặc đếm ngược và lọc nhóm trên dữ liệu đã công bố.
 
+### T-812 — Tách nhóm nổi bật khỏi hiển thị trang chủ
+- **Owner:** backend và frontend, QA độc lập.
+- **Trạng thái:** DONE
+- **attempts:** 0/2
+- **Mục tiêu:** nhóm đang bật có thể cấp gear cho sự kiện mà không xuất hiện lần nữa trong album trang chủ.
+- **Phạm vi:** lựa chọn hiển thị ở Admin → Nổi bật, query/action riêng và lọc album trang chủ; thẻ sản phẩm trang sự kiện nhận màu nền/màu nhấn riêng, giữ ảnh vuông, chữ và giá dễ đọc. Dùng lại `site_settings`, không migration.
+- **AC:** hiển thị trang chủ độc lập với trạng thái nhóm. Mặc định nhóm đã gắn sự kiện ẩn khỏi album, nhóm khác giữ hành vi cũ. Admin có thể ghi đè rõ ràng. Nhóm tắt vẫn không hiển thị công khai. Nếu các nhóm đang bật đều ẩn ở home thì bỏ album; fallback catalog cũ chỉ khi không có nhóm đang bật.
+- **Review:** lint, typecheck, build và QA PASS. Nhóm TenZ đang gắn vẫn hiện 4 gear trên trang sự kiện nhưng không lặp trong album trang chủ. Kiểm tra màu chiến dịch đã cấu hình ở desktop và mobile, ảnh vuông và giá đọc được.
+
+### T-813 — Combo từ nhóm nổi bật
+- **Owner:** architect thiết kế, backend và frontend triển khai, QA độc lập.
+- **Trạng thái:** REVIEW
+- **attempts:** 1/2
+- **Mục tiêu:** admin bật combo theo nhóm và đặt phần trăm giảm. Đủ mỗi sản phẩm trong nhóm thì checkout tự áp dụng combo, sau đó cho dùng thêm voucher.
+- **AC:** đếm số lượng theo sản phẩm qua các biến thể; hiện rõ tiền giảm và tổng trước khi đặt; server xác minh lại trong giao dịch tạo đơn, lưu số giảm để xem lại; giữ đúng trạng thái tồn kho, voucher, hủy đơn và idempotency. Nhóm ẩn trên homepage vẫn có thể là combo nếu hoạt động.
+- **Verify:** rà giao dịch giá/đơn, lint, typecheck, build, QA; migration production chỉ theo yêu cầu triển khai riêng.
+- **Review:** QA mã nguồn, lint, typecheck và build PASS. Đã kiểm tra checkout local với giỏ hai sản phẩm trước migration. Luồng cũ vẫn hoạt động, phần cấu hình combo bị ẩn cho đến khi schema có cột combo. Còn cần áp dụng migration và kiểm tra combo cùng voucher trên môi trường thử được phép.
+
 ## Phase 3 — Storefront, Auth, Account
 
 > Backend nền trước (T-301 → T-304), frontend chạy song song khi task backend tương ứng xong. Không giao 2 worker cùng sửa 1 file: `(shop)/layout.tsx` chỉ frontend sửa (T-313 được sửa để bọc `CartProvider`).
